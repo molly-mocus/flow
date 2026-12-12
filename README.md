@@ -1,18 +1,20 @@
 # Flow
 
-Ứng dụng web theo dõi dịch vào và ra, dinh dưỡng, thuốc và dẫn lưu.
+Nhật ký chăm sóc trên trình duyệt. Vercel phục vụ trang tĩnh, Supabase cung cấp Auth, REST và Realtime.
 
-## Chạy cục bộ
+## Phát triển
 
-Chạy `python3 -m http.server 8000` rồi mở http://localhost:8000.
-Ứng dụng dùng HTML, CSS và JavaScript trong `index.html`, không cần build.
+Chạy `python3 -m http.server 8000` rồi mở http://localhost:8000. Local và preview hiển thị màn hình đăng nhập ngoại tuyến. Chỉ hai origin HTTPS trong index.html được kết nối production. Khi thêm tên miền cần kiểm tra cả danh sách redirect của Supabase Auth.
 
-## Dịch vụ
+Cài Python, Chrome hoặc Chromium và `python3 -m pip install playwright==1.56.0`. Chạy `python3 scripts/test.py`. Các bài kiểm thử chặn request mạng và dùng dữ liệu giả. Publishable key dành cho trình duyệt, mọi quyền dữ liệu phải được kiểm soát bằng RLS. Không đưa file xuất, phiên đăng nhập hay service role key vào Git.
 
-Vercel phục vụ trang tĩnh. Trình duyệt gọi trực tiếp Supabase Auth, REST và Realtime.
-Cấu hình mặc định trỏ tới **production**. Thao tác sau đăng nhập có thể thay đổi dữ liệu thật.
-Để thử nghiệm riêng, thay SB và PK trong index.html bằng URL và publishable key của dự án thử nghiệm có schema tương ứng. Cấu hình URL chuyển hướng đăng nhập trong Supabase Auth.
+## Phát hành
 
-Chỉ dùng publishable key ở trình duyệt. Quyền truy cập dữ liệu do Supabase RLS kiểm soát.
-Giữ nguyên tên bảng và khóa lưu trữ trên trình duyệt để tương thích với phiên bản trước.
-Dữ liệu cục bộ và phiên đăng nhập gắn với từng tên miền.
+1. Làm việc trên nhánh riêng và mở PR. Chỉ hợp nhất khi job `check` thành công và đã xem diff. Kiểm tra thay đổi schema tương thích với cả phiên bản trước, sao lưu và thử phục hồi trên môi trường tách biệt trước mọi migration. JSON nhật ký không thay thế backup database.
+2. Từ main sạch đã qua CI, tạo tag mới bằng `git tag -a vX.Y.Z -m "Release vX.Y.Z"` và `git push origin vX.Y.Z`. Không di chuyển tag. CI kiểm thử mỗi push và PR, giữ artifact theo SHA trong 30 ngày.
+3. Chờ CI của tag thành công. Trên máy đã đăng nhập GitHub CLI và Vercel CLI, chạy `scripts/stage.sh vX.Y.Z`. Script kiểm tra tag trùng HEAD main, tải artifact, kiểm tra SHA-256 và chỉ đưa index.html cùng vercel.json lên preview. Không cấp token production cho CI. Có thể dùng Vercel connector để tải đúng hai file từ artifact và đối chiếu hash. Git auto-deploy bị tắt trong vercel.json.
+4. Kiểm tra URL preview, hash hai file, header và trạng thái READY. Preview ngắt dữ liệu thật. Với thay đổi nghiệp vụ, kiểm thử thêm trên Supabase thử nghiệm có dữ liệu giả, bao gồm Google OAuth, quyền admin/viewer, ghi sửa xóa, đồng bộ hai phiên và báo cáo. Dừng nếu chưa đạt.
+5. Ghi lại ID deployment production hiện tại. Trong Vercel mở đúng dự án và chọn Promote to Production trên deployment đã kiểm tra. Không build lại. Kiểm tra cả hai tên miền, đăng nhập, đọc nhật ký và log. Ghi tag, commit, deployment cũ và mới vào nhật ký phát hành riêng.
+6. Khi có lỗi, dùng Instant Rollback về deployment đã ghi, kiểm tra lại alias và đăng nhập. Rollback ứng dụng không hoàn tác database. Không phục hồi đè dữ liệu mới. Nếu cần sửa schema, áp dụng migration bù đã được kiểm thử.
+
+Xem [danh sách công việc](BACKLOG.md).

@@ -30,6 +30,7 @@ with sync_playwright() as pw:
     page.click("#vitalForm button.primary")
     assert page.inner_text("#vProgress")=="1/2 cữ",errors
     assert "<test>" in page.inner_text("#vList")
+    page.fill("#patientName","Nguyễn Thị Minh Anh")
     page.click("#doctorExport")
     assert page.locator("#doctorPages img").count()==1
     page.click("#doctorClose")

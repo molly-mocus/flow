@@ -14,7 +14,7 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     page.route("**/*",lambda r:r.fulfill(content_type="text/html",body=Path("index.html").read_bytes()) if r.request.url=="https://preview.invalid/" else r.abort())
     page.goto("https://preview.invalid/")
     page.evaluate("""() => {
-      cloudRole='admin';cloudUser={email:'test@example.invalid'};
+      cloudRole='admin';cloudUser={id:'demo',email:'test@example.invalid'};
       $('day').value='2026-01-01';$('start').value='06:00';
       records=[
         {id:'1',kind:'meal',when:'2026-01-01T06:15',route:'Sonde',porridge:120,milk:0,water:30,flush:10,medWater:20,porridgeDensity:80,meds:[{name:'Thuốc mẫu',strength:'Mẫu',dose:'Theo đơn'}]},
@@ -27,7 +27,12 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     }""")
     assert page.evaluate("selected().length")==4
     page.click("#doctorExport")
+    assert page.locator("#doctorDialog").is_hidden()
+    assert not page.is_checked("#rememberPatient")
+    page.fill("#patientName","Nguyễn Thị Minh Anh")
+    page.click("#doctorExport")
     assert page.locator("#doctorDialog").is_visible(),errors
+    assert page.evaluate("localStorage.getItem(patientKey())") is None
     assert page.locator("#doctorPages img").count()==1
     with page.expect_download() as event:
         page.click("#doctorSave")
@@ -36,6 +41,7 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     pdf=Path(tmp)/"sample.pdf"
     file.save_as(pdf)
     data=pdf.read_bytes()
+    assert b"/MediaBox [0 0 595.2756 841.8898]" in data
     assert data.startswith(b"%PDF") and data.endswith(b"%%EOF\n")
     assert data[int(data.split(b"startxref\n")[1].splitlines()[0]):].startswith(b"xref")
     page.click("#doctorClose")
@@ -65,7 +71,21 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     }""")
     page.click("#doctorExport")
     assert page.locator("#doctorPages img").count()>=3
+    assert page.evaluate("drawn.filter(s=>s==='Nguyễn Thị Minh Anh').length")==1+page.locator("#doctorPages img").count()
+    page.click("#doctorClose")
+    long_name = "Nguyễn Thị Minh Anh " * 5
+    page.fill("#patientName",long_name)
+    page.check("#rememberPatient")
+    page.click("#doctorExport")
+    assert page.evaluate("localStorage.getItem(patientKey())")==long_name.strip()
+    page.click("#doctorClose")
+    page.evaluate("loadPatient()")
+    assert page.input_value("#patientName")==long_name.strip()
+    page.uncheck("#rememberPatient")
+    assert page.evaluate("localStorage.getItem(patientKey())") is None
+    page.click("#doctorExport")
     page.evaluate("gate('logged out')")
+    assert page.input_value("#patientName")==""
     assert page.locator("#doctorDialog").is_hidden() and page.evaluate("doctorFile===null")
     page.evaluate("cloudRole='viewer';cloudUser={email:'viewer@example.invalid'};showRole()")
     assert page.locator("#doctorExport").is_hidden()

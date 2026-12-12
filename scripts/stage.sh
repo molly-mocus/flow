@@ -11,12 +11,15 @@ run=$(gh run list -R "$repo" --workflow check.yml --event push --commit "$sha" -
 [[ $run =~ ^[0-9]+$ ]] || { echo "Missing successful tag check"; exit 1; }
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-gh run download "$run" -R "$repo" -n "flow-$sha" -D "$tmp/artifact"
-cd "$tmp/artifact"
-sha256sum -c SHA256SUMS
-mkdir ../site
-cp index.html vercel.json ../site/
-cd ../site
+# This static site has no build step. Retrieve only the two tested blobs.
+mkdir "$tmp/site"
+for file in index.html vercel.json; do
+  gh api "repos/$repo/contents/$file?ref=$sha" -H 'Accept: application/vnd.github.raw+json' > "$tmp/site/$file"
+  git show "$sha:$file" | cmp - "$tmp/site/$file"
+done
+cd "$tmp/site"
+sha256sum index.html vercel.json
+if [[ ${2:-} == --verify-only ]]; then exit 0; fi
 export VERCEL_ORG_ID=team_iPbVgi4JpjS2hVUyCjxjpTC3
 export VERCEL_PROJECT_ID=prj_WAlefPfUwayVkqQnLvP1COspIVm1
 vercel deploy --yes --scope molly-mocus-projects --meta "flowCommit=$sha" --meta "flowVersion=$tag"

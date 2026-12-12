@@ -13,6 +13,7 @@ jobs:
       - run: python3 -m pip install playwright==1.56.0
       - run: python3 scripts/test.py
       - run: python3 scripts/report.py
+      - run: python3 scripts/vitals.py
       - name: Package tested static files
         run: |
           mkdir dist
@@ -25,3 +26,24 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 30
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: ephemeral-test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 3s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test migration and row-level security on disposable PostgreSQL
+        env:
+          PGPASSWORD: ephemeral-test
+        run: |
+          cat scripts/staging.sql supabase/migrations/*.sql scripts/policies.sql | psql -h localhost -U postgres -v ON_ERROR_STOP=1

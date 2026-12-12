@@ -5,8 +5,8 @@
 ## Chức năng được yêu cầu
 
 - [ ] Bổ sung Lipovenoes 10% PLR vào nhóm Lipid trong ivCatalog, sizes, syncSize và tính dinh dưỡng. Quy cách 250 ml. Xác minh thông số theo nhãn trước phát hành. Kiểm thử truyền một phần, trừ hao hụt đúng một lần, không tính nước tráng vào năng lượng, giữ nguyên SMOFlipid và bản ghi cũ.
-- [ ] Thẻ huyết áp và nhịp tim trên tổng quan. Ghi tâm thu, tâm trương, mạch, giờ thực tế chỉnh được, ghi chú trước/sau thuốc. Hai cữ mặc định 06h và 18h, đổi giờ trong cài đặt, hỗ trợ đo thêm. heartPreset hiện chỉ điền thuốc.
-- [ ] Đồng bộ các lần đo với phân quyền, lịch sử chỉnh sửa, tiến độ 0–2 cữ, biểu đồ 7/14/30 ngày, báo cáo hôm trước và bản in. Chỉ cảnh báo theo ngưỡng được cấu hình. Không tính lần đo vào tổng dịch.
+- [x] Thẻ huyết áp và nhịp tim trên tổng quan. Ghi tâm thu, tâm trương, mạch, giờ thực tế chỉnh được, ghi chú trước/sau thuốc. Hai cữ mặc định 06h và 18h, đổi giờ trong cài đặt, hỗ trợ đo thêm. heartPreset hiện chỉ điền thuốc.
+- [x] Đồng bộ các lần đo với phân quyền, lịch sử chỉnh sửa, tiến độ 0–2 cữ, biểu đồ 7/14/30 ngày, báo cáo hôm trước và bản in. Chỉ cảnh báo theo ngưỡng được cấu hình. Không tính lần đo vào tổng dịch.
 - [ ] Xác minh báo cáo hôm trước của preview cũ. Hiện có chọn ngày và kỳ 24 giờ, chưa xác nhận có đủ nội dung như preview.
 
 ## Phát hiện kỹ thuật riêng

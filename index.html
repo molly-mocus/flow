@@ -129,6 +129,12 @@ function doctorPages(rows,a,b,now){
     if(r.note)parts.push('Ghi chú: '+r.note);
     details.push({time:new Date(r.when),name:title(r),qty,parts:parts.filter(Boolean)})
   }
+  let vitals=periodVitals(a,b);
+  for(let r of vitals){
+    let slot={am:'Sáng',pm:'Tối',extra:'Bổ sung'}[r.slot];
+    details.push({time:new Date(r.when),name:'Huyết áp '+r.sys+'/'+r.dia+' mmHg · '+slot,qty:r.pulse+' lần/phút',parts:[flagged(r)?'Ngoài ngưỡng đã đặt':'',r.note].filter(Boolean)})
+  }
+  details.sort((x,y)=>x.time-y.time);
   let loss=lossEstimate(a,b,now),balance=ni&&no?I-O:null,weight=metricAt(local(a).slice(0,10));
   begin();text('Báo cáo chăm sóc 24 giờ',72,184,46,ink,true);
   text(now<b?'KỲ CHƯA KẾT THÚC':'ĐÃ HẾT KỲ',1168,181,22,now<b?amber:teal,true,true);
@@ -145,9 +151,33 @@ function doctorPages(rows,a,b,now){
   note('Năng lượng đã biết: '+(foodKnown||ivKnown?fmt(enteral+iv)+' kcal':'—')+'  ·  Ăn: '+(foodKnown?fmt(enteral)+' kcal':'—')+'  ·  Truyền: '+(ivKnown?fmt(iv)+' kcal':'—'));
   if(missing)note('Có '+missing+' mục chưa xác định được năng lượng.',amber);
   note('Thuốc ghi kèm bữa ăn: '+meds+' lượt  ·  Đại tiện: '+(stools?stools+' lần':'chưa ghi nhận'));
-  if(outputs.size)note('Dịch ra: '+[...outputs].map(([k,v])=>k+' '+ml(v)).join('  ·  '));
+  const outSummary=[...outputs].map(([k,v])=>k+' '+ml(v)).join('  ·  ');
+  if(outputs.size&&wrap(outSummary,980).length<=2)note('Dịch ra: '+outSummary);
+  if(vitalUnavailable)note('Chưa tải được dữ liệu tim mạch.',amber);
+  else if(vitals.length){
+    let latest=vitals.at(-1);
+    note('Tim mạch: '+vitals.length+' lần đo  ·  Gần nhất '+local(new Date(latest.when)).slice(11)+'  ·  '+latest.sys+'/'+latest.dia+' mmHg  ·  Mạch '+latest.pulse+' lần/phút',teal)
+  }else note('Tim mạch: chưa ghi nhận trong kỳ.');
   note('Dẫn lưu dưới gan tính theo ngày hạch toán. Giờ bên dưới là giờ ghi nhận thực tế.');
-  y+=32;heading('Nhật ký trong kỳ  ·  '+rows.length+' bản ghi');
+  y+=24;heading('Nhật ký trong kỳ  ·  '+details.length+' bản ghi');
+  // Keep a compact chronological index on the first sheet for longer journals.
+  const height=details.reduce((sum,item)=>sum+14+35*wrap(item.name,704,26).length+
+    (item.parts.length?32+34*item.parts.flatMap(p=>wrap(p,900)).length:56),0);
+  if(y+height>1600){
+    const step=Math.max(31,Math.min(44,Math.floor((1600-y)/details.length)));
+    for(let item of details){
+      if(y+step>1620){end();begin();heading('Nhật ký trong kỳ (tiếp)')}
+      let name=String(item.name);
+      font(22,false);
+      if(c.measureText(name).width>667)name=wrap(name,635,22)[0]+'…';
+      let prefix=item.parts.includes('Ước tính')?'≈ ':'';
+      text(date(item.time).slice(0,5)+'  '+local(item.time).slice(11),72,y,21,muted);
+      text(name,252,y,22,ink);
+      text(prefix+item.qty,1168,y,22,teal,true,true);
+      box(72,y+7,1096,1,'#d6e2e8');y+=step
+    }
+    end();begin();heading('Chi tiết từng lần ghi nhận')
+  }
   for(let item of details){
     let lines=wrap(item.name,704,26);
     let body=item.parts.flatMap(p=>wrap(p,900));
@@ -179,7 +209,7 @@ $('doctorExport').onclick=()=>{
   let [a,b]=bounds(),now=new Date();
   if(!Number.isFinite(+a)||!Number.isFinite(+b)||a>now)return alert('Chọn ngày và giờ bắt đầu hợp lệ.');
   let rows=selected();
-  if(!rows.length)return alert('Chưa có bản ghi trong kỳ này. Hãy chọn ngày khác.');
+  if(!rows.length&&!periodVitals(a,b).length)return alert('Chưa có bản ghi trong kỳ này. Hãy chọn ngày khác.');
   try{
     let images=doctorPages(rows,a,b,now);
     doctorFile=new File([doctorPdf(images)],'Flow-'+local(a).slice(0,10)+'-'+local(a).slice(11).replace(':','')+'.pdf',{type:'application/pdf'});
@@ -195,6 +225,188 @@ $('doctorShare').onclick=async()=>{
   if(!doctorFile||cloudRole!=='admin')return;
   try{await navigator.share({files:[doctorFile]})}catch(e){if(e.name!=='AbortError')alert('Không thể chia sẻ. Hãy tải PDF và gửi thủ công.')}
 };
+
+let vitalRows=[], draftVital=null, settingsStamp, vitalUnavailable=false;
+const stamps=new WeakMap();
+const measures=[['sys','Tâm thu','#0f766e'],['dia','Tâm trương','#2563eb'],['pulse','Mạch','#be3455']];
+const defaultSettings={id:'settings',am:'06:00',pm:'18:00',limits:{}};
+function prefs(){return vitalRows.find(r=>r.id==='settings')||defaultSettings}
+function validVital(r){
+  if(!r||typeof r.id!=='string')return false;
+  if(r.id==='settings')return [r.am,r.pm].every(t=>/^([01]\d|2[0-3]):[0-5]\d$/.test(t))&&r.am<r.pm&&!!r.limits&&measures.every(([k])=>{
+    let a=r.limits[k+'Min'],b=r.limits[k+'Max'];
+    return [a,b].every(v=>v==null||Number.isInteger(v)&&v>0&&v<1000)&&(a==null||b==null||a<b)
+  });
+  return /^[a-f0-9-]{36}$/.test(r.id)&&['am','pm','extra'].includes(r.slot)&&
+    typeof r.when==='string'&&r.when.length===16&&Number.isFinite(Date.parse(r.when))&&local(new Date(r.when))===r.when&&
+    measures.every(([k])=>Number.isInteger(r[k])&&r[k]>0&&r[k]<1000)&&r.sys>r.dia&&
+    typeof r.note==='string'&&r.note.length<=500
+}
+function flagged(r){return measures.some(([k])=>{
+  let l=prefs().limits;
+  return l[k+'Min']!=null&&r[k]<l[k+'Min']||l[k+'Max']!=null&&r[k]>l[k+'Max']
+})}
+$('nutrition').insertAdjacentHTML('beforebegin',`
+<style>
+#vitals .vline{border-top:1px solid #dbe6ed;padding:12px 0;overflow-wrap:anywhere}
+#vitals .alert{color:#ac2343;font-weight:600}
+#vitals button{width:auto;margin:4px 3px;font-size:14px}
+#vitals svg{width:100%;display:block}
+#vitals summary{padding:10px 0;cursor:pointer}
+#vitalForm{padding:12px;background:#f0fdfa;border-radius:12px}
+#vitals .legend{display:flex;gap:12px;font-size:13px;flex-wrap:wrap}
+@media print{#vitals button,#vitalForm,#vitals select,.noPrint{display:none!important}#vitals{break-inside:avoid}}
+</style>
+<section id="vitals" data-page="report">
+<div class="overview-head"><h2>Huyết áp & nhịp tim</h2><b id="vProgress"></b></div>
+<small id="vSummary"></small>
+<div id="vButtons"><button id="addAM">Sáng</button><button id="addPM">Tối</button><button id="addExtra">+ Đo thêm</button></div>
+<form id="vitalForm" hidden>
+<div class="row"><label>Cữ<select id="vSlot"><option value="am">Sáng</option><option value="pm">Tối</option><option value="extra">Bổ sung</option></select></label>
+<label>Thời điểm thực đo<input id="vWhen" type="datetime-local" required></label></div>
+<div class="row">${measures.map(([k,n])=>`<label>${n} (${k==='pulse'?'lần/phút':'mmHg'})<input type="number" id="v${k}" required min="1" max="999"></label>`).join('')}</div>
+<label>Ghi chú<input id="vNote" maxlength="500" placeholder="Trước / sau thuốc, tư thế đo…"></label>
+<button class="primary">Lưu số đo</button><button type="button" id="vCancel">Hủy</button>
+</form>
+<div id="vList"></div>
+<details id="trend"><summary>Biểu đồ 7 / 14 / 30 ngày</summary><div class="row"><label>Xu hướng đến cuối kỳ<select id="vDays"><option>7</option><option>14</option><option>30</option></select></label></div>
+<div class="legend">${measures.map(([,n,c])=>`<b style="color:${c}">● ${n}</b>`).join('')}</div>
+<div id="vChart"></div></details></section>`);
+$('reportSettings').insertAdjacentHTML('beforebegin',`
+<details class="settings-group settings-stack" id="vSettings"><summary>Giờ đo & ngưỡng tim mạch</summary>
+<form id="vConfig"><div class="row"><label>Sáng<input id="vam" type="time" required></label><label>Tối<input id="vpm" type="time" required></label></div>
+<small>Chỉ đặt ngưỡng theo hướng dẫn của bác sĩ. Để trống để tắt. Cảnh báo hiển thị trong ứng dụng.</small>
+${measures.map(([k,n])=>`<div class="row"><label>${n} thấp<input type="number" min="1" max="999" id="${k}Min"></label><label>${n} cao<input type="number" min="1" max="999" id="${k}Max"></label></div>`).join('')}
+<button class="primary">Lưu cài đặt chung</button></form></details>`);
+$('overview').querySelector('.overview-date').insertAdjacentHTML('afterend','<div class="row noPrint"><button id="yesterday">Hôm qua</button><button id="todayReport">Hôm nay</button></div>');
+$('nutrition').before($('journal'));
+$('editor').insertAdjacentHTML('afterbegin','<button type="button" id="quickVital" class="primary">+ Nhập huyết áp & nhịp tim</button>');
+$('quickVital').onclick=()=>{
+  reportDay(0);
+  beginVital(local(new Date()).slice(11)<'12:00'?'am':'pm')
+};
+function reportDay(offset){$('journalWindow').value='all';$('day').value=shiftDay(local(new Date()).slice(0,10),offset);tab('report');render()}
+$('yesterday').onclick=()=>reportDay(-1);
+$('todayReport').onclick=()=>reportDay(0);
+function resetVital(){
+  draftVital=null;$('vitalForm').reset();$('vitalForm').hidden=true
+}
+function beginVital(slot,r){
+  if(cloudRole!=='admin'||vitalUnavailable)return;
+  if(!$('vitalForm').hidden&&!confirm('Bỏ số đo đang nhập?'))return;
+  resetVital();draftVital=r||null;
+  $('vSlot').value=slot;
+  let now=local(new Date()).slice(0,16),day=$('day').value||now.slice(0,10);
+  let time=prefs()[slot]||now.slice(11);
+  let measuredDay=time<$('start').value?shiftDay(day,1):day;
+  $('vWhen').value=r?.when||(day===now.slice(0,10)?now:measuredDay+'T'+time);
+  if(r){for(let [k] of measures)$('v'+k).value=r[k];$('vNote').value=r.note}
+  $('vitalForm').hidden=false;$('vsys').focus()
+}
+$('addAM').onclick=()=>beginVital('am');
+$('addPM').onclick=()=>beginVital('pm');
+$('addExtra').onclick=()=>beginVital('extra');
+$('vCancel').onclick=resetVital;
+function periodVitals(a,b){
+  return vitalRows.filter(r=>r.id!=='settings'&&new Date(r.when)>=a&&new Date(r.when)<b).sort((x,y)=>x.when.localeCompare(y.when))
+}
+function renderVitals(){
+  let admin=cloudRole==='admin',cfg=prefs(),[a,b]=bounds();
+  $('quickVital').hidden=$('vButtons').hidden=$('vSettings').hidden=!admin||vitalUnavailable;
+  $('vList').replaceChildren();$('vChart').replaceChildren();
+  $('vProgress').textContent='';$('vSummary').textContent='';
+  if(vitalUnavailable){$('vSummary').textContent='Chưa tải được số đo. Mở Cài đặt → Làm mới để thử lại.';return}
+  if(!Number.isFinite(+a)||!Number.isFinite(+b))return;
+  if(!admin)resetVital();
+  $('addAM').textContent='Sáng · '+cfg.am;
+  $('addPM').textContent='Tối · '+cfg.pm;
+  let all=vitalRows.filter(r=>r.id!=='settings'&&new Date(r.when)<b).sort((x,y)=>x.when.localeCompare(y.when));
+  let rows=all.filter(r=>new Date(r.when)>=a),slots=new Set(rows.map(r=>r.slot));
+  $('vProgress').textContent=(+slots.has('am') + +slots.has('pm'))+'/2 cữ';
+  $('vSummary').textContent=['am','pm'].map((s,i)=>(i?'Tối ':'Sáng ')+cfg[s]+(slots.has(s)?' ✓':' · Chưa đo')).join('   |   ');
+  $('vList').replaceChildren();
+  for(let r of rows.reverse()){
+    let line=document.createElement('div');line.className='vline';
+    let label=document.createElement('strong');
+    label.textContent=r.sys+'/'+r.dia+' mmHg · '+r.pulse+' lần/phút';
+    let detail=document.createElement('div');
+    detail.textContent=({am:'Sáng',pm:'Tối',extra:'Bổ sung'})[r.slot]+' · '+r.when.replace('T',' ')+(r.note?' · '+r.note:'');
+    line.append(label,detail);
+    if(flagged(r)){let msg=document.createElement('div');msg.className='alert';msg.textContent='Ngoài ngưỡng đã đặt';line.append(msg)}
+    if(admin)for(let action of ['Sửa','Xóa']){
+      let btn=document.createElement('button');btn.textContent=action;
+      btn.onclick=()=>action==='Sửa'?beginVital(r.slot,r):confirm('Xóa số đo này?')&&writeVital(r,stamps.get(r),true);
+      line.append(btn)
+    }
+    $('vList').append(line)
+  }
+  let from=new Date(b);from.setDate(from.getDate()-Number($('vDays').value));
+  let points=all.filter(r=>new Date(r.when)>=from);
+  if(!points.length){$('vChart').textContent='Chưa có số đo trong khoảng này.';return}
+  let max=50;
+  for(let r of points)max=Math.max(max,r.sys,r.pulse);
+  max=Math.ceil(max/20)*20;
+  let svg='<svg viewBox="0 0 340 155" role="img" aria-label="Huyết áp (mmHg) và mạch (lần/phút) theo thời gian">';
+  for(let i=0;i<=4;i++)svg+='<path stroke="#dbe6ed" d="M32 '+(126-i*28)+'H333"/><text x="2" y="'+(130-i*28)+'" font-size="10">'+max*i/4+'</text>';
+  for(let [k,,c] of measures){
+    let coords=points.map(r=>[32+300*(new Date(r.when)-from)/(b-from),126-r[k]*112/max]);
+    svg+='<polyline fill="none" stroke="'+c+'" stroke-width="1.5" points="'+coords.join(' ')+'"/>';
+    for(let [x,y] of coords)svg+='<circle cx="'+x+'" cy="'+y+'" r="2.6" fill="'+c+'"/>'
+  }
+  $('vChart').innerHTML=svg+'<text x="32" y="147" font-size="10">'+local(from).slice(5,10)+'</text><text x="300" y="147" font-size="10">'+local(new Date(+b-1)).slice(5,10)+'</text></svg>'
+}
+$('vDays').onchange=renderVitals;
+$('vSettings').ontoggle=()=>{
+  if(!$('vSettings').open)return;
+  let cfg=prefs();settingsStamp=stamps.get(cfg);
+  for(let s of ['am','pm'])$('v'+s).value=cfg[s];
+  for(let el of $('vConfig').querySelectorAll('input[type=number]'))el.value=cfg.limits[el.id]??''
+};
+$('vConfig').onsubmit=e=>{
+  e.preventDefault();let limits={};
+  for(let el of $('vConfig').querySelectorAll('input[type=number]'))if(el.value!=='')limits[el.id]=Number(el.value);
+  writeVital({id:'settings',am:$('vam').value,pm:$('vpm').value,limits},settingsStamp)
+};
+$('vitalForm').onsubmit=e=>{
+  e.preventDefault();
+  let r={id:draftVital?.id||crypto.randomUUID(),slot:$('vSlot').value,when:$('vWhen').value,note:$('vNote').value.trim()};
+  for(let [k] of measures)r[k]=Number($('v'+k).value);
+  if(new Date(r.when)>new Date())return alert('Thời điểm đo chưa đến.');
+  writeVital(r,stamps.get(draftVital))
+};
+function versionFilter(stamp){
+  if(!stamp)throw Error('Thiếu phiên bản. Vui lòng tải lại.');
+  return '&updated_at=eq.'+encodeURIComponent(stamp)
+}
+function unpack(row){stamps.set(row.payload,row.updated_at);return row.payload}
+async function readVitals(){
+  let rows=[];
+  for(let offset=0;;offset+=100){
+    let page=await db('flow_vitals?select=id,payload,updated_at&order=id.asc&limit=100&offset='+offset);
+    if(!Array.isArray(page)||page.some(x=>!validVital(x.payload)))throw Error('Số đo tim mạch không hợp lệ');
+    rows.push(...page.map(unpack));if(page.length<100)return rows
+  }
+}
+async function writeVital(r,stamp,remove=false){
+  if(cloudRole!=='admin'||cloudBusy)return alert('Đang đồng bộ hoặc không có quyền. Vui lòng thử lại.');
+  if(vitalUnavailable)return alert('Chưa tải được số đo. Hãy làm mới.');
+  if(!validVital(r))return alert('Kiểm tra lại số đo, giờ sáng/tối và giới hạn thấp, cao.');
+  let g=cloudGeneration;cloudBusy=true;
+  try{
+    let query=stamp||remove?'?id=eq.'+encodeURIComponent(r.id)+versionFilter(stamp):'';
+    let result=await db('flow_vitals'+query,{method:remove?'DELETE':stamp?'PATCH':'POST',body:remove?undefined:{id:r.id,payload:r},prefer:'return=representation'});
+    if(g!==cloudGeneration)return;
+    if(result.length!==1)throw Error('Dữ liệu đã đổi. Tải lại và kiểm tra trước khi sửa.');
+    vitalRows=vitalRows.filter(x=>x.id!==r.id);
+    if(!remove)vitalRows.push(unpack(result[0]));
+    if(r.id==='settings')$('vSettings').open=false;
+    else {
+      resetVital();
+      if(!remove){let day=r.when.slice(0,10);$('day').value=r.when.slice(11)<$('start').value?shiftDay(day,-1):day}
+    }
+    render();status(remove?'Đã xóa số đo':'Đã lưu tim mạch')
+  }catch(e){alert('Chưa lưu: '+e.message)}finally{cloudBusy=false}
+}
 
 let legacyRecords=[];try{legacyRecords=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(legacyRecords))legacyRecords=[]}catch{};const local=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16), n=id=>Number($(id).value||0), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), fmt=x=>Number(x.toFixed(2)).toLocaleString('vi-VN');$('day').value=local(new Date()).slice(0,10);$('when').value=local(new Date());function dateVI(x){let d=new Date(x);return d.getDate()+' th '+(d.getMonth()+1)+', '+d.getFullYear()+' · '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}let drainFormDay='';function tick(){$('clock').textContent=dateVI(new Date());if(!manualTime)updateTime()}tick();setInterval(tick,1000);$('now').onclick=()=>{manualTime=false;$('timeFields').hidden=true;$('when').value=local(new Date());updateTime()};function updateEntryTotal(){updateMedSummary();previewNutrition();let d=ivDensity({ivName:$('ivName').value,ivKcalPer100:$('ivKcalPer100').value===''?null:Number($('ivKcalPer100').value)});$('ivKcalHint').textContent=d==null?'Chưa xác định năng lượng; nhập theo nhãn nếu có.':fmt(d)+' kcal/100 ml · '+fmt(n('actual')*d/100)+' kcal theo lượng thực truyền';let kind=$('kind').value;$('entryTotal').hidden=kind==='stool';$('stoolAlert').hidden=!['Đen','Đỏ / có máu','Trắng / bạc màu'].includes($('stoolColor').value);let v=kind==='meal'?['porridge','milk','water','flush','medWater'].reduce((a,k)=>a+n(k),0):kind==='iv'?n('actual')+n('ivFlush'):n('outVol');$('entryTotal').replaceChildren(document.createTextNode(kind==='out'?'Tổng dịch ra':'Tổng dịch vào'));let strong=document.createElement('strong');strong.textContent=$('accuracy').value==='Chưa đo'?'Chưa đo':fmt(v)+' ml';$('entryTotal').append(strong);$('mealExtraSummary').textContent=$('route').value+' · Nước khác '+fmt(n('water'))+' ml · Tráng '+fmt(n('flush'))+' ml';$('commonExtraSummary').textContent=$('accuracy').value+($('note').value?' · Có ghi chú':'');$('ivExtraSummary').textContent=($('planned').value?'Dự kiến '+$('planned').value+' ml · ':'')+'Tráng '+fmt(n('ivFlush'))+' ml';$('outExtraSummary').textContent=$('appearance').value||'Không ghi'} $('form').addEventListener('input',updateEntryTotal);$('form').addEventListener('change',updateEntryTotal);function show(){updateMedSummary();previewNutrition();$('editTitle').textContent=edit?'Sửa bản ghi':$('kind').value==='meal'?(quickMeal==='milk'?'Bữa sữa nhanh':quickMeal?'Bữa cháo nhanh':'Ghi ăn / thuốc'):$('kind').value==='iv'?'Ghi dịch truyền':$('kind').value==='stool'?'Ghi đại tiện':'Ghi dịch ra';for(let k of ['meal','iv','out','stool']){$(k).hidden=$('kind').value!==k;$(k).querySelectorAll('input,select,textarea').forEach(el=>el.disabled=$(k).hidden)}document.querySelectorAll('[data-kind]').forEach(b=>b.classList.toggle('active',b.dataset.kind===$('kind').value));updateTime();updateEntryTotal()} $('kind').onchange=show;$('outType').onchange=syncDrainAccount;const manufacturer={'Kali clorid':'Nadyphar'};const catalog={'Bổ sung điện giải':{'Kali clorid':['500 mg']},'Tim mạch':{'Betaloc ZOK':['25 mg','50 mg','100 mg'],'Procoralan':['7,5 mg','5 mg']},'An thần':{'Olanzapine':['5 mg','2,5 mg','7,5 mg','10 mg','15 mg','20 mg']},'Hô hấp':{'Ventolin khí dung':['2,5 mg/2,5 ml','5 mg/2,5 ml']},'Men tụy':{'Creon':['10.000 đơn vị lipase','25.000 đơn vị lipase','40.000 đơn vị lipase']}};
 const ivCatalog={'Dịch duy trì / điện giải':['Ringer Lactate','NaCl 0,9%'],'Glucose':['Glucose G20'],'Đạm':['Morihepamin'],'Lipid':['SMOFlipid'],'Kháng sinh':['Levofloxacin IMP']};
@@ -269,7 +481,7 @@ $('saveBatch').onclick=async()=>{if(cloudRole!=='admin'||cloudBusy)return;let r=
 $('applyBatch').onclick=useBatch;$('peptamenChoice').onchange=()=>{let v=$('peptamenChoice').value;$('milkDensity').value=v==='6'?'100':v==='9'?'150':v==='102.4'?'102.4':'';if(v==='custom'){$('nutritionExtra').open=true;$('milkDensity').focus()}previewNutrition()};
 $('porridge').addEventListener('input',()=>{autoBatch();previewNutrition()});
 $('newMilk').onclick=()=>prepareFast('milk');$('newMeal').onclick=()=>{if(cloudRole!=='admin')return;if(edit&&!confirm('Bỏ nội dung đang sửa?'))return;reset();$('kind').value='meal';tab('entry');show()};
-function lossRate(){try{let v=localStorage.getItem("fluid-insensible-rate");if(v!==null&&Number.isFinite(+v)&&+v>=0&&+v<=5)return +v}catch{}return 0.5}function lossEstimate(a,b,now){let end=Math.min(+b,+now);if(end<=+a)return 0;let total=0,cursor=new Date(a);while(+cursor<end){let next=new Date(cursor);next.setHours(24,0,0,0);let stop=Math.min(+next,end),w=metricAt(local(cursor).slice(0,10)).weight;if(w==null)return null;total+=w*lossRate()*(stop-+cursor)/3600000;cursor=new Date(stop)}return total}function renderLoss(I,O,a,b){let loss=lossEstimate(a,b,new Date()),full=lossEstimate(a,b,b),bal=I-O-(loss??0);$("balance").textContent=loss===null?"—":(bal>0?"+":"")+fmt(bal);$("lossSummary").textContent="Chênh lệch đo được: "+(I-O>0?"+":"")+fmt(I-O)+" ml · Hao hụt vô hình ước tính: "+(loss===null?"chưa có cân nặng":fmt(loss)+" ml");$("lossProjection").textContent=full===null?"Cập nhật cân nặng hiện tại để tính hao hụt.":"Dự kiến hao hụt cả kỳ: "+fmt(full)+" ml · Dịch ra hiệu chỉnh: "+(loss===null?"—":fmt(O+loss)+" ml");}let lossSnapshot=null;function render(){$('doctorExport').hidden=cloudRole!=='admin';if(cloudRole!=='admin')clearDoctor();let rows=selected();renderNutrition(rows);let [a,b]=bounds(),I=0,O=0,source={},unknown=0;for(let r of rows){if(r.kind==='stool')continue;let v=amount(r);if(v===null){unknown++;continue}if(r.kind==='out')O+=v;else I+=v;let pairs=r.kind==='meal'?[['Cháo',r.porridge],['Sữa',r.milk],['Nước / dịch khác',r.water],['Tráng sonde',r.flush],['Pha thuốc',r.medWater]]:r.kind==='iv'?[[r.ivType,r.actual],['Tráng đường truyền',r.ivFlush]]:[[r.outType,v]];for(let [k,v] of pairs){if(r.kind!=='out'&&v===0)continue;let label=(r.kind==='out'?'Ra • ':'Vào • ')+k;source[label]=(source[label]||0)+v}}$('inTotal').textContent=fmt(I);$('outTotal').textContent=fmt(O);lossSnapshot={I,O,a,b};renderLoss(I,O,a,b);$('period').textContent=`${dateVI(a)} → ${dateVI(b)} • ${rows.length} bản ghi • ${unknown} chưa đo`;let latest=rows.at(-1);$('periodShort').textContent=rows.length+' bản ghi';$('overviewFlow').innerHTML='<div class="flow-track"><i style="width:'+(I+O?I/(I+O)*100:50)+'%"></i><i style="width:'+(I+O?O/(I+O)*100:50)+'%"></i></div>';$('overviewFlow').hidden=I+O===0;
+function lossRate(){try{let v=localStorage.getItem("fluid-insensible-rate");if(v!==null&&Number.isFinite(+v)&&+v>=0&&+v<=5)return +v}catch{}return 0.5}function lossEstimate(a,b,now){let end=Math.min(+b,+now);if(end<=+a)return 0;let total=0,cursor=new Date(a);while(+cursor<end){let next=new Date(cursor);next.setHours(24,0,0,0);let stop=Math.min(+next,end),w=metricAt(local(cursor).slice(0,10)).weight;if(w==null)return null;total+=w*lossRate()*(stop-+cursor)/3600000;cursor=new Date(stop)}return total}function renderLoss(I,O,a,b){let loss=lossEstimate(a,b,new Date()),full=lossEstimate(a,b,b),bal=I-O-(loss??0);$("balance").textContent=loss===null?"—":(bal>0?"+":"")+fmt(bal);$("lossSummary").textContent="Chênh lệch đo được: "+(I-O>0?"+":"")+fmt(I-O)+" ml · Hao hụt vô hình ước tính: "+(loss===null?"chưa có cân nặng":fmt(loss)+" ml");$("lossProjection").textContent=full===null?"Cập nhật cân nặng hiện tại để tính hao hụt.":"Dự kiến hao hụt cả kỳ: "+fmt(full)+" ml · Dịch ra hiệu chỉnh: "+(loss===null?"—":fmt(O+loss)+" ml");}let lossSnapshot=null;function render(){renderVitals();$('doctorExport').hidden=cloudRole!=='admin';if(cloudRole!=='admin')clearDoctor();let rows=selected();renderNutrition(rows);let [a,b]=bounds(),I=0,O=0,source={},unknown=0;for(let r of rows){if(r.kind==='stool')continue;let v=amount(r);if(v===null){unknown++;continue}if(r.kind==='out')O+=v;else I+=v;let pairs=r.kind==='meal'?[['Cháo',r.porridge],['Sữa',r.milk],['Nước / dịch khác',r.water],['Tráng sonde',r.flush],['Pha thuốc',r.medWater]]:r.kind==='iv'?[[r.ivType,r.actual],['Tráng đường truyền',r.ivFlush]]:[[r.outType,v]];for(let [k,v] of pairs){if(r.kind!=='out'&&v===0)continue;let label=(r.kind==='out'?'Ra • ':'Vào • ')+k;source[label]=(source[label]||0)+v}}$('inTotal').textContent=fmt(I);$('outTotal').textContent=fmt(O);lossSnapshot={I,O,a,b};renderLoss(I,O,a,b);$('period').textContent=`${dateVI(a)} → ${dateVI(b)} • ${rows.length} bản ghi • ${unknown} chưa đo`;let latest=rows.at(-1);$('periodShort').textContent=rows.length+' bản ghi';$('overviewFlow').innerHTML='<div class="flow-track"><i style="width:'+(I+O?I/(I+O)*100:50)+'%"></i><i style="width:'+(I+O?O/(I+O)*100:50)+'%"></i></div>';$('overviewFlow').hidden=I+O===0;
 let ins={},outs={};function addSource(map,k,v){if(Number.isFinite(v)&&v>0)map[k]=(map[k]||0)+v}
 for(let r of rows){if(amount(r)===null)continue;if(r.kind==='meal'){for(let [k,v] of [['Cháo',r.porridge],['Sữa',r.milk],['Nước / dịch khác',r.water],['Tráng sonde',r.flush],['Pha thuốc',r.medWater]])addSource(ins,k,v)}else if(r.kind==='iv'){addSource(ins,r.ivName||r.ivType||'Dịch truyền',r.actual);addSource(ins,'Tráng đường truyền',r.ivFlush)}else if(r.kind==='out')addSource(outs,r.outType||'Khác',r.outVol)}
 function sourceLines(map,total,cls,label){let items=Object.entries(map).sort((a,b)=>b[1]-a[1]);return '<div class="clinical-group '+cls+'"><div class="clinical-title"><b>'+label+'</b><strong>'+fmt(total)+' ml</strong></div>'+(items.map(([k,v])=>'<div class="clinical-line"><span>'+esc(k)+'</span><b>'+fmt(v)+'</b></div>').join('')||'<div class="clinical-empty">Chưa có lượng dịch đo được</div>')+'</div>'}
@@ -288,7 +500,7 @@ function stopLive(){liveGeneration++;clearTimeout(liveRetry);clearTimeout(liveTi
 function requestLiveRefresh(){livePending=true;clearTimeout(liveTimer);liveTimer=setTimeout(async()=>{if(!cloudRole)return;if(cloudBusy||edit||document.hidden)return;livePending=false;await refreshCloud()},400)}
 async function startLive(){stopLive();let g=liveGeneration;if(!cloudSession||!cloudRole)return;try{let jwt=await token();if(g!==liveGeneration)return;let ws=new WebSocket(SB.replace(/^https:/,'wss:')+'/realtime/v1/websocket?apikey='+encodeURIComponent(PK)+'&vsn=1.0.0');liveSocket=ws;let topic='realtime:fluid-sync',join=String(++liveRef);const send=(t,event,payload,ref,jr=null)=>{if(ws.readyState===1)ws.send(JSON.stringify({topic:t,event,payload,ref,join_ref:jr}))};ws.onopen=()=>{if(g!==liveGeneration)return;liveAck=Date.now();send(topic,'phx_join',{config:{broadcast:{ack:false,self:false},presence:{enabled:false,key:''},postgres_changes:[{event:'UPDATE',schema:'public',table:'fluid_sync_signal'}],private:false},access_token:jwt},join,join);liveBeat=setInterval(async()=>{if(g!==liveGeneration)return;if(Date.now()-liveAck>55000){ws.close();return}try{let t=await token();if(g!==liveGeneration)return;if(t!==jwt){jwt=t;send(topic,'access_token',{access_token:t},String(++liveRef),join)}send('phoenix','heartbeat',{},String(++liveRef))}catch{ws.close()}},20000)};ws.onmessage=e=>{if(g!==liveGeneration)return;let m;try{m=JSON.parse(e.data)}catch{return}if(m.event==='phx_reply'){liveAck=Date.now();if(m.ref===join){if(m.payload?.status!=='ok'||!m.payload?.response?.postgres_changes?.length){ws.close();return}liveReady=true;$('liveStatus').textContent='Realtime đã kết nối';requestLiveRefresh()}}else if(m.event==='postgres_changes'){requestLiveRefresh()}else if(m.event==='phx_error'||m.event==='phx_close'){ws.close()}else if(m.event==='system'&&m.payload?.status==='error'){ws.close()}};ws.onerror=()=>ws.close();ws.onclose=()=>{if(g!==liveGeneration)return;clearInterval(liveBeat);liveReady=false;liveSocket=null;$('liveStatus').textContent='Realtime mất kết nối · tải lại mỗi 15 giây';liveRetry=setTimeout(()=>{if(cloudRole&&cloudSession)startLive()},5000)}}catch{if(g!==liveGeneration)return;$('liveStatus').textContent='Đồng bộ dự phòng mỗi 15 giây';liveRetry=setTimeout(()=>{if(cloudRole&&cloudSession)startLive()},5000)}}
 function status(m){$('cloudStatus').textContent=m;}
-function gate(m){clearDoctor();stopLive();$('sessionLoading').hidden=true;cloudRole='';cloudUser=null;records=[];nutritionBatches={};nutritionPlans={};patientMetrics={};metricsDraftDay='';planDraftDay='';batchDraftDay='';$('appMain').hidden=true;$('appTabs').hidden=true;$('authGate').hidden=false;$('authStatus').textContent=m||'Chỉ tài khoản được cấp quyền mới xem được dữ liệu.';try{reset();render()}catch{}}
+function gate(m){clearDoctor();vitalRows=[];vitalUnavailable=false;resetVital();$('vSettings').open=false;$('vConfig').reset();stopLive();$('sessionLoading').hidden=true;cloudRole='';cloudUser=null;records=[];nutritionBatches={};nutritionPlans={};patientMetrics={};metricsDraftDay='';planDraftDay='';batchDraftDay='';$('appMain').hidden=true;$('appTabs').hidden=true;$('authGate').hidden=false;$('authStatus').textContent=m||'Chỉ tài khoản được cấp quyền mới xem được dữ liệu.';try{reset();render()}catch{}}
 function storeSession(v){cloudSession=v;try{sessionStorage.removeItem(AUTHKEY);localStorage.removeItem(AUTHKEY);if(v){let target=$('rememberDevice').checked?localStorage:sessionStorage;target.setItem(AUTHKEY,JSON.stringify(v));}}catch{}}
 async function request(path,{method='GET',body,token,prefer,range}={}){let h={apikey:PK,Accept:'application/json'};if(token)h.Authorization='Bearer '+token;if(body!==undefined)h['Content-Type']='application/json';if(prefer)h.Prefer=prefer;if(range)h.Range=range;let res=await fetch(SB+path,{method,headers:h,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});let t=await res.text(),d;try{d=t?JSON.parse(t):null}catch{d=null}if(!res.ok){let e=new Error(d?.msg||d?.message||d?.error_description||d?.error||'Lỗi kết nối ('+res.status+')');e.status=res.status;throw e}return d}
 function normalizeSession(d){return {access_token:d.access_token,refresh_token:d.refresh_token,expires_at:d.expires_at||Math.floor(Date.now()/1000)+(d.expires_in||3600)}}
@@ -298,10 +510,10 @@ async function roleCheck(){let user=await request('/auth/v1/user',{token:await t
 async function readAll(){let all=[];for(let offset=0;;offset+=100){let page=await db('fluid_records?select=id,payload&order=id.asc&limit=100&offset='+offset);if(!Array.isArray(page))throw Error('Không đọc được nhật ký');all.push(...page.map(x=>x.payload));if(page.length<100)return all}}
 function showRole(){$('sessionLoading').hidden=true;let admin=cloudRole==='admin';$('appMain').hidden=false;$('appTabs').hidden=false;document.querySelector('[data-tab="entry"]').hidden=!admin;document.querySelectorAll('#tools .settings-group').forEach(e=>{if(e.id!=='sessionSettings')e.hidden=!admin});$('authGate').hidden=true;$('accountLabel').textContent=(admin?'Admin':'Chỉ xem')+' · '+cloudUser.email;$('ownerEmail').textContent=cloudUser.email;tab('report');render();status('Đã đồng bộ · '+new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}));$('importLocal').textContent='Nhập '+legacyRecords.length+' bản ghi cũ từ máy này';$('importLocal').disabled=!legacyRecords.length;}
 async function logEvent(event){try{await db('fluid_access_log',{method:'POST',body:{event}})}catch{}}
-async function openSession(event='open'){let g=++cloudGeneration;let x=await roleCheck();let [rows,batches,plans,metrics]=await Promise.all([readAll(),readBatches(),readPlans(),readMetrics()]);if(g!==cloudGeneration)return;nutritionBatches=batches;nutritionPlans=plans;patientMetrics=metrics;metricsDraftDay='';planDraftDay='';batchDraftDay='';cloudUser=x.user;cloudRole=x.role;records=rows;showRole();startLive();await logEvent(event);if(cloudRole==='admin')await loadAdmin()}
+async function openSession(event='open'){let g=++cloudGeneration;let x=await roleCheck();let [rows,batches,plans,metrics,vs]=await Promise.all([readAll(),readBatches(),readPlans(),readMetrics(),readVitals().catch(()=>null)]);if(g!==cloudGeneration)return;vitalUnavailable=vs===null;vitalRows=vs||[];nutritionBatches=batches;nutritionPlans=plans;patientMetrics=metrics;metricsDraftDay='';planDraftDay='';batchDraftDay='';cloudUser=x.user;cloudRole=x.role;records=rows;showRole();startLive();await logEvent(event);if(cloudRole==='admin')await loadAdmin()}
 $('googleLogin').onclick=async()=>{if(cloudBusy)return;cloudBusy=true;$('googleLogin').disabled=true;$('authStatus').textContent='Đang chuyển đến Google…';try{let bytes=crypto.getRandomValues(new Uint8Array(32)),verifier=Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('');let hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier));let challenge=btoa(String.fromCharCode(...new Uint8Array(hash))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');sessionStorage.setItem('fluid-oauth-pkce',JSON.stringify({verifier,remember:$('rememberDevice').checked}));let params=new URLSearchParams({provider:'google',redirect_to:location.origin+'/',code_challenge:challenge,code_challenge_method:'s256',prompt:'select_account'});location.assign(SB+'/auth/v1/authorize?'+params)}catch(e){$('authStatus').textContent='Không mở được Google: '+e.message;cloudBusy=false;$('googleLogin').disabled=false}};
 $('logoutBtn').onclick=async()=>{let old=cloudSession;cloudGeneration++;storeSession(null);gate('Đã đăng xuất.');if(old?.access_token)try{await request('/auth/v1/logout',{method:'POST',token:old.access_token})}catch{}};
-async function refreshCloud(){if(cloudBusy||!cloudSession)return;cloudBusy=true;try{let g=cloudGeneration;let x=await roleCheck(),[rows,batches,plans,metrics]=await Promise.all([readAll(),readBatches(),readPlans(),readMetrics()]);if(g!==cloudGeneration)return;nutritionBatches=batches;nutritionPlans=plans;patientMetrics=metrics;cloudRole=x.role;cloudUser=x.user;records=rows;render();status('Đã đồng bộ · '+new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}));if(cloudRole==='admin')await loadAdmin()}catch(e){if(e.status===401||e.status===403||e.message.includes('cấp quyền')||e.message.includes('Google đã xác minh')){cloudGeneration++;storeSession(null);gate('Phiên hết hạn hoặc quyền đã bị thu hồi.')}else status('Chưa đồng bộ: '+e.message)}finally{cloudBusy=false}}
+async function refreshCloud(){if(cloudBusy||!cloudSession)return;cloudBusy=true;try{let g=cloudGeneration;let x=await roleCheck(),[rows,batches,plans,metrics,vs]=await Promise.all([readAll(),readBatches(),readPlans(),readMetrics(),readVitals().catch(()=>null)]);if(g!==cloudGeneration)return;vitalUnavailable=vs===null;vitalRows=vs||[];nutritionBatches=batches;nutritionPlans=plans;patientMetrics=metrics;let changed=cloudRole!==x.role;cloudRole=x.role;cloudUser=x.user;records=rows;if(changed)showRole();else render();status('Đã đồng bộ · '+new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}));if(cloudRole==='admin')await loadAdmin()}catch(e){if(e.status===401||e.status===403||e.message.includes('cấp quyền')||e.message.includes('Google đã xác minh')){cloudGeneration++;storeSession(null);gate('Phiên hết hạn hoặc quyền đã bị thu hồi.')}else status('Chưa đồng bộ: '+e.message)}finally{cloudBusy=false}}
 $('refreshCloud').onclick=refreshCloud;
 async function cloudWrite(r,isEdit){if(cloudRole!=='admin'||cloudBusy)return false;cloudBusy=true;let g=cloudGeneration;try{let payload={id:r.id,payload:r};let out=await db('fluid_records'+(isEdit?'?id=eq.'+encodeURIComponent(r.id):''),{method:isEdit?'PATCH':'POST',body:payload,prefer:'return=representation'});if(!out?.length)throw Error('Không có bản ghi được lưu');if(g!==cloudGeneration)return false;records=isEdit?records.map(x=>x.id===r.id?r:x):[...records,r];status('Đã lưu lên máy chủ');return true}catch(e){alert('Chưa lưu: '+e.message);return false}finally{cloudBusy=false}}
 async function cloudDelete(id){if(cloudRole!=='admin'||cloudBusy)return false;cloudBusy=true;let g=cloudGeneration;try{let out=await db('fluid_records?id=eq.'+encodeURIComponent(id),{method:'DELETE',prefer:'return=representation'});if(!out?.length)throw Error('Không có bản ghi được xóa');if(g!==cloudGeneration)return false;records=records.filter(x=>x.id!==id);status('Đã xóa trên máy chủ');return true}catch(e){alert('Chưa xóa: '+e.message);return false}finally{cloudBusy=false}}

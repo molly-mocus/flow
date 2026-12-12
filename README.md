@@ -18,3 +18,9 @@ Cài Python, Chrome hoặc Chromium và `python3 -m pip install playwright==1.56
 6. Khi có lỗi, dùng Instant Rollback về deployment đã ghi, kiểm tra lại alias và đăng nhập. Rollback ứng dụng không hoàn tác database. Không phục hồi đè dữ liệu mới. Nếu cần sửa schema, áp dụng migration bù đã được kiểm thử.
 
 Xem [danh sách công việc](BACKLOG.md).
+
+## Báo cáo PDF cho bác sĩ
+
+Tài khoản quản trị chọn ngày và giờ bắt đầu kỳ 24 giờ trong Tổng quan, nhấn **Xuất báo cáo PDF cho bác sĩ**, xem trước rồi tải PDF hoặc chia sẻ trên thiết bị hỗ trợ. File A4 được tạo từ dữ liệu đang hiển thị trên thiết bị. Kiểm tra đồng bộ và ghi chú trước khi gửi. Không kèm ảnh hay email tài khoản. Mỗi trang là một ảnh, văn bản không tìm kiếm được. Không gửi tự động.
+
+Kiểm thử ngoại tuyến bằng `python3 scripts/report.py`.

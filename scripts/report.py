@@ -1,0 +1,54 @@
+"""Check offline export with artificial records. No production data or network."""
+from pathlib import Path
+from shutil import which
+from tempfile import TemporaryDirectory
+from playwright.sync_api import sync_playwright
+
+with sync_playwright() as pw, TemporaryDirectory() as tmp:
+    browser = pw.chromium.launch(executable_path=which("chromium") or which("google-chrome"))
+    page = browser.new_page(viewport={"width":390,"height":844})
+    page.set_default_timeout(3500)
+    errors=[]
+    page.on("pageerror",lambda e:errors.append(str(e)))
+    page.on("dialog",lambda d:(errors.append(d.message),d.dismiss()))
+    page.route("**/*",lambda r:r.fulfill(content_type="text/html",body=Path("index.html").read_bytes()) if r.request.url=="https://preview.invalid/" else r.abort())
+    page.goto("https://preview.invalid/")
+    page.evaluate("""() => {
+      cloudRole='admin';cloudUser={email:'test@example.invalid'};
+      $('day').value='2026-01-01';$('start').value='06:00';
+      records=[
+        {id:'1',kind:'meal',when:'2026-01-01T06:15',route:'Sonde',porridge:120,milk:0,water:30,flush:10,medWater:20,porridgeDensity:80,meds:[{name:'Thuốc mẫu',strength:'Mẫu',dose:'Theo đơn'}]},
+        {id:'2',kind:'out',when:'2026-01-01T08:30',outType:'Nước tiểu',outVol:140,appearance:'Vàng nhạt'},
+        {id:'3',kind:'iv',when:'2026-01-01T09:30',ivName:'NaCl 0,9%',ivType:'Dịch truyền',actual:100,ivFlush:10},
+        {id:'4',kind:'out',when:'2026-01-02T07:00',outType:'Dẫn lưu dưới gan',outVol:20,drainAccountDate:'2026-01-01',note:'Ghi nhận sáng hôm sau'},
+        {id:'5',kind:'out',when:'2026-01-02T06:00',outType:'Nước tiểu',outVol:900}
+      ];
+      patientMetrics={'2026-01-01':{weight_kg:50}};showRole()
+    }""")
+    assert page.evaluate("selected().length")==4
+    page.click("#doctorExport")
+    assert page.locator("#doctorDialog").is_visible(),errors
+    assert page.locator("#doctorPages img").count()==1
+    with page.expect_download() as event:
+        page.click("#doctorSave")
+    file=event.value
+    assert file.suggested_filename=="Flow-2026-01-01-0600.pdf"
+    pdf=Path(tmp)/"sample.pdf"
+    file.save_as(pdf)
+    data=pdf.read_bytes()
+    assert data.startswith(b"%PDF") and data.endswith(b"%%EOF\n")
+    assert data[int(data.split(b"startxref\n")[1].splitlines()[0]):].startswith(b"xref")
+    page.click("#doctorClose")
+    page.evaluate("""() => {
+      records.push({id:'6',kind:'out',when:'2026-01-02T03:00',outType:'Nước tiểu',accuracy:'Chưa đo',note:'Ghi chú dài thử nghiệm '.repeat(430)});
+      render()
+    }""")
+    page.click("#doctorExport")
+    assert page.locator("#doctorPages img").count()>=3
+    page.evaluate("gate('logged out')")
+    assert page.locator("#doctorDialog").is_hidden() and page.evaluate("doctorFile===null")
+    page.evaluate("cloudRole='viewer';cloudUser={email:'viewer@example.invalid'};showRole()")
+    assert page.locator("#doctorExport").is_hidden()
+    assert not errors,errors
+    browser.close()
+print("OK: mobile report, time boundaries, drainage, pagination, PDF download, access")

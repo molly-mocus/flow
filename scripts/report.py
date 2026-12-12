@@ -39,6 +39,26 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     assert data.startswith(b"%PDF") and data.endswith(b"%%EOF\n")
     assert data[int(data.split(b"startxref\n")[1].splitlines()[0]):].startswith(b"xref")
     page.click("#doctorClose")
+    # A day with eight records used to get a duplicated index and a forced page break.
+    page.evaluate("""() => {
+      window.originalRows=records;
+      const [meal,out]=records;
+      records=Array.from({length:8},(_,i)=>({
+        ...(i%2?out:meal),id:String(i),when:'2026-01-01T'+String(6+i).padStart(2,'0')+':15'
+      }));
+      render();
+      window.drawn=[];
+      const original=CanvasRenderingContext2D.prototype.fillText;
+      CanvasRenderingContext2D.prototype.fillText=function(...args){
+        drawn.push(args[0]);return original.apply(this,args)
+      }
+    }""")
+    page.click("#doctorExport")
+    assert page.locator("#doctorPages img").count()==1
+    assert page.evaluate("drawn.filter(s=>s.includes('Thuốc mẫu')).length")==4
+    assert page.evaluate("drawn.filter(s=>s==='Nước tiểu').length")==4
+    page.click("#doctorClose")
+    page.evaluate("records=originalRows")
     page.evaluate("""() => {
       records.push({id:'6',kind:'out',when:'2026-01-02T03:00',outType:'Nước tiểu',accuracy:'Chưa đo',note:'Ghi chú dài thử nghiệm '.repeat(430)});
       render()

@@ -8,7 +8,8 @@
 #doctorDialog nav{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
 #doctorDialog small{display:block;line-height:1.4}
 #doctorPages img{display:block;width:100%;box-shadow:0 2px 7px #102d4422;margin-bottom:12px}
-#doctorPages{padding:12px}
+#doctorDialog[open]{display:flex;flex-direction:column;overflow:hidden}
+#doctorPages{padding:12px;overflow:auto;min-height:0}
 @media print{#doctorExport,#doctorDialog{display:none!important}}
 </style>
 <button id="doctorExport" type="button" hidden>Xuất báo cáo PDF cho bác sĩ</button>
@@ -113,7 +114,11 @@ function doctorPages(rows,a,b,now){
         qty=(r.kind==='out'?'Ra  ':'Vào  ')+ml(v)
       }
       if(r.kind==='meal'){
-        if(Number.isFinite(v))parts.push('Cháo '+ml(r.porridge)+' · Sữa '+ml(r.milk)+' · Nước '+ml(r.water)+' · Tráng '+ml(r.flush)+' · Pha thuốc '+ml(r.medWater));
+        if(Number.isFinite(v)){
+          for(let [label,value] of [['Cháo',r.porridge],['Sữa',r.milk],['Nước',r.water],['Tráng',r.flush],['Pha thuốc',r.medWater]]){
+            if(value!==0)parts.push(label+' '+ml(value))
+          }
+        }
         for(let m of r.meds||[]){meds++;parts.push('Thuốc: '+[m.name,m.strength,m.dose].filter(Boolean).join(' · '))}
         if(isMeal(r)){let e=mealEnergy(r);enteral+=e.kcal;foodKnown+=e.known;missing+=e.missing;if(e.known)parts.push(fmt(e.kcal)+' kcal'+(e.fallback?' (theo công thức)':''))}
       }else if(r.kind==='iv'){
@@ -160,39 +165,40 @@ function doctorPages(rows,a,b,now){
   }else note('Tim mạch: chưa ghi nhận trong kỳ.');
   note('Dẫn lưu dưới gan tính theo ngày hạch toán. Giờ bên dưới là giờ ghi nhận thực tế.');
   y+=24;heading('Nhật ký trong kỳ  ·  '+details.length+' bản ghi');
-  // Keep a compact chronological index on the first sheet for longer journals.
-  const height=details.reduce((sum,item)=>sum+14+35*wrap(item.name,704,26).length+
-    (item.parts.length?32+34*item.parts.flatMap(p=>wrap(p,900)).length:56),0);
-  if(y+height>1600){
-    const step=Math.max(31,Math.min(44,Math.floor((1600-y)/details.length)));
-    for(let item of details){
-      if(y+step>1620){end();begin();heading('Nhật ký trong kỳ (tiếp)')}
-      let name=String(item.name);
-      font(22,false);
-      if(c.measureText(name).width>667)name=wrap(name,635,22)[0]+'…';
-      let prefix=item.parts.includes('Ước tính')?'≈ ':'';
-      text(date(item.time).slice(0,5)+'  '+local(item.time).slice(11),72,y,21,muted);
-      text(name,252,y,22,ink);
-      text(prefix+item.qty,1168,y,22,teal,true,true);
-      box(72,y+7,1096,1,'#d6e2e8');y+=step
-    }
-    end();begin();heading('Chi tiết từng lần ghi nhận')
+  // Measure once, then draw each entry exactly once. Keep its details with it
+  // unless a single entry is longer than a full page.
+  const entries=details.map(item=>{
+    const name=wrap(item.name,682,24);
+    const body=wrap(item.parts.join('  ·  '),906,22);
+    return {...item,name,body}
+  });
+  const bottom=1622;
+  const height=(entry,spacing)=>entry.name.length*30+entry.body.length*28+spacing;
+  const spacing=entries.reduce((n,e)=>n+height(e,22),y)<=bottom?22:12;
+  function nextSheet(){
+    end();begin();heading('Nhật ký trong kỳ (tiếp)')
   }
-  for(let item of details){
-    let lines=wrap(item.name,704,26);
-    let body=item.parts.flatMap(p=>wrap(p,900));
-    room(78+(body.length?34:0));
-    box(72,y-26,1096,2,'#d6e2e8');
-    text(local(item.time).slice(11),72,y+14,26,teal,true);
-    text(date(item.time).slice(0,5),72,y+45,21,muted);
-    text(item.qty,1168,y+14,24,ink,true,true);
-    y+=14;
-    for(let l of lines){room(34);text(l,238,y,26,ink);y+=35}
-    for(let l of body){
-      if(y+34>1620){end();begin();text(local(item.time).slice(11)+' (tiếp)',72,y,21,teal,true)}
-      text(l,238,y,24,muted);y+=34
+  for(let item of entries){
+    const h=height(item,spacing);
+    if(y+h>bottom&&(h<=bottom-208||y+90>bottom))nextSheet();
+    box(72,y-20,1096,1,'#c8d8e0');
+    const clock=local(item.time).slice(11);
+    text(date(item.time).slice(0,5),72,y+7,21,muted);
+    text(clock,146,y+7,22,teal,true);
+    text(item.qty,1168,y+7,23,teal,true,true);
+    function writeLines(lines,size,color,step){
+      for(let line of lines){
+        if(y+step>bottom){
+          nextSheet();
+          text(clock+' (tiếp)',72,y+7,21,teal,true)
+        }
+        text(line,248,y+7,size,color);
+        y+=step
+      }
     }
-    y+=body.length?32:56
+    writeLines(item.name,24,ink,30);
+    writeLines(item.body,22,muted,28);
+    y+=spacing
   }
   end();canvas.width=canvas.height=0;return pages
 }
@@ -215,7 +221,7 @@ $('doctorExport').onclick=()=>{
     doctorFile=new File([doctorPdf(images)],'Flow-'+local(a).slice(0,10)+'-'+local(a).slice(11).replace(':','')+'.pdf',{type:'application/pdf'});
     $('doctorPages').replaceChildren(...images.map((src,i)=>{let img=new Image();img.alt='Trang '+(i+1);img.src=src;return img}));
     $('doctorShare').hidden=!navigator.share||!navigator.canShare?.({files:[doctorFile]});
-    $('doctorDialog').showModal();$('doctorDialog').scrollTop=0
+    $('doctorDialog').showModal();$('doctorPages').scrollTop=0
   }catch(e){clearDoctor();alert('Không tạo được PDF. Có thể dùng In báo cáo trong Cài đặt.')}
 };
 $('doctorSave').onclick=()=>{

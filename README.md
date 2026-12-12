@@ -29,6 +29,6 @@ Kiểm thử ngoại tuyến bằng `python3 scripts/report.py`.
 
 Trong Tổng quan, chọn Sáng, Tối hoặc Đo thêm. Có thể mở nhanh từ mục nhập liệu. Thời gian thực đo quyết định kỳ báo cáo. Người quản trị nhập và sửa số đo, người xem chỉ đọc. Cài đặt giờ đo và ngưỡng dùng chung nằm trong Cài đặt. Ngưỡng mặc định để trống. Chỉ báo trong ứng dụng, không gửi thông báo tự động.
 
-Số đo lưu riêng ở flow_vitals, không cộng vào tổng dịch và không thuộc bản sao JSON nhật ký dịch. PDF bao gồm số đo trong kỳ. Nhật ký dài có bảng tóm tắt bắt đầu ngay trang đầu và phần chi tiết ở các trang tiếp theo.
+Số đo lưu riêng ở flow_vitals, không cộng vào tổng dịch và không thuộc bản sao JSON nhật ký dịch. PDF bao gồm số đo trong kỳ. Nhật ký kèm chi tiết bắt đầu ở trang đầu, chỉ sang trang khi hết chỗ.
 
 Chạy scripts/vitals.py bằng Python để thử ngoại tuyến. Chỉ chạy scripts/staging.sql và scripts/policies.sql trên PostgreSQL dùng một lần cho CI. Migration production yêu cầu các hàm xác thực, nhật ký và đồng bộ sẵn có của dự án.

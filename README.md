@@ -33,7 +33,7 @@ Số đo lưu riêng ở flow_vitals, không cộng vào tổng dịch và khôn
 
 Chạy scripts/vitals.py bằng Python để thử ngoại tuyến. Chỉ chạy scripts/staging.sql và scripts/policies.sql trên PostgreSQL dùng một lần cho CI. Migration production yêu cầu các hàm xác thực, nhật ký và đồng bộ sẵn có của dự án.
 
-Nhập họ tên bệnh nhân trước khi xuất. Tên xuất hiện trên mỗi trang A4, không đưa vào tên tệp hoặc gửi tới Supabase. Nếu chọn nhớ tên, ứng dụng lưu tên trên trình duyệt theo tài khoản lúc xuất. Bỏ chọn để xóa tên đã nhớ.
+Nhập họ tên và nhấn Lưu thông tin trong **Cài đặt → Thông tin bệnh nhân**. Nếu thiếu tên, ứng dụng chuyển tới mục này rồi tự mở lại báo cáo sau khi lưu. Tên xuất hiện trên mỗi trang A4, không đưa vào tên tệp hoặc gửi tới Supabase. Nếu chọn nhớ tên, ứng dụng lưu tên trên trình duyệt theo tài khoản khi nhấn Lưu. Bỏ chọn để xóa tên đã nhớ.
 
 ## Tổng kết theo khoảng ngày
 

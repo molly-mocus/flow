@@ -28,9 +28,11 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     assert page.evaluate("selected().length")==4
     page.click("#doctorExport")
     assert page.locator("#doctorDialog").is_hidden()
+    assert page.locator("#tools #reportIdentity #patientName").is_visible()
+    assert page.locator("#overview #patientName").count()==0
     assert not page.is_checked("#rememberPatient")
     page.fill("#patientName","Nguyễn Thị Minh Anh")
-    page.click("#doctorExport")
+    page.click("#savePatient")
     assert page.locator("#doctorDialog").is_visible(),errors
     assert page.evaluate("localStorage.getItem(patientKey())") is None
     assert page.locator("#doctorPages img").count()==1
@@ -52,7 +54,11 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     assert page.evaluate("rangeData().cells.map(r=>r.slice(1,4))")==[
         ["—","—","—"],["290","160","130"],["—","900","—"]]
     assert page.locator("#recapGrid tbody tr").count()==3
+    page.evaluate("loadPatient()")
     page.click("#rangeExport")
+    assert page.locator("#patientName").is_visible()
+    page.fill("#patientName","Nguyễn Thị Minh Anh")
+    page.click("#savePatient")
     assert page.locator("#doctorPages img").count()==1
     with page.expect_download() as dl:
         page.click("#doctorSave")
@@ -96,14 +102,20 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     assert page.evaluate("drawn.filter(s=>s==='Nguyễn Thị Minh Anh').length")==1+page.locator("#doctorPages img").count()
     page.click("#doctorClose")
     long_name = "Nguyễn Thị Minh Anh " * 5
+    page.click('[data-tab="settings"]')
     page.fill("#patientName",long_name)
     page.check("#rememberPatient")
+    page.click("#savePatient")
+    page.click('[data-tab="report"]')
     page.click("#doctorExport")
     assert page.evaluate("localStorage.getItem(patientKey())")==long_name.strip()
     page.click("#doctorClose")
     page.evaluate("loadPatient()")
     assert page.input_value("#patientName")==long_name.strip()
+    page.click('[data-tab="settings"]')
     page.uncheck("#rememberPatient")
+    page.click("#savePatient")
+    page.click('[data-tab="report"]')
     assert page.evaluate("localStorage.getItem(patientKey())") is None
     page.click("#doctorExport")
     page.evaluate("gate('logged out')")
@@ -111,6 +123,8 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     assert page.locator("#doctorDialog").is_hidden() and page.evaluate("doctorFile===null")
     page.evaluate("cloudRole='viewer';cloudUser={email:'viewer@example.invalid'};showRole()")
     assert page.locator("#doctorExport").is_hidden()
+    page.click('[data-tab="settings"]')
+    assert page.locator("#reportIdentity").is_hidden()
     assert not errors,errors
     browser.close()
 print("OK: mobile report, time boundaries, drainage, pagination, PDF download, access")

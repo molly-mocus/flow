@@ -12,3 +12,15 @@ jobs:
           persist-credentials: false
       - run: python3 -m pip install playwright==1.56.0
       - run: python3 scripts/test.py
+      - name: Package tested static files
+        run: |
+          mkdir dist
+          cp index.html vercel.json dist/
+          cd dist
+          sha256sum index.html vercel.json > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flow-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30

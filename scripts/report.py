@@ -45,6 +45,28 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     assert data.startswith(b"%PDF") and data.endswith(b"%%EOF\n")
     assert data[int(data.split(b"startxref\n")[1].splitlines()[0]):].startswith(b"xref")
     page.click("#doctorClose")
+    page.click("#recap summary")
+    page.fill("#rangeFrom","2025-12-31")
+    page.fill("#rangeTo","2026-01-02")
+    page.dispatch_event("#rangeTo","change")
+    assert page.evaluate("rangeData().cells.map(r=>r.slice(1,4))")==[
+        ["—","—","—"],["290","160","130"],["—","900","—"]]
+    assert page.locator("#recapGrid tbody tr").count()==3
+    page.click("#rangeExport")
+    assert page.locator("#doctorPages img").count()==1
+    with page.expect_download() as dl:
+        page.click("#doctorSave")
+    assert dl.value.suggested_filename=="Flow-2025-12-31_2026-01-02.pdf"
+    page.click("#doctorClose")
+    page.click('[data-days="30"]')
+    assert page.locator("#recapGrid tbody tr").count()==30
+    page.click("#rangeExport")
+    assert page.locator("#doctorPages img").count()==2
+    page.click("#doctorClose")
+    page.fill("#rangeFrom","2026-01-02")
+    page.dispatch_event("#rangeFrom","change")
+    assert page.locator("#rangeExport").is_hidden()
+    page.click("#recap summary")
     # A day with eight records used to get a duplicated index and a forced page break.
     page.evaluate("""() => {
       window.originalRows=records;

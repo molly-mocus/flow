@@ -34,3 +34,7 @@ Số đo lưu riêng ở flow_vitals, không cộng vào tổng dịch và khôn
 Chạy scripts/vitals.py bằng Python để thử ngoại tuyến. Chỉ chạy scripts/staging.sql và scripts/policies.sql trên PostgreSQL dùng một lần cho CI. Migration production yêu cầu các hàm xác thực, nhật ký và đồng bộ sẵn có của dự án.
 
 Nhập họ tên bệnh nhân trước khi xuất. Tên xuất hiện trên mỗi trang A4, không đưa vào tên tệp hoặc gửi tới Supabase. Nếu chọn nhớ tên, ứng dụng lưu tên trên trình duyệt theo tài khoản lúc xuất. Bỏ chọn để xóa tên đã nhớ.
+
+## Tổng kết theo khoảng ngày
+
+Trong Tổng quan, mở **Tổng kết theo khoảng ngày**. Chọn từ ngày đến hết ngày hoặc chọn nhanh 7, 14, 30 ngày kết thúc vào ngày báo cáo. Giới hạn 366 ngày mỗi lần. Mỗi ngày theo giờ bắt đầu kỳ 24 giờ đã chọn, dẫn lưu dưới gan theo ngày hạch toán. Chạm vào một ngày để xem nhật ký. Tổng chỉ cộng dữ liệu đã ghi. Chênh lệch dịch chưa trừ hao hụt. Bảng hiển thị huyết áp và mạch lần cuối cùng mỗi kỳ cùng số lần đo. Quản trị viên có thể xuất PDF A4. Biểu đồ dịch xuất hiện nếu có dữ liệu và đủ chỗ, với khoảng 2 đến 31 ngày.

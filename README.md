@@ -38,3 +38,8 @@ Nhập họ tên và nhấn Lưu thông tin trong **Cài đặt → Thông tin b
 ## Tổng kết theo khoảng ngày
 
 Trong Tổng quan, mở **Tổng kết theo khoảng ngày**. Chọn từ ngày đến hết ngày hoặc chọn nhanh 7, 14, 30 ngày kết thúc vào ngày báo cáo. Giới hạn 366 ngày mỗi lần. Mỗi ngày theo giờ bắt đầu kỳ 24 giờ đã chọn, dẫn lưu dưới gan theo ngày hạch toán. Chạm vào một ngày để xem nhật ký. Tổng chỉ cộng dữ liệu đã ghi. Chênh lệch dịch chưa trừ hao hụt. Bảng hiển thị huyết áp và mạch lần cuối cùng mỗi kỳ cùng số lần đo. Quản trị viên có thể xuất PDF A4. Biểu đồ dịch xuất hiện nếu có dữ liệu và đủ chỗ, với khoảng 2 đến 31 ngày.
+
+### Chia sẻ báo cáo
+Quản trị viên mở báo cáo ngày hoặc khoảng ngày, kiểm tra tên và ghi chú rồi chọn **Chia sẻ bằng link → Tạo link**. Thời hạn là 1 giờ, 24 giờ (mặc định) hoặc 7 ngày. Ai có link đều xem được bản chụp A4 đã tạo mà không cần tài khoản. Chỉ gửi riêng cho người nhận. Thay đổi nhật ký không cập nhật bản đã chia sẻ.
+
+Thu hồi trong **Cài đặt → Link báo cáo** để chặn lượt mở mới. Không thể xoá bản người nhận đã mở hoặc lưu. Trình duyệt mã hóa các trang bằng AES-GCM. Khóa nằm trong phần sau dấu # của link. Máy chủ từ chối link hết hạn và dọn dữ liệu mã hóa hết hạn ở lần tạo link tiếp theo.

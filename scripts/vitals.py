@@ -59,5 +59,36 @@ with sync_playwright() as pw:
     assert page.locator("#vButtons").is_hidden()
     assert page.locator("#vitalForm").is_hidden()
     assert not errors,errors
+    page.evaluate("""async()=>{
+      cloudRole='admin';showRole();reset();tab('entry');
+      $('start').value='06:00';manualTime=true;
+      $('when').value='2025-01-01T05:59';$('kind').value='out';show();
+      $('outVol').value='135';
+      await $('form').onsubmit({preventDefault(){}})
+    }""")
+    assert page.input_value('#day')=='2024-12-31',errors
+    assert page.inner_text('#outTotal')=='135'
+    assert page.get_attribute('#weekDays [aria-current]','value')=='2024-12-31'
+    assert page.evaluate("recordDay({kind:'out',outType:'Dẫn lưu dưới gan',when:'2025-01-01T10:00',drainAccountDate:'2024-12-31'})")=='2024-12-31'
+    page.click('#nextWeek')
+    assert page.input_value('#day')=='2025-01-07'
+    page.click('#prevWeek')
+    page.click('#weekDays button:nth-child(3)')
+    assert page.input_value('#day')=='2025-01-01'
+    page.click('#weekDays button:nth-child(2)')
+    assert page.inner_text('#outTotal')=='135'
+    for width in (320,390,551,1200):
+        page.set_viewport_size({'width':width,'height':840})
+        assert page.evaluate("$('weekDays').scrollWidth <= $('weekDays').clientWidth")
+        page.evaluate("""()=>{
+          for(let el=$('ivEnergyDetails');el;el=el.parentElement)if(el.tagName==='DETAILS')el.open=true;
+          renderClinicalEnergy([{kind:'iv',actual:200,ivName:'Morihepamin'},{kind:'iv',actual:250,ivName:'Lipovenoes 10% PLR'}],0,0,0);
+          $('ivEnergyDetails').open=true
+        }""")
+        edges=page.eval_on_selector_all('#ivEnergyRows span,#ivEnergySummary','els=>els.map(e=>e.getBoundingClientRect().right)')
+        assert len(edges)==3 and min(edges)>0 and max(edges)-min(edges)<1,edges
+    page.click('#todayReport')
+    assert page.input_value('#day')==page.evaluate('local(new Date()).slice(0,10)')
+    assert not errors,errors
     browser.close()
 print("OK: daily vitals, edit stamps, PDF, viewer, thresholds and trends")

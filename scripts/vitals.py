@@ -92,5 +92,11 @@ with sync_playwright() as pw:
     page.evaluate("reportDay(0)")
     assert page.input_value('#day')==page.evaluate('local(new Date()).slice(0,10)')
     assert not errors,errors
+    page.set_viewport_size({"width":1900,"height":910})
+    assert page.evaluate("""()=>{
+      const panels=[...document.querySelectorAll("main>section:not([hidden])")];
+      return panels.length===5 && new Set(panels.map(e=>e.offsetLeft)).size===3 &&
+        document.documentElement.scrollHeight<=innerHeight && panels.every(e=>e.scrollWidth<=e.clientWidth)
+    }""")
     browser.close()
 print("OK: daily vitals, edit stamps, PDF, viewer, thresholds and trends")

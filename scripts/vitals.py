@@ -22,7 +22,9 @@ with sync_playwright() as pw:
         return [{...opt.body,updated_at:'2026-01-01T01:00:00+00:00'}]
       }
     }""")
-    page.click("#yesterday")
+    assert page.locator("#overview .overview-date,#yesterday,#todayReport,#day:visible,#start:visible").count()==0
+    assert page.locator("#weekDays + .metrics").count()==1
+    page.evaluate("reportDay(-1)")
     page.click("#addAM")
     page.fill("#vWhen",page.input_value("#day")+"T06:00")
     for field,value in [("vsys","120"),("vdia","72"),("vpulse","69"),("vNote","<test>")]:
@@ -48,7 +50,7 @@ with sync_playwright() as pw:
     for days in ["7","14","30"]:
         page.select_option("#vDays",days)
         assert page.locator("#vChart circle").count()==3
-    page.fill("#start","07:00")
+    page.evaluate("$('start').value='07:00'")
     page.dispatch_event("#start","change")
     assert page.inner_text("#vProgress")=="0/2 cữ"
 
@@ -87,7 +89,7 @@ with sync_playwright() as pw:
         }""")
         edges=page.eval_on_selector_all('#ivEnergyRows span,#ivEnergySummary','els=>els.map(e=>e.getBoundingClientRect().right)')
         assert len(edges)==3 and min(edges)>0 and max(edges)-min(edges)<1,edges
-    page.click('#todayReport')
+    page.evaluate("reportDay(0)")
     assert page.input_value('#day')==page.evaluate('local(new Date()).slice(0,10)')
     assert not errors,errors
     browser.close()

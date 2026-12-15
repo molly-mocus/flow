@@ -22,8 +22,27 @@ with sync_playwright() as pw:
         return [{...opt.body,updated_at:'2026-01-01T01:00:00+00:00'}]
       }
     }""")
-    assert page.locator("#overview .overview-date,#yesterday,#todayReport,#day:visible,#start:visible").count()==0
+    assert page.locator("#overview .overview-date,#yesterday,#todayReport,#start:visible").count()==0
     assert page.locator("#weekDays + .metrics").count()==1
+    page.evaluate("tab('report')")
+    page.click("#fluidToday")
+    page.click("#fluidYesterday")
+    assert page.input_value("#day")==page.evaluate("shiftDay(local(new Date()).slice(0,10),-1)")
+    page.fill("#day","2026-02-01")
+    assert page.evaluate("""() => {
+      const d={kind:'out',outType:'Dẫn lưu dưới gan',when:'2026-02-02T05:59',outVol:12};
+      records=[d,{...d,when:'2026-02-02T06:00'},
+        {...d,when:'2026-02-02T08:00',drainAccountDate:'2026-02-01'},
+        {...d,outType:'Nước tiểu'}];
+      const x=dailyFluid([...selected(),
+        {kind:'meal',porridge:10,milk:20,water:30,flush:5,medWater:4},
+        {kind:'iv',ivType:'A',ivName:'X',actual:40,ivFlush:5},
+        {kind:'iv',ivType:'B',ivName:'X',actual:20,ivFlush:0},
+        {...d,accuracy:'Chưa đo'},{kind:'stool'},
+        {...d,outType:'Khác',accuracy:'Ước tính'}]);
+      records=[];
+      return [x.I,x.O,x.estimatedOut,x.unknown,Object.keys(x.ins).length]
+    }""")==[134,36,12,1,8]
     page.evaluate("reportDay(-1)")
     page.click("#addAM")
     page.fill("#vWhen",page.input_value("#day")+"T06:00")

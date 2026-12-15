@@ -754,11 +754,19 @@ $('metricsSettings').insertAdjacentHTML('beforebegin',`
 <details class="settings-group settings-stack" id="rxSettings">
 <summary><span class="stack-icon">◷</span><span class="stack-heading"><b>Thuốc định kỳ</b><small>Lịch uống và nhắc xác nhận</small></span><span class="stack-arrow">›</span></summary>
 <div class="stack-body"><div id="rxPlans"></div>
-<button type="button" id="rxAdd">+ Thêm thuốc</button>
+<style>
+#rxSettings .rxCard{border:1px solid #45615b;border-radius:12px;padding:10px;margin:8px 0;min-width:0}
+#rxSettings .rxCard summary{cursor:pointer;overflow-wrap:anywhere;padding:4px 0}
+#rxSettings .rxCard>button{font-size:13px;color:#ffc4bd;padding:6px;width:auto}
+#rxSettings .rxHints button{width:auto;margin:5px 6px 0 0;font-size:13px}
+#rxSettings .rxCard select{max-width:100%;text-overflow:ellipsis}
+#rxList .comboTitle{display:block;margin:14px 0 3px;color:#6ce0cb;overflow-wrap:anywhere}
+</style>
+<div class="rxRow"><button type="button" id="rxAdd">+ Thuốc lẻ</button>
+<button class="primary" type="button" id="rxCombo">+ Tạo combo</button></div>
 <form id="rxForm" hidden>
-<label>Thuốc và hàm lượng<select id="rxChoice" required></select></label>
-<label id="rxCustom" hidden>Tên thuốc và hàm lượng<input maxlength="100" id="rxName"></label>
-<label>Liều mỗi lần<input maxlength="100" id="rxDose"></label>
+<label id="rxComboLabel">Tên combo<input maxlength="60" id="rxComboName" placeholder="Ví dụ: Sau ăn sáng"></label>
+<div id="rxItems"></div><button id="rxMore" type="button">+ Thêm thuốc vào combo</button>
 <label>Giờ uống · giờ Việt Nam<input required id="rxTimes" placeholder="07:00, 19:00"></label>
 <label>Áp dụng từ<input required type="date" id="rxFrom"></label>
 <label>Đến hết ngày · để trống nếu dùng lâu dài<input type="date" id="rxUntil"></label>
@@ -773,7 +781,7 @@ $('metricsSettings').insertAdjacentHTML('beforebegin',`
 function clearRx(){
   rxRows=[];rxDraft=rxEditing=null;rxLoaded=false;rxSent.clear();rxDismissed='';closeRxNotice();
   $('rxAlert').hidden=$('rxForm').hidden=$('rxEdit').hidden=true;
-  $('rxChoice').replaceChildren();$('rxForm').reset();$('rxEdit').reset();$('rxSettings').open=false;
+  $('rxItems').replaceChildren();$('rxForm').reset();$('rxEdit').reset();$('rxSettings').open=false;
   for(const id of ['rxPlans','rxList','rxError','rxFeedback','rxTitle'])$(id).replaceChildren()
 }
 async function readRx(){
@@ -797,77 +805,141 @@ function rxSlots(day){
     const log=logs.get(p.plan+slot),done=log&&log.outcome!=='undo';
     const late=Math.floor((Date.now()-Date.parse(day+'T'+slot+':00+07:00'))/60000);
     return {p,day,slot,log,done,late}
-  })).sort((a,b)=>a.slot.localeCompare(b.slot))
+  })).sort((a,b)=>a.slot.localeCompare(b.slot)||(a.p.combo_id||'').localeCompare(b.p.combo_id||''))
 }
 function rxButton(label,fn,primary=false){
   const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;
   if(primary)b.className='primary';return b
 }
-function refreshRxChoices(){
-  const select=$('rxChoice'),selected=select.value;
-  const items=document.createDocumentFragment(),seen=new Set();
-  items.append(new Option('Chọn thuốc và hàm lượng',''));
-  function addGroup(label,entries){
-    const group=document.createElement('optgroup');group.label=label;
-    for(const m of entries){
-      if(!m||typeof m.name!=='string'||!m.name.trim())continue;
-      const name=[m.name.trim(),String(m.strength??'').trim()].filter(Boolean).join(' ');
-      const dose=String(m.dose??'').trim(),key=JSON.stringify([name,dose]);
-      if(seen.has(key)||name.length>100||dose.length>100)continue;
-      seen.add(key);
-      group.append(new Option(name+(dose?' · '+dose:''),key))
-    }
-    if(group.childElementCount)items.append(group)
+function rxCatalog(){
+  const items=[];
+  for(const [category,drugs] of Object.entries(catalog))
+    for(const [drug,values] of Object.entries(drugs))
+      for(const strength of values)items.push({category,drug,strength});
+  for(const r of records)if(Array.isArray(r.meds))for(const m of r.meds)
+    if(m?.name)items.push({category:m.group||'Khác',drug:m.name,strength:m.strength||'',dose:m.dose});
+  for(const p of rxPlans('9999-12-31')){
+    const match=items.find(x=>[x.drug,x.strength].filter(Boolean).join(' ')===p.name);
+    items.push({category:p.category||match?.category||'Khác',drug:p.drug||match?.drug||p.name,
+      strength:p.strength??match?.strength??'',dose:p.dose})
   }
-  addGroup('Đã ghi gần đây',records.filter(r=>Array.isArray(r.meds))
-    .sort((a,b)=>String(b.when).localeCompare(String(a.when))).flatMap(r=>r.meds));
-  addGroup('Lịch đã lưu',rxPlans('9999-12-31'));
-  for(const [label,drugs] of Object.entries(catalog)){
-    addGroup(label,Object.entries(drugs).flatMap(([name,strengths])=>strengths.map(strength=>({name,strength}))))
-  }
-  if(selected&&selected!=='other'&&!seen.has(selected))items.append(new Option(select.selectedOptions[0].textContent,selected));
-  items.append(new Option('+ Nhập thuốc khác','other'));
-  if(select.childNodes.length===items.childNodes.length&&[...items.childNodes].every((node,i)=>node.isEqualNode(select.childNodes[i])))return;
-  select.replaceChildren(items);select.value=selected
+  return items
 }
-$('rxChoice').onchange=()=>{
-  const key=$('rxChoice').value;
-  const [name,dose]=key&&key!=='other'?JSON.parse(key):['',''];
-  $('rxName').value=name;$('rxDose').value=dose;
-  $('rxCustom').hidden=key!=='other';
-  if(key==='other')$('rxName').focus()
-};
-function beginRx(p){
-  $('rxChoice').replaceChildren();
-  refreshRxChoices();
-  if(p){
-    const key=JSON.stringify([p.name,p.dose||'']);
-    $('rxChoice').value=key;
-    if(!$('rxChoice').value){
-      $('rxChoice').add(new Option(p.name,key));$('rxChoice').value=key
-    }
+function addRxItem(p){
+  const card=document.createElement('details');
+  card.open=true;card.className='rxCard';card.plan=p;
+  card.innerHTML=`<summary><b>Chọn thuốc</b></summary><button type="button">Bỏ thuốc này</button>
+    <label>Nhóm thuốc<select class="rxGroup" required></select></label>
+    <label hidden>Tên thuốc<select class="rxDrug"></select></label>
+    <label hidden>Tên thuốc mới<input class="rxNew" maxlength="100"></label>
+    <label hidden>Hàm lượng<select class="rxStrength"></select></label>
+    <label hidden>Hàm lượng khác<input class="rxOther" maxlength="100"></label>
+    <label>Liều mỗi lần<input class="rxDose" maxlength="100"></label><div class="rxHints"></div>`;
+  const q=k=>card.querySelector(k),g=q('select.rxGroup'),n=q('.rxDrug'),h=q('.rxStrength'),
+    drug=q('.rxNew'),strength=q('.rxOther'),dose=q('.rxDose'),hints=q('.rxHints');
+  const other='__other__';
+  const show=(el,on,required=true)=>{el.parentElement.hidden=!on;el.disabled=!on;el.required=on&&required};
+  function fill(el,label,values,extra){
+    el.replaceChildren(new Option(label,''));
+    for(const v of unique(values))el.add(new Option(v,v));
+    if(extra)el.add(new Option(extra,other))
   }
-  $('rxCustom').hidden=true;
-  rxDraft=p||null;
-  const today=rxToday(),min=p&&rxRows.some(r=>r.plan===p.plan&&r.slot&&r.day===today)?shiftDay(today,1):today;
-  $('rxName').value=p?.name||'';$('rxDose').value=p?.dose||'';
-  $('rxTimes').value=p?.times.join(', ')||'';
-  $('rxFrom').min=p?.day>min?p.day:min;$('rxFrom').value=$('rxFrom').min;
-  $('rxUntil').value=p?.until_day>=$('rxFrom').min?p.until_day:'';
-  $('rxEnabled').checked=p?.enabled??true;$('rxRemind').checked=p?.remind??true;
-  $('rxFeedback').textContent='';$('rxForm').hidden=false;$('rxChoice').focus()
+  const items=rxCatalog(),match=p&&items.find(x=>[x.drug,x.strength].filter(Boolean).join(' ')===p.name&&(!p.category||x.category===p.category));
+  fill(g,'Chọn nhóm',[...groups,...items.map(x=>x.category)]);
+  const entries=()=>items.filter(x=>x.category===g.value&&x.drug===n.value);
+  const name=()=>n.value===other?drug.value.trim():n.value;
+  const value=()=>h.value===other?strength.value.trim():h.value;
+  function update(){
+    q('b').textContent=[name(),value(),dose.value.trim()].filter(Boolean).join(' ')||'Chọn thuốc'
+  }
+  h.onchange=()=>{
+    strength.value=dose.value='';show(strength,h.value===other,false);
+    hints.replaceChildren();
+    for(const v of unique(entries().filter(x=>x.strength===h.value).map(x=>x.dose)))
+      hints.append(rxButton(v,()=>{dose.value=v;update()}));
+    update()
+  };
+  n.onchange=()=>{
+    drug.value='';show(drug,n.value===other);
+    const list=unique(entries().map(x=>x.strength));
+    fill(h,'Chọn hàm lượng',list,'+ Hàm lượng khác');
+    show(h,!!n.value&&n.value!==other,list.length>0);
+    if(list.length===1)h.value=list[0];
+    if(n.value===other)h.value=other;
+    h.onchange()
+  };
+  g.onchange=()=>{
+    fill(n,'Chọn tên thuốc',items.filter(x=>x.category===g.value).map(x=>x.drug),'+ Tên khác');
+    show(n,!!g.value);n.onchange()
+  };
+  dose.oninput=drug.oninput=strength.oninput=update;
+  g.value=match?.category||'';g.onchange();
+  if(p){
+    n.value=p.drug||match?.drug||p.name;n.onchange();
+    h.value=p.strength??match?.strength??'';if(!h.value)h.required=false;h.onchange();dose.value=p.dose||'';update()
+  }
+  card.read=()=>({category:g.value,drug:name(),strength:value(),name:[name(),value()].filter(Boolean).join(' '),dose:dose.value.trim()});
+  card.addEventListener('invalid',()=>card.open=true,true);
+  function toggleRemove(){
+    for(const item of $('rxItems').children)item.querySelector('button').hidden=$('rxItems').childElementCount<2
+  }
+  q('button').onclick=()=>{card.remove();toggleRemove()};
+  for(const item of $('rxItems').children)if(!item.querySelector(':invalid'))item.open=false;
+  $('rxItems').append(card);toggleRemove();
+  return card
+}
+function beginRx(rows=[],combo=false,copy=false){
+  const p=rows[0],existing=copy?[]:rows;
+  rxDraft={rows:existing,combo,id:combo?(copy?crypto.randomUUID():p?.combo_id||crypto.randomUUID()):null};
+  $('rxItems').replaceChildren();
+  $('rxComboLabel').hidden=$('rxMore').hidden=!combo;
+  $('rxComboName').required=combo;$('rxComboName').value=copy?'':p?.combo_name||'';
+  for(const r of rows.length?rows:[null]){
+    const card=addRxItem(r);if(copy)card.plan=null
+  }
+  const today=rxToday(),logged=rxRows.some(r=>r.slot&&r.day===today&&existing.some(x=>x.plan===r.plan));
+  const min=logged?shiftDay(today,1):today;
+  $('rxTimes').value=copy?'':p?.times.join(', ')||'';
+  $('rxFrom').min=!copy&&p?.day>min?p.day:min;$('rxFrom').value=$('rxFrom').min;
+  $('rxUntil').value=!copy&&p?.until_day>=$('rxFrom').min?p.until_day:'';
+  $('rxEnabled').checked=copy||!p||p.enabled;$('rxRemind').checked=p?.remind??true;
+  $('rxFeedback').textContent='';$('rxForm').hidden=false;
+  (combo?$('rxComboName'):$('rxItems').querySelector('select')).focus()
 }
 $('rxAdd').onclick=()=>beginRx();
+$('rxCombo').onclick=()=>beginRx([],true);
+$('rxMore').onclick=()=>addRxItem().querySelector('select').focus();
 $('rxClose').onclick=()=>$('rxForm').hidden=true;
 $('rxForm').onsubmit=e=>{
   e.preventDefault();
+  const fail=t=>$('rxFeedback').textContent=t;
   const times=$('rxTimes').value.trim().split(/[,;\s]+/).sort();
-  if(!$('rxName').value.trim()||times.length>12||new Set(times).size!==times.length||times.some(t=>!/^([01]\d|2[0-3]):[0-5]\d$/.test(t)))
-    return $('rxFeedback').textContent='Nhập tên và giờ riêng biệt, ví dụ 07:00, 19:00.';
+  if(times.length>12||new Set(times).size!==times.length||times.some(t=>!/^([01]\d|2[0-3]):[0-5]\d$/.test(t)))
+    return fail('Nhập giờ riêng biệt, ví dụ 07:00, 19:00.');
   const day=$('rxFrom').value,until_day=$('rxUntil').value||null;
-  if(until_day&&until_day<day)return $('rxFeedback').textContent='Ngày kết thúc phải từ ngày áp dụng.';
-  saveRx({plan:rxDraft?.plan||crypto.randomUUID(),previous:rxDraft?.seq||null,day,until_day,times,
-    name:$('rxName').value.trim(),dose:$('rxDose').value.trim(),enabled:$('rxEnabled').checked,remind:$('rxRemind').checked},true)
+  if(until_day&&until_day<day)return fail('Ngày kết thúc phải từ ngày áp dụng.');
+  const {combo,id,rows}=rxDraft,combo_name=combo?$('rxComboName').value.trim():null;
+  if(combo&&!combo_name)return fail('Đặt tên cho combo.');
+  const current=rxPlans('9999-12-31').filter(p=>!rows.some(r=>r.plan===p.plan));
+  const key=s=>s.trim().replace(/\s+/g,' ').toLowerCase();
+  if(combo&&current.some(p=>p.combo_name&&key(p.combo_name)===key(combo_name)))return fail('Tên combo đã có. Chọn tên khác.');
+  const seen=new Set(),batch=[];
+  function append(p,fields,removed=false){
+    batch.push({...fields,plan:p?.plan||crypto.randomUUID(),previous:p?.seq||null,day,until_day,times,
+      detached:removed,combo_id:removed?null:id,combo_name:removed?null:combo_name,
+      enabled:!removed&&$('rxEnabled').checked,remind:$('rxRemind').checked})
+  }
+  for(const card of $('rxItems').children){
+    const fields=card.read(),k=key(fields.name);
+    if(!fields.drug||fields.name.length>100)return fail('Kiểm tra tên và hàm lượng (tối đa 100 ký tự).');
+    if(seen.has(k))return fail('Thuốc bị lặp trong combo: '+fields.name);
+    if($('rxEnabled').checked&&current.some(p=>p.enabled&&key(p.name)===k&&(!p.until_day||p.until_day>=day)&&
+      (!until_day||p.day<=until_day)&&times.some(t=>p.times.includes(t))))return fail('Đã có lịch trùng giờ cho '+fields.name);
+    seen.add(k);append(card.plan,fields)
+  }
+  for(const p of rows)if(!batch.some(r=>r.plan===p.plan))
+    append(p,{category:p.category,drug:p.drug,strength:p.strength,name:p.name,dose:p.dose},true);
+  saveRx(batch,true)
 };
 async function saveRx(body,plan=false){
   const msg=$(plan?'rxFeedback':'rxError');
@@ -911,18 +983,33 @@ function renderRx(){
   if(!cloudRole)return;
   if(!rxLoaded){$('rxAlert').hidden=true;list.textContent=plans.textContent='Chưa tải được lịch thuốc.';return}
   if(rxEditing&&(rxEditing.day!==day||!admin))$('rxCancel').click();
-  if(admin&&!$('rxForm').hidden)refreshRxChoices();
-  if(admin)for(const p of rxPlans('9999-12-31')){
-    const row=document.createElement('div');row.className='rxRow';
-    row.innerHTML='<div><b>'+esc(p.name)+'</b> '+esc(p.dose||'')+'<small>'+(!p.enabled?'Đã ngừng':p.times.join(' · '))+' · '+p.day+(p.until_day?' → '+p.until_day:'')+'</small></div>';
-    row.append(rxButton('Sửa',()=>beginRx(p)));plans.append(row)
+  if(admin){
+    const groups=new Map();
+    for(const p of rxPlans('9999-12-31')){
+      if(p.detached)continue;
+      const id=p.combo_id||p.plan;
+      if(!groups.has(id))groups.set(id,[]);
+      groups.get(id).push(p)
+    }
+    for(const rows of groups.values()){
+      const p=rows[0],row=document.createElement('div');row.className='rxRow';
+      const names=rows.map(r=>[r.name,r.dose].filter(Boolean).join(' ')).join(' · ');
+      row.innerHTML='<div><b>'+esc(p.combo_name||names)+'</b><small>'+(!p.enabled?'Đã ngừng':p.times.join(' · '))+' · '+p.day+(p.until_day?' → '+p.until_day:'')+'</small></div>';
+      if(p.combo_id){
+        const details=document.createElement('details');
+        const summary=document.createElement('summary');summary.textContent=rows.length+' thuốc';
+        details.append(summary,document.createTextNode(names));row.firstChild.append(details);
+        row.append(rxButton('Sao chép',()=>beginRx(rows,true,true)))
+      }
+      row.append(rxButton('Sửa',()=>beginRx(rows,!!p.combo_id)));plans.append(row)
+    }
   }
   const slots=rxSlots(day);
   for(const r of rxRows.filter(r=>r.slot&&r.day===day).reverse()){
     const p=rxRows.find(x=>x.seq===r.revision);
     const item=document.createElement('small');
     const action=r.outcome==='undo'?'Hủy xác nhận':r.outcome==='skip'?'Bỏ liều · '+r.reason:'Đã uống '+r.actual.slice(0,5);
-    item.textContent=[p?.name,p?.dose,r.slot,action,r.actor,r.recorded_at&&new Date(r.recorded_at).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})].filter(Boolean).join(' · ');
+    item.textContent=[p?.combo_name,p?.name,p?.dose,r.slot,action,r.actor,r.recorded_at&&new Date(r.recorded_at).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})].filter(Boolean).join(' · ');
     $('rxHistory').append(item);$('rxAudit').hidden=false
   }
   if(!slots.length){
@@ -931,6 +1018,10 @@ function renderRx(){
   for(const s of slots){
     const {p,slot,log,done,late}=s,row=document.createElement('div');
     row.className='rxRow';
+    const same=slots.filter(x=>x.slot===slot&&x.p.combo_id===p.combo_id);
+    if(p.combo_id&&same[0]===s){
+      const title=document.createElement('b');title.className='comboTitle';title.textContent=p.combo_name;list.append(title)
+    }
     const text=done?(log.outcome==='taken'?'Đã uống '+log.actual.slice(0,5):'Bỏ liều · '+log.reason)+' · '+log.actor:
       late<0?'Chưa đến giờ':late>=15?'Quá giờ · chưa xác nhận':'Chưa xác nhận';
     row.innerHTML='<time>'+slot+'</time><div><b>'+esc(p.name)+'</b> '+esc(p.dose||'')+'<small class="'+(done?'rxOk':late>=30?'rxWarn':late>=15?'rxLate':'')+'">'+esc(text)+'</small></div>';
@@ -939,9 +1030,9 @@ function renderRx(){
       row.append(rxButton(done?'Sửa':'Giờ…',()=>editRx(s)))
     }
     list.append(row);
-    const group=slots.filter(x=>x.slot===slot&&!x.done);
+    const group=same.filter(x=>!x.done);
     if(admin&&today===day&&late>=0&&group.length>1&&group.at(-1)===s)
-      list.append(rxButton('Đã uống cả cữ '+slot+' · '+group.length+' thuốc',()=>logRx(group,'taken',rxNow().slice(11))))
+      list.append(rxButton((p.combo_id?'Đã uống combo ':'Đã uống cả cữ ')+slot+' · '+group.length+' thuốc',()=>logRx(group,'taken',rxNow().slice(11))))
   }
   rxCheck()
 }

@@ -19,23 +19,22 @@ with sync_playwright() as pw:
       showRole();selectReportDay(rxToday());tab('settings')
     }""")
     page.click('#rxSettings summary')
-    page.click('#rxAdd')
     page.evaluate("""()=>{
-      const med={name:'Thuốc A',strength:'10 mg',dose:'1 viên'};
-      records=[{when:'2026-01-01T09:00',meds:[med,med,{...med,dose:'½ viên'}]}];
-      renderRx()
+      const med={group:'Khác',name:'Thuốc A',strength:'10 mg',dose:'1 viên'};
+      records=[{when:'2026-01-01T09:00',meds:[med,med,{...med,dose:'½ viên'}]}]
     }""")
-    assert page.locator('#rxChoice optgroup').first.locator('option').count()==2
-    page.select_option('#rxChoice',label='Thuốc A 10 mg · ½ viên')
-    assert page.input_value('#rxDose')=='½ viên'
-    page.select_option('#rxChoice',label='Betaloc ZOK 50 mg')
-    assert page.input_value('#rxName')=='Betaloc ZOK 50 mg' and not page.input_value('#rxDose')
-    page.select_option('#rxChoice','other')
-    assert page.is_visible('#rxName')
-    page.select_option('#rxChoice',label='Thuốc A 10 mg · 1 viên')
-    assert page.input_value('#rxDose')=='1 viên'
+    page.click('#rxAdd')
+    page.select_option('.rxGroup','Tim mạch')
+    assert 'Betaloc ZOK' in page.inner_text('.rxDrug') and 'Creon' not in page.inner_text('.rxDrug')
+    page.select_option('.rxDrug','Betaloc ZOK')
+    page.select_option('.rxStrength','50 mg')
+    page.select_option('.rxGroup','Khác')
+    page.select_option('.rxDrug','Thuốc A')
+    assert page.input_value('.rxStrength')=='10 mg'
+    assert page.locator('.rxHints button').count()==2
+    page.locator('.rxHints button').first.click()
+    assert page.input_value('.rxDose')=='1 viên'
     page.evaluate("records=[];renderRx()")
-    assert page.input_value('#rxName')=='Thuốc A 10 mg'
     page.fill('#rxTimes','00:00, 19:00')
     page.click('#rxForm .primary')
     page.wait_for_selector('#rxForm',state='hidden')
@@ -49,10 +48,42 @@ with sync_playwright() as pw:
     assert 'Đã uống 00:00' in page.inner_text('#rxList')
     page.evaluate("tab('settings')")
     page.click('#rxPlans button')
-    page.fill('#rxDose','½ viên')
+    page.fill('.rxDose','½ viên')
     page.click('#rxForm .primary')
     assert page.evaluate("""()=>[rxSlots(rxToday())[0].p.dose,
       rxSlots(shiftDay(rxToday(),1))[0].p.dose,rxRows.length]""")==['1 viên','½ viên',4]
+    page.click('#rxCombo')
+    page.fill('#rxComboName','Buổi sáng')
+    page.select_option('.rxGroup','Tim mạch')
+    page.select_option('.rxDrug','Betaloc ZOK')
+    page.select_option('.rxStrength','25 mg')
+    page.click('#rxMore')
+    page.locator('.rxGroup').last.select_option('Men tụy')
+    page.locator('.rxDrug').last.select_option('Creon')
+    page.locator('.rxStrength').last.select_option(index=1)
+    page.fill('#rxTimes','00:00')
+    page.click('#rxForm .primary')
+    assert 'Buổi sáng' in page.inner_text('#rxPlans')
+    page.evaluate("tab('report')")
+    assert page.inner_text('.comboTitle')=='Buổi sáng'
+    page.evaluate('''()=>{
+      const extra=rxRows.filter(r=>r.combo_id).map((r,i)=>({...r,plan:'extra'+i,seq:100+i,combo_id:'zz-extra',combo_name:'Khác'}));
+      rxRows.push(...extra);renderRx()
+    }''')
+    assert page.get_by_text('Đã uống combo',exact=False).count()==2
+    page.get_by_text('Đã uống combo',exact=False).first.click()
+    assert '3/6' in page.inner_text('#rxCount')
+    page.evaluate("rxRows=rxRows.filter(r=>r.combo_id!=='zz-extra');renderRx()")
+    assert '3/4' in page.inner_text('#rxCount')
+    page.evaluate("tab('settings')")
+    page.locator('#rxPlans button').last.click()
+    assert page.locator('.rxCard').count()==2
+    page.locator('.rxCard summary').first.click()
+    page.locator('.rxCard button').first.click()
+    page.fill('#rxComboName','Combo mới')
+    page.click('#rxForm .primary')
+    assert page.evaluate("rxSlots(rxToday()).filter(s=>s.p.combo_name==='Buổi sáng').length")==2
+    assert page.evaluate("rxSlots(shiftDay(rxToday(),1)).filter(s=>s.p.combo_name==='Combo mới').length")==1
     page.evaluate("cloudRole='viewer';showRole()")
     assert not page.locator('#rxList button').count()
     assert page.inner_text('#inTotal')=='0'

@@ -53,3 +53,8 @@ Trong Tổng quan, chọn Đã uống để ghi giờ hiện tại, hoặc Giờ
 Khi Flow mở và đồng bộ, ứng dụng nhắc vào giờ dự kiến, sau 15 và 30 phút nếu chưa xác nhận. Có thể bật thông báo theo thiết bị. Khi trình duyệt ngủ hoặc đóng, thông báo có thể trễ hoặc không xuất hiện. Kiểm tra thực tế trước khi cho uống thêm.
 
 Migration flow_medication thêm bảng riêng với RLS và nhật ký chỉ ghi nối tiếp. Có thể quay lại bản web trước và giữ nguyên bảng. Đóng gói cả rx-worker.js cùng index.html và vercel.json. Worker chỉ xử lý thao tác chạm thông báo.
+
+### Combo thuốc
+Chọn Thuốc lẻ hoặc Tạo combo trong Cài đặt → Thuốc định kỳ. Chọn nhóm, tên, hàm lượng rồi điền liều hoặc chọn liều từng ghi. Với combo, đặt tên và thêm từng thuốc trước khi lưu giờ chung. Sao chép tạo lịch mới, cần đặt tên và giờ. Khi ngừng cả combo, bỏ chọn Dùng theo lịch. Bỏ một thuốc trong combo giữ lại lịch sử của thuốc đó.
+
+Mỗi thuốc vẫn có xác nhận riêng. Nút xác nhận combo chỉ ghi những thuốc còn chờ trong cùng combo và giờ đó. Khi triển khai, áp dụng migration medication_combos trước bản web. Nếu rollback, giữ nguyên các cột mới và tránh sửa combo bằng phiên bản cũ.

@@ -756,7 +756,8 @@ $('metricsSettings').insertAdjacentHTML('beforebegin',`
 <div class="stack-body"><div id="rxPlans"></div>
 <button type="button" id="rxAdd">+ Thêm thuốc</button>
 <form id="rxForm" hidden>
-<label>Tên thuốc và hàm lượng<input required maxlength="100" id="rxName"></label>
+<label>Thuốc và hàm lượng<select id="rxChoice" required></select></label>
+<label id="rxCustom" hidden>Tên thuốc và hàm lượng<input maxlength="100" id="rxName"></label>
 <label>Liều mỗi lần<input maxlength="100" id="rxDose"></label>
 <label>Giờ uống · giờ Việt Nam<input required id="rxTimes" placeholder="07:00, 19:00"></label>
 <label>Áp dụng từ<input required type="date" id="rxFrom"></label>
@@ -772,7 +773,7 @@ $('metricsSettings').insertAdjacentHTML('beforebegin',`
 function clearRx(){
   rxRows=[];rxDraft=rxEditing=null;rxLoaded=false;rxSent.clear();rxDismissed='';closeRxNotice();
   $('rxAlert').hidden=$('rxForm').hidden=$('rxEdit').hidden=true;
-  $('rxForm').reset();$('rxEdit').reset();$('rxSettings').open=false;
+  $('rxChoice').replaceChildren();$('rxForm').reset();$('rxEdit').reset();$('rxSettings').open=false;
   for(const id of ['rxPlans','rxList','rxError','rxFeedback','rxTitle'])$(id).replaceChildren()
 }
 async function readRx(){
@@ -802,7 +803,51 @@ function rxButton(label,fn,primary=false){
   const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;
   if(primary)b.className='primary';return b
 }
+function refreshRxChoices(){
+  const select=$('rxChoice'),selected=select.value;
+  const items=document.createDocumentFragment(),seen=new Set();
+  items.append(new Option('Chọn thuốc và hàm lượng',''));
+  function addGroup(label,entries){
+    const group=document.createElement('optgroup');group.label=label;
+    for(const m of entries){
+      if(!m||typeof m.name!=='string'||!m.name.trim())continue;
+      const name=[m.name.trim(),String(m.strength??'').trim()].filter(Boolean).join(' ');
+      const dose=String(m.dose??'').trim(),key=JSON.stringify([name,dose]);
+      if(seen.has(key)||name.length>100||dose.length>100)continue;
+      seen.add(key);
+      group.append(new Option(name+(dose?' · '+dose:''),key))
+    }
+    if(group.childElementCount)items.append(group)
+  }
+  addGroup('Đã ghi gần đây',records.filter(r=>Array.isArray(r.meds))
+    .sort((a,b)=>String(b.when).localeCompare(String(a.when))).flatMap(r=>r.meds));
+  addGroup('Lịch đã lưu',rxPlans('9999-12-31'));
+  for(const [label,drugs] of Object.entries(catalog)){
+    addGroup(label,Object.entries(drugs).flatMap(([name,strengths])=>strengths.map(strength=>({name,strength}))))
+  }
+  if(selected&&selected!=='other'&&!seen.has(selected))items.append(new Option(select.selectedOptions[0].textContent,selected));
+  items.append(new Option('+ Nhập thuốc khác','other'));
+  if(select.childNodes.length===items.childNodes.length&&[...items.childNodes].every((node,i)=>node.isEqualNode(select.childNodes[i])))return;
+  select.replaceChildren(items);select.value=selected
+}
+$('rxChoice').onchange=()=>{
+  const key=$('rxChoice').value;
+  const [name,dose]=key&&key!=='other'?JSON.parse(key):['',''];
+  $('rxName').value=name;$('rxDose').value=dose;
+  $('rxCustom').hidden=key!=='other';
+  if(key==='other')$('rxName').focus()
+};
 function beginRx(p){
+  $('rxChoice').replaceChildren();
+  refreshRxChoices();
+  if(p){
+    const key=JSON.stringify([p.name,p.dose||'']);
+    $('rxChoice').value=key;
+    if(!$('rxChoice').value){
+      $('rxChoice').add(new Option(p.name,key));$('rxChoice').value=key
+    }
+  }
+  $('rxCustom').hidden=true;
   rxDraft=p||null;
   const today=rxToday(),min=p&&rxRows.some(r=>r.plan===p.plan&&r.slot&&r.day===today)?shiftDay(today,1):today;
   $('rxName').value=p?.name||'';$('rxDose').value=p?.dose||'';
@@ -810,7 +855,7 @@ function beginRx(p){
   $('rxFrom').min=p?.day>min?p.day:min;$('rxFrom').value=$('rxFrom').min;
   $('rxUntil').value=p?.until_day>=$('rxFrom').min?p.until_day:'';
   $('rxEnabled').checked=p?.enabled??true;$('rxRemind').checked=p?.remind??true;
-  $('rxFeedback').textContent='';$('rxForm').hidden=false;$('rxName').focus()
+  $('rxFeedback').textContent='';$('rxForm').hidden=false;$('rxChoice').focus()
 }
 $('rxAdd').onclick=()=>beginRx();
 $('rxClose').onclick=()=>$('rxForm').hidden=true;
@@ -866,6 +911,7 @@ function renderRx(){
   if(!cloudRole)return;
   if(!rxLoaded){$('rxAlert').hidden=true;list.textContent=plans.textContent='Chưa tải được lịch thuốc.';return}
   if(rxEditing&&(rxEditing.day!==day||!admin))$('rxCancel').click();
+  if(admin&&!$('rxForm').hidden)refreshRxChoices();
   if(admin)for(const p of rxPlans('9999-12-31')){
     const row=document.createElement('div');row.className='rxRow';
     row.innerHTML='<div><b>'+esc(p.name)+'</b> '+esc(p.dose||'')+'<small>'+(!p.enabled?'Đã ngừng':p.times.join(' · '))+' · '+p.day+(p.until_day?' → '+p.until_day:'')+'</small></div>';

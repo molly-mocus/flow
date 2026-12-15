@@ -15,12 +15,13 @@ jobs:
       - run: python3 scripts/report.py
       - run: python3 scripts/share.py
       - run: python3 scripts/vitals.py
+      - run: python3 scripts/medication.py
       - name: Package tested static files
         run: |
           mkdir dist
-          cp index.html vercel.json dist/
+          cp index.html vercel.json rx-worker.js dist/
           cd dist
-          sha256sum index.html vercel.json > SHA256SUMS
+          sha256sum index.html vercel.json rx-worker.js > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: flow-${{ github.sha }}
@@ -47,4 +48,4 @@ jobs:
         env:
           PGPASSWORD: ephemeral-test
         run: |
-          cat scripts/staging.sql supabase/migrations/*.sql scripts/policies.sql | psql -h localhost -U postgres -v ON_ERROR_STOP=1
+          cat scripts/staging.sql supabase/migrations/*.sql scripts/policies.sql scripts/medication.sql | psql -h localhost -U postgres -v ON_ERROR_STOP=1

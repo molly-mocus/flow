@@ -719,6 +719,240 @@ $('doctorShare').onclick=async()=>{
   try{await navigator.share({files:[doctorFile]})}catch(e){if(e.name!=='AbortError')alert('Không thể chia sẻ. Hãy tải PDF và gửi thủ công.')}
 };
 
+let rxRows=[],rxDraft=null,rxEditing=null,rxLoaded=false,rxSent=new Set(),rxDismissed='',rxNotice=null;
+const rxNow=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh',dateStyle:'short',timeStyle:'short'}).format(new Date()).replace(' ','T');
+const rxToday=()=>rxNow().slice(0,10);
+$('overview').insertAdjacentHTML('beforeend',`
+<style>
+#rxBox{margin:14px 0 0;border-top:1px solid #454545;padding-top:12px}
+.rxRow{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #ffffff16}
+.rxRow>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.rxRow small,#rxBox small{display:block;font-size:12px;line-height:1.5}
+#appMain .rxRow button,#appMain #rxBox button{width:auto;margin:0;padding:7px 10px;font-size:13px;min-height:36px}
+.rxOk{color:#6ce0cb}.rxLate{color:#ffc479}.rxWarn{color:#ff9cac}
+#rxBox time{font-variant-numeric:tabular-nums;font-weight:600}
+#rxEdit,#rxForm{padding:12px;border-radius:12px;background:#203432;margin:8px 0}
+#rxSettings input[type=checkbox]{width:auto}
+#rxAlert{position:fixed;top:8px;left:5%;width:90%;z-index:50;background:#ffe0ae;color:#302110;border-radius:12px}
+#rxAlert:not([hidden]){display:flex}
+#rxAlert button{background:transparent;color:inherit;border:0;margin:0;padding:9px;font-size:13px}
+#rxAlert #rxDismiss{width:42px}
+@media print{#rxBox,#rxAlert{display:none}}
+</style>
+<div id="rxBox"><div class="overview-head"><h2>Thuốc trong ngày</h2><b id="rxCount"></b></div>
+<div id="rxList"></div>
+<form id="rxEdit" hidden><b id="rxTitle"></b>
+<label>Giờ thực uống<input type="time" id="rxTime"></label>
+<label>Lý do bỏ liều<input id="rxReason" maxlength="300"></label>
+<div class="rxRow"><button class="primary">Đã uống</button><button type="button" id="rxSkip">Bỏ liều</button>
+<button type="button" id="rxCancel">Đóng</button></div>
+<button type="button" id="rxUndo">Hủy xác nhận</button></form>
+<details id="rxAudit"><summary>Nhật ký xác nhận</summary><div id="rxHistory"></div></details>
+<small id="rxError" role="status"></small></div>`);
+$('appMain').insertAdjacentHTML('beforeend','<div id="rxAlert" hidden><button id="rxOpen"></button><button id="rxDismiss" aria-label="Ẩn nhắc">×</button></div>');
+$('metricsSettings').insertAdjacentHTML('beforebegin',`
+<details class="settings-group settings-stack" id="rxSettings">
+<summary><span class="stack-icon">◷</span><span class="stack-heading"><b>Thuốc định kỳ</b><small>Lịch uống và nhắc xác nhận</small></span><span class="stack-arrow">›</span></summary>
+<div class="stack-body"><div id="rxPlans"></div>
+<button type="button" id="rxAdd">+ Thêm thuốc</button>
+<form id="rxForm" hidden>
+<label>Tên thuốc và hàm lượng<input required maxlength="100" id="rxName"></label>
+<label>Liều mỗi lần<input maxlength="100" id="rxDose"></label>
+<label>Giờ uống · giờ Việt Nam<input required id="rxTimes" placeholder="07:00, 19:00"></label>
+<label>Áp dụng từ<input required type="date" id="rxFrom"></label>
+<label>Đến hết ngày · để trống nếu dùng lâu dài<input type="date" id="rxUntil"></label>
+<label><input type="checkbox" id="rxEnabled"> Dùng theo lịch</label>
+<label><input type="checkbox" id="rxRemind"> Nhắc khi chưa xác nhận</label>
+<small>Thay đổi áp dụng từ ngày đã chọn. Nếu đã ghi nhận hôm nay, chọn từ ngày mai.</small>
+<button class="primary">Lưu lịch</button><button type="button" id="rxClose">Hủy</button></form>
+<small id="rxFeedback" role="status"></small>
+<button type="button" id="rxNotify">Bật thông báo trên máy này</button>
+<small id="rxPermission">Nhắc khi mở ứng dụng, lúc đến giờ và sau 15, 30 phút. Kiểm tra trước khi cho uống thêm.</small>
+</div></details>`);
+function clearRx(){
+  rxRows=[];rxDraft=rxEditing=null;rxLoaded=false;rxSent.clear();rxDismissed='';closeRxNotice();
+  $('rxAlert').hidden=$('rxForm').hidden=$('rxEdit').hidden=true;
+  $('rxForm').reset();$('rxEdit').reset();$('rxSettings').open=false;
+  for(const id of ['rxPlans','rxList','rxError','rxFeedback','rxTitle'])$(id).replaceChildren()
+}
+async function readRx(){
+  const all=[];
+  for(;;){
+    const page=await db('flow_medication?select=*&order=seq.asc&limit=250&seq=gt.'+(all.at(-1)?.seq||0));
+    if(!Array.isArray(page)||page.some(r=>!r.seq))throw Error('Lỗi tải lịch');
+    all.push(...page);
+    if(page.length<250)return all
+  }
+}
+function rxPlans(day){
+  const plans=new Map();
+  for(const r of rxRows)if(!r.slot&&r.day<=day)plans.set(r.plan,r);
+  return [...plans.values()]
+}
+function rxSlots(day){
+  const logs=new Map();
+  for(const r of rxRows)if(r.slot&&r.day===day)logs.set(r.plan+r.slot,r);
+  return rxPlans(day).filter(p=>p.enabled&&(!p.until_day||day<=p.until_day)).flatMap(p=>p.times.map(slot=>{
+    const log=logs.get(p.plan+slot),done=log&&log.outcome!=='undo';
+    const late=Math.floor((Date.now()-Date.parse(day+'T'+slot+':00+07:00'))/60000);
+    return {p,day,slot,log,done,late}
+  })).sort((a,b)=>a.slot.localeCompare(b.slot))
+}
+function rxButton(label,fn,primary=false){
+  const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;
+  if(primary)b.className='primary';return b
+}
+function beginRx(p){
+  rxDraft=p||null;
+  const today=rxToday(),min=p&&rxRows.some(r=>r.plan===p.plan&&r.slot&&r.day===today)?shiftDay(today,1):today;
+  $('rxName').value=p?.name||'';$('rxDose').value=p?.dose||'';
+  $('rxTimes').value=p?.times.join(', ')||'';
+  $('rxFrom').min=p?.day>min?p.day:min;$('rxFrom').value=$('rxFrom').min;
+  $('rxUntil').value=p?.until_day>=$('rxFrom').min?p.until_day:'';
+  $('rxEnabled').checked=p?.enabled??true;$('rxRemind').checked=p?.remind??true;
+  $('rxFeedback').textContent='';$('rxForm').hidden=false;$('rxName').focus()
+}
+$('rxAdd').onclick=()=>beginRx();
+$('rxClose').onclick=()=>$('rxForm').hidden=true;
+$('rxForm').onsubmit=e=>{
+  e.preventDefault();
+  const times=$('rxTimes').value.trim().split(/[,;\s]+/).sort();
+  if(!$('rxName').value.trim()||times.length>12||new Set(times).size!==times.length||times.some(t=>!/^([01]\d|2[0-3]):[0-5]\d$/.test(t)))
+    return $('rxFeedback').textContent='Nhập tên và giờ riêng biệt, ví dụ 07:00, 19:00.';
+  const day=$('rxFrom').value,until_day=$('rxUntil').value||null;
+  if(until_day&&until_day<day)return $('rxFeedback').textContent='Ngày kết thúc phải từ ngày áp dụng.';
+  saveRx({plan:rxDraft?.plan||crypto.randomUUID(),previous:rxDraft?.seq||null,day,until_day,times,
+    name:$('rxName').value.trim(),dose:$('rxDose').value.trim(),enabled:$('rxEnabled').checked,remind:$('rxRemind').checked},true)
+};
+async function saveRx(body,plan=false){
+  const msg=$(plan?'rxFeedback':'rxError');
+  if(!rxLoaded||cloudRole!=='admin'||cloudBusy){msg.textContent='Chưa thể lưu. Chờ đồng bộ rồi thử lại.';return}
+  const g=cloudGeneration;cloudBusy=true;msg.textContent='Đang lưu…';
+  try{
+    const saved=await db('flow_medication',{method:'POST',body,prefer:'return=representation'});
+    if(g!==cloudGeneration)return;
+    if(!Array.isArray(saved)||!saved.length)throw Error();
+    rxRows.push(...saved);rxRows.sort((a,b)=>a.seq-b.seq);
+    $(plan?'rxForm':'rxEdit').hidden=true;rxEditing=null;
+    msg.textContent=plan?'Đã lưu lịch.':'Đã lưu.';renderRx()
+  }catch{
+    if(g===cloudGeneration){
+      msg.textContent='Chưa xác minh được lần lưu. Kiểm tra giờ, lịch và xác nhận của người khác trước khi thử lại.';
+      requestLiveRefresh()
+    }
+  }finally{if(g===cloudGeneration)cloudBusy=false}
+}
+function logRx(slots,outcome,actual=null,reason=null){
+  if(outcome==='taken'&&(!actual||slots[0].day+'T'+actual>rxNow()))return $('rxError').textContent='Chọn giờ đã uống, không ở tương lai.';
+  if(outcome==='skip'&&!reason)return $('rxError').textContent='Nhập lý do bỏ liều.';
+  saveRx(slots.map(({p,slot,day,log})=>({plan:p.plan,day,slot,revision:p.seq,previous:log?.seq||null,outcome,actual,reason})))
+}
+function editRx(s){
+  rxEditing=s;$('rxEdit').hidden=false;
+  $('rxError').textContent='';$('rxTitle').textContent=s.p.name+' · '+s.slot+' · '+s.day;
+  $('rxTime').value=s.log?.actual?.slice(0,5)||(s.day===rxToday()?rxNow().slice(11):'');
+  $('rxReason').value=s.log?.reason||'';$('rxUndo').hidden=!s.done;
+  $('rxEdit').scrollIntoView({block:'nearest'})
+}
+$('rxEdit').onsubmit=e=>{e.preventDefault();logRx([rxEditing],'taken',$('rxTime').value)};
+$('rxSkip').onclick=()=>logRx([rxEditing],'skip',null,$('rxReason').value.trim());
+$('rxUndo').onclick=()=>logRx([rxEditing],'undo');
+$('rxCancel').onclick=()=>{$('rxEdit').hidden=true;rxEditing=null};
+function renderRx(){
+  const list=$('rxList'),plans=$('rxPlans'),day=$('day').value,today=rxToday(),admin=cloudRole==='admin';
+  $('rxHistory').replaceChildren();$('rxAudit').hidden=true;
+  list.replaceChildren();plans.replaceChildren();$('rxCount').textContent='';
+  $('rxBox').hidden=!cloudRole;
+  if(!cloudRole)return;
+  if(!rxLoaded){$('rxAlert').hidden=true;list.textContent=plans.textContent='Chưa tải được lịch thuốc.';return}
+  if(rxEditing&&(rxEditing.day!==day||!admin))$('rxCancel').click();
+  if(admin)for(const p of rxPlans('9999-12-31')){
+    const row=document.createElement('div');row.className='rxRow';
+    row.innerHTML='<div><b>'+esc(p.name)+'</b> '+esc(p.dose||'')+'<small>'+(!p.enabled?'Đã ngừng':p.times.join(' · '))+' · '+p.day+(p.until_day?' → '+p.until_day:'')+'</small></div>';
+    row.append(rxButton('Sửa',()=>beginRx(p)));plans.append(row)
+  }
+  const slots=rxSlots(day);
+  for(const r of rxRows.filter(r=>r.slot&&r.day===day).reverse()){
+    const p=rxRows.find(x=>x.seq===r.revision);
+    const item=document.createElement('small');
+    const action=r.outcome==='undo'?'Hủy xác nhận':r.outcome==='skip'?'Bỏ liều · '+r.reason:'Đã uống '+r.actual.slice(0,5);
+    item.textContent=[p?.name,p?.dose,r.slot,action,r.actor,r.recorded_at&&new Date(r.recorded_at).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})].filter(Boolean).join(' · ');
+    $('rxHistory').append(item);$('rxAudit').hidden=false
+  }
+  if(!slots.length){
+    list.append(admin?rxButton('Cài đặt lịch thuốc',()=>{tab('settings');$('rxSettings').open=true;$('rxSettings').scrollIntoView()}):'Không có lịch thuốc.');
+  }else $('rxCount').textContent=slots.filter(s=>s.log?.outcome==='taken').length+'/'+slots.length+' đã uống';
+  for(const s of slots){
+    const {p,slot,log,done,late}=s,row=document.createElement('div');
+    row.className='rxRow';
+    const text=done?(log.outcome==='taken'?'Đã uống '+log.actual.slice(0,5):'Bỏ liều · '+log.reason)+' · '+log.actor:
+      late<0?'Chưa đến giờ':late>=15?'Quá giờ · chưa xác nhận':'Chưa xác nhận';
+    row.innerHTML='<time>'+slot+'</time><div><b>'+esc(p.name)+'</b> '+esc(p.dose||'')+'<small class="'+(done?'rxOk':late>=30?'rxWarn':late>=15?'rxLate':'')+'">'+esc(text)+'</small></div>';
+    if(admin&&day<=today){
+      if(!done&&today===day&&late>=0)row.append(rxButton('Đã uống',()=>logRx([s],'taken',rxNow().slice(11)),true));
+      row.append(rxButton(done?'Sửa':'Giờ…',()=>editRx(s)))
+    }
+    list.append(row);
+    const group=slots.filter(x=>x.slot===slot&&!x.done);
+    if(admin&&today===day&&late>=0&&group.length>1&&group.at(-1)===s)
+      list.append(rxButton('Đã uống cả cữ '+slot+' · '+group.length+' thuốc',()=>logRx(group,'taken',rxNow().slice(11))))
+  }
+  rxCheck()
+}
+function rxOptedIn(){
+  try{return localStorage.getItem('flow-rx-notify')==='yes'}catch{return false}
+}
+function closeRxNotice(){
+  rxNotice?.close();rxNotice=null;
+  if('serviceWorker' in navigator)navigator.serviceWorker.getRegistration().then(reg=>reg?.getNotifications({tag:'flow-rx'})).then(ns=>ns?.forEach(n=>n.close())).catch(()=>{})
+}
+async function rxNotify(msg){
+  if('serviceWorker' in navigator){
+    await navigator.serviceWorker.register('/rx-worker.js');
+    const reg=await navigator.serviceWorker.ready;
+    return reg.showNotification('Flow',{body:msg,tag:'flow-rx',renotify:true})
+  }
+  rxNotice=new Notification('Flow',{body:msg,tag:'flow-rx'});
+  rxNotice.onclick=()=>{window.focus();$('rxOpen').click();rxNotice.close()}
+}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{
+  if(e.data==='open-rx'&&cloudRole)$('rxOpen').click()
+});
+function rxToggleLabel(){
+  $('rxNotify').textContent=(rxOptedIn()?'Tắt':'Bật')+' thông báo trên máy này'
+}
+rxToggleLabel();
+$('rxNotify').onclick=async()=>{
+  try{
+    if(rxOptedIn()){localStorage.removeItem('flow-rx-notify');closeRxNotice();rxToggleLabel();return}
+    if(await Notification.requestPermission()!=='granted')throw Error();
+    await rxNotify('Đã bật nhắc khi ứng dụng đang mở');
+    localStorage.setItem('flow-rx-notify','yes');rxToggleLabel();
+    $('rxPermission').textContent='Nhắc khi ứng dụng mở vào giờ dùng, sau 15 và 30 phút.'
+  }catch{$('rxPermission').textContent='Máy chưa hỗ trợ hoặc chưa cấp quyền. Vẫn có nhắc trong ứng dụng.'}
+};
+$('rxOpen').onclick=()=>{selectReportDay($('rxAlert').dataset.day||rxToday());tab('report');$('rxBox').scrollIntoView();$('rxAlert').hidden=true};
+$('rxDismiss').onclick=()=>{rxDismissed=$('rxAlert').dataset.key;$('rxAlert').hidden=true};
+function rxCheck(){
+  const banner=$('rxAlert');banner.hidden=true;
+  if(!cloudRole||!rxLoaded)return;
+  const today=rxToday();
+  const due=[...rxSlots(shiftDay(today,-1)).filter(s=>s.late<60),...rxSlots(today)]
+    .filter(s=>s.p.remind&&!s.done&&s.late>=0);
+  if(!due.length){
+    if(rxSent.size){closeRxNotice();rxSent.clear()}
+    return
+  }
+  const keys=due.map(s=>[s.day,s.slot,s.p.seq,s.log?.seq,s.late>=30?30:s.late>=15?15:0].join('/'));
+  const msg=due.length+' lượt thuốc chưa xác nhận · Kiểm tra trước khi cho uống thêm';
+  banner.dataset.day=due[0].day;banner.dataset.key=keys.join();$('rxOpen').textContent=msg;
+  banner.hidden=rxDismissed===banner.dataset.key||!$('overview').hidden&&$('day').value===due[0].day&&$('rxBox').getBoundingClientRect().bottom>0&&$('rxBox').getBoundingClientRect().top<innerHeight;
+  if(keys.every(k=>rxSent.has(k)))return;
+  keys.forEach(k=>rxSent.add(k));
+  if(rxOptedIn()&&window.Notification?.permission==='granted')rxNotify(msg).catch(()=>{})
+}
+setInterval(()=>{if(cloudRole&&rxLoaded)renderRx()},30000);
+
 let vitalRows=[], draftVital=null, settingsStamp, vitalUnavailable=false;
 const stamps=new WeakMap();
 const measures=[['sys','Tâm thu','#64deca'],['dia','Tâm trương','#8eb6ff'],['pulse','Mạch','#ff90aa']];
@@ -1062,11 +1296,11 @@ function lossRate(){try{let v=localStorage.getItem("fluid-insensible-rate");if(v
   $('lossProjection').textContent=loss===null?'Cập nhật cân nặng để tính hao hụt.':
     'Cân bằng sau hiệu chỉnh: '+signed(I-O-loss)+' ml'+(full===null?'':' · Dự kiến hao hụt cả kỳ: '+fmt(full)+' ml')
 }
-let lossSnapshot=null;function render(){renderWeek();renderVitals();renderRange();$('reportIdentity').hidden=$('doctorExport').hidden=cloudRole!=='admin';if(cloudRole!=='admin')clearDoctor();let rows=selected();renderNutrition(rows);let [a,b]=bounds(),{ins,outs,I,O,estimatedOut,unknown}=dailyFluid(rows);$('inTotal').textContent=fmt(I);$('outTotal').textContent=fmt(O);lossSnapshot={I,O,a,b};renderLoss(I,O,a,b);$('period').textContent=`${dateVI(a)} → ${dateVI(b)} • ${rows.length} bản ghi • ${unknown} chưa đo`+(estimatedOut?' · Ra đo thực tế '+fmt(O-estimatedOut)+' ml, ước tính '+fmt(estimatedOut)+' ml':'');let latest=rows.at(-1);$('periodShort').textContent=rows.length+' bản ghi';$('overviewFlow').innerHTML='<div class="flow-track"><i style="width:'+(I+O?I/(I+O)*100:50)+'%"></i><i style="width:'+(I+O?O/(I+O)*100:50)+'%"></i></div>';$('overviewFlow').hidden=I+O===0;
+let lossSnapshot=null;function render(){renderWeek();renderRx();renderVitals();renderRange();$('reportIdentity').hidden=$('doctorExport').hidden=cloudRole!=='admin';if(cloudRole!=='admin')clearDoctor();let rows=selected();renderNutrition(rows);let [a,b]=bounds(),{ins,outs,I,O,estimatedOut,unknown}=dailyFluid(rows);$('inTotal').textContent=fmt(I);$('outTotal').textContent=fmt(O);lossSnapshot={I,O,a,b};renderLoss(I,O,a,b);$('period').textContent=`${dateVI(a)} → ${dateVI(b)} • ${rows.length} bản ghi • ${unknown} chưa đo`+(estimatedOut?' · Ra đo thực tế '+fmt(O-estimatedOut)+' ml, ước tính '+fmt(estimatedOut)+' ml':'');let latest=rows.at(-1);$('periodShort').textContent=rows.length+' bản ghi';$('overviewFlow').innerHTML='<div class="flow-track"><i style="width:'+(I+O?I/(I+O)*100:50)+'%"></i><i style="width:'+(I+O?O/(I+O)*100:50)+'%"></i></div>';$('overviewFlow').hidden=I+O===0;
 function sourceLines(map,total,cls,label){let items=Object.entries(map).sort((a,b)=>b[1]-a[1]);return '<div class="clinical-group '+cls+'"><div class="clinical-title"><b>'+label+'</b><strong>'+fmt(total)+' ml</strong></div>'+(items.map(([k,v])=>'<div class="clinical-line"><span>'+esc(k)+'</span><b>'+fmt(v)+'</b></div>').join('')||'<div class="clinical-empty">Chưa có lượng dịch đo được</div>')+'</div>'}
 $('sources').innerHTML=sourceLines(ins,I,'in','↓ Dịch vào')+sourceLines(outs,O,'out','↑ Dịch ra');
 let stools=rows.filter(r=>r.kind==='stool'),lastStool=stools.at(-1);$('stoolOverview').innerHTML='<div class="clinical-stool"><div class="clinical-title"><b>Đại tiện</b><strong>'+fmt(stools.reduce((n,r)=>n+r.stoolCount,0))+' lần</strong></div>'+(lastStool?'<small>Gần nhất '+esc(lastStool.when.slice(11,16))+' · '+esc([lastStool.stoolForm,lastStool.stoolColor,lastStool.stoolQuantity].filter(x=>x&&x!=='Chưa đánh giá').join(' · '))+'</small>':'<small>Chưa ghi nhận trong kỳ</small>')+'</div>';
-let mode=$('journalWindow').value,from=$('journalFrom').value,to=$('journalTo').value;$('journalCustom').hidden=mode!=='custom';let journalRows=rows.filter(r=>{if(mode==='all')return true;if(mode==='custom'){let t=r.when.slice(11,16);return !from||!to?true:from<=to?t>=from&&t<=to:t>=from||t<=to}let h=(new Date(r.when)-a)/3600000;return h>=Number(mode)-6&&h<Number(mode)});$('journalCount').textContent=journalRows.length+(journalRows.length!==rows.length?'/'+rows.length:'')+' bản ghi';if($('journalOrder').value==='new')journalRows.reverse();$('entries').innerHTML='';let prevDay='';for(let r of journalRows){let day=r.when.slice(0,10);if(day!==prevDay){let h=document.createElement('div');h.className='history-day';let d=new Date(day+'T00:00');h.textContent=d.toLocaleDateString('vi-VN',{weekday:'long',day:'numeric',month:'numeric',year:'numeric'});$('entries').append(h);prevDay=day}let e=document.createElement('div');e.className='entry timeline-entry '+(r.kind==='out'?'out':'in');let v=amount(r), label=r.kind==='stool'?'Đại tiện':r.kind==='iv'?(r.ivName||r.ivType):r.kind==='out'?r.outType:r.porridge&&r.milk?'Cháo và sữa':r.porridge?'Cháo':r.milk?'Sữa':'Ăn / thuốc';let parts=r.kind==='meal'?[['Cháo',r.porridge],['Sữa',r.milk],['Nước khác',r.water],['Tráng sonde',r.flush],['Pha thuốc',r.medWater]].filter(x=>x[1]>0).map(([k,n])=>k+' '+fmt(n)+' ml'):r.kind==='iv'?[r.planned!=null?'Dự kiến '+fmt(r.planned)+' ml':'', 'Thực truyền '+fmt(r.actual)+' ml',r.ivFlush?'Tráng '+fmt(r.ivFlush)+' ml':''].filter(Boolean):[r.appearance].filter(Boolean);let meds=r.kind==='meal'?(r.meds||[]):[];let subtitle=r.kind==='stool'?[r.stoolForm,r.stoolColor,r.stoolQuantity,r.stoolPhoto?'Có ảnh':''].filter(x=>x&&x!=='Chưa đánh giá').join(' · '):r.kind==='meal'?[r.porridge&&r.milk?'Cháo '+fmt(r.porridge)+' · Sữa '+fmt(r.milk)+' ml':'',...meds.map(m=>[m.name,m.strength,m.dose].filter(Boolean).join(' ')),r.medWater?'Pha thuốc '+fmt(r.medWater)+' ml':'',r.water?'Nước '+fmt(r.water)+' ml':'',r.flush?'Tráng '+fmt(r.flush)+' ml':''].filter(Boolean).join(' · '):r.kind==='iv'?[r.ivFlush?'Tráng '+fmt(r.ivFlush)+' ml':'',r.planned!=null&&r.planned!==r.actual?'Dự kiến '+fmt(r.planned)+' ml':''].filter(Boolean).join(' · '): [r.appearance,isSubhepatic(r)&&r.drainAccountDate?'Tính ngày '+r.drainAccountDate.split('-').reverse().join('/'):'',isSubhepatic(r)&&r.drainAccountDate&&r.drainAccountDate!==r.when.slice(0,10)?'Đổ ngày '+r.when.slice(0,10).split('-').reverse().join('/'):''].filter(Boolean).join(' · ');e.innerHTML='<details class="compact-record"><summary><span class="compact-time">'+esc(r.when.slice(11,16))+'</span><span class="compact-name"><b>'+esc(label)+'</b>'+(subtitle?'<small>'+esc(subtitle)+'</small>':'')+(r.accuracy!=='Đo thực tế'?'<small>'+esc(r.accuracy)+'</small>':'')+'</span><strong class="compact-value">'+(r.kind==='stool'?fmt(r.stoolCount)+' <small>lần</small>':v===null?'Chưa đo':(r.kind==='out'?'−':'+')+fmt(v)+' <small>ml</small>')+'</strong><span class="compact-chevron" aria-hidden="true">›</span></summary><div class="compact-expanded"><small>'+esc((r.kind==='meal'?r.route:r.kind==='iv'?r.ivType:r.kind==='stool'?'Đại tiện':'Dịch ra')+' · '+r.accuracy)+'</small><div class="history-parts">'+parts.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>'+meds.map(m=>'<div class="history-med"><b>'+esc(m.name)+'</b><span>'+esc([m.strength,m.dose].filter(Boolean).join(' · '))+'</span></div>').join('')+(r.kind==='stool'?'<p class="muted">'+esc(desc(r))+'</p>'+(validPhoto(r.stoolPhoto)?'<img class="history-stool-photo" alt="Ảnh phân" src="'+esc(r.stoolPhoto)+'">':''):'')+(r.note?'<p class="muted">'+esc(r.note)+'</p>':'')+'<div class="actions"><button type="button">Sửa</button><button type="button" class="danger">Xóa</button></div></div></details>';if(cloudRole==='admin'){e.querySelectorAll('button')[0].onclick=()=>load(r);e.querySelectorAll('button')[1].onclick=async()=>{if(confirm('Xóa bản ghi này?')&&await cloudDelete(r.id)){if(edit===r.id)reset();render()}}}else{e.querySelector('.actions')?.remove();}$('entries').append(e)}if(!journalRows.length)$('entries').textContent='Không có bản ghi trong khung giờ đã chọn.'}function load(r){if(cloudRole!=='admin')return;reset();edit=r.id;drainFormDay='';manualTime=true;tab('entry');for(let [k,v] of Object.entries(r))if($(k)&&k!=='meds'&&v!==null)$(k).value=v;stoolPhoto=validPhoto(r.stoolPhoto)?r.stoolPhoto:'';refreshStoolPhoto();syncIV(r.ivName||'');syncSize(r.ivSize||'');if(r.meds)r.meds.forEach(med);$('medDetails').open=!!r.meds?.length;if(r.kind==='meal'&&r.milk>0)$('peptamenChoice').value=r.milkProduct==='peptamen_powder_6scoop'&&r.milkDensity===100?'6':r.milkProduct==='peptamen_powder_9scoop'&&r.milkDensity===150?'9':r.milkProduct==='peptamen_powder_55g_250ml'&&r.milkDensity===102.4?'102.4':r.milkDensity!=null?'custom':'';if(r.kind==='meal'&&r.porridgeDensity==null)$('porridgeDensity').value='';$('nutritionExtra').open=r.kind==='meal'&&['porridgeDensity','milkDensity','otherKcal'].some(k=>r[k]!=null);$('editTitle').textContent='Sửa bản ghi';$('cancel').hidden=false;drainFormDay='';show();$('editor').scrollIntoView({behavior:'smooth'})}$('day').onchange=()=>selectReportDay($('day').value||local(new Date()).slice(0,10));$('start').onchange=render;function download(name,data,type){let a=document.createElement('a'),url=URL.createObjectURL(new Blob([data],{type}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}$('backup').onclick=()=>download('flow-backup.json',JSON.stringify(records,null,2),'application/json');$('csv').onclick=()=>{let cell=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"';download('flow-'+$('day').value+'.csv','\ufeff'+[['Thời điểm','Ngày hạch toán dẫn lưu','Loại','Nguồn','Dịch vào ml','Dịch ra ml','Chi tiết','Độ chính xác','Ghi chú'],...selected().map(r=>[r.when,r.drainAccountDate||'',r.kind,title(r),r.kind==='out'?'':amount(r),r.kind==='out'?amount(r):'',desc(r),r.accuracy,r.note])].map(row=>row.map(cell).join(',')).join('\r\n'),'text/csv;charset=utf-8')};$('restore').onchange=async e=>{try{let data=JSON.parse(await e.target.files[0].text());if(!Array.isArray(data)||!data.every(r=>typeof r.id==='string'&&Number.isFinite(+new Date(r.when))&&['meal','iv','out','stool'].includes(r.kind)&&(r.kind!=='stool'||(Number.isInteger(r.stoolCount)&&r.stoolCount>0&&(!r.stoolPhoto||validPhoto(r.stoolPhoto))))&& (r.kind!=='meal'||Array.isArray(r.meds))&&(amount(r)===null||fluidParts(r).every(([,v])=>Number.isFinite(v)&&v>=0)&&Number.isFinite(amount(r)))))throw Error();if(cloudRole==='admin'&&confirm('Nhập các bản ghi chưa có vào máy chủ?'))await importRows(data)}catch{alert('Bản sao không hợp lệ')}e.target.value=''};let stoolPhoto='',photoBusy=false,photoGeneration=0;function validPhoto(x){return typeof x==='string'&&x.startsWith('data:image/jpeg;base64,')&&x.length<500000&&/^[A-Za-z0-9+/=]+$/.test(x.slice(23))}function refreshStoolPhoto(){$('stoolPhotoBox').hidden=!stoolPhoto;if(stoolPhoto)$('stoolPreview').src=stoolPhoto;else $('stoolPreview').removeAttribute('src')} $('stoolAlert').textContent='Nếu phân đen như hắc ín, có máu hoặc bạc màu mới xuất hiện, báo nhân viên y tế; không dựa vào ảnh để chẩn đoán.';$('removeStoolPhoto').onclick=()=>{photoGeneration++;photoBusy=false;stoolPhoto='';$('stoolFile').value='';refreshStoolPhoto()};$('stoolFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;let gen=++photoGeneration;photoBusy=true;let url=URL.createObjectURL(f);try{let im=new Image();im.src=url;await im.decode();let scale=Math.min(1,720/Math.max(im.width,im.height));let c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*scale));c.height=Math.max(1,Math.round(im.height*scale));c.getContext('2d').drawImage(im,0,0,c.width,c.height);let result=c.toDataURL('image/jpeg',0.65);if(!validPhoto(result))throw Error();if(gen===photoGeneration){stoolPhoto=result;refreshStoolPhoto()}}catch{if(gen===photoGeneration)alert('Không đọc được ảnh. Thử ảnh JPEG hoặc PNG.')}finally{URL.revokeObjectURL(url);if(gen===photoGeneration)photoBusy=false}};function updateTime(){syncDrainAccount();$('timeSummary').textContent=manualTime?dateVI($('when').value):'Tự động · giờ lúc lưu';$('changeTime').textContent=$('timeFields').hidden?'Chỉnh giờ':'Thu gọn'}function fillTime(){let v=$('when').value||local(new Date());$('manualDate').value=v.slice(0,10);$('manualHour').value=v.slice(11,13);$('manualMinute').value=v.slice(14,16)}$('changeTime').onclick=()=>{let f=$('timeFields');if(f.hidden){if(!manualTime)$('when').value=local(new Date());fillTime();f.hidden=false}else f.hidden=true;updateTime()};for(let id of ['manualDate','manualHour','manualMinute'])$(id).onchange=()=>{manualTime=true;$('when').value=$('manualDate').value+'T'+$('manualHour').value+':'+$('manualMinute').value;updateTime()};function tab(p){if(p!=='settings')resetPatientPrompt();if(cloudRole!=='admin'&&p!=='settings')p='report';if(p==='settings'&&cloudRole==='admin')renderMetrics();document.querySelectorAll('[data-page]').forEach(e=>e.hidden=e.dataset.page!==p);document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===p);b.setAttribute('aria-current',b.dataset.tab===p?'page':'false')});$('overview').hidden=p!=='report';if(p==='entry'&&!manualTime){$('when').value=local(new Date());show()}window.scrollTo(0,0)}document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{if($('kind').value!==b.dataset.kind&&edit){if(!confirm('Đổi loại bản ghi đang sửa?'))return;} $('kind').value=b.dataset.kind;show()});document.querySelectorAll('[data-quick]').forEach(b=>b.onclick=()=>{if(edit&&!confirm('Bỏ bản ghi đang sửa để tạo bản ghi mới?'))return; if(edit)reset(); $('kind').value=b.dataset.quick;tab('entry');show()});for(let id of ['journalWindow','journalOrder','journalFrom','journalTo'])$(id).onchange=render;syncIV();show();render();tab('report');
+let mode=$('journalWindow').value,from=$('journalFrom').value,to=$('journalTo').value;$('journalCustom').hidden=mode!=='custom';let journalRows=rows.filter(r=>{if(mode==='all')return true;if(mode==='custom'){let t=r.when.slice(11,16);return !from||!to?true:from<=to?t>=from&&t<=to:t>=from||t<=to}let h=(new Date(r.when)-a)/3600000;return h>=Number(mode)-6&&h<Number(mode)});$('journalCount').textContent=journalRows.length+(journalRows.length!==rows.length?'/'+rows.length:'')+' bản ghi';if($('journalOrder').value==='new')journalRows.reverse();$('entries').innerHTML='';let prevDay='';for(let r of journalRows){let day=r.when.slice(0,10);if(day!==prevDay){let h=document.createElement('div');h.className='history-day';let d=new Date(day+'T00:00');h.textContent=d.toLocaleDateString('vi-VN',{weekday:'long',day:'numeric',month:'numeric',year:'numeric'});$('entries').append(h);prevDay=day}let e=document.createElement('div');e.className='entry timeline-entry '+(r.kind==='out'?'out':'in');let v=amount(r), label=r.kind==='stool'?'Đại tiện':r.kind==='iv'?(r.ivName||r.ivType):r.kind==='out'?r.outType:r.porridge&&r.milk?'Cháo và sữa':r.porridge?'Cháo':r.milk?'Sữa':'Ăn / thuốc';let parts=r.kind==='meal'?[['Cháo',r.porridge],['Sữa',r.milk],['Nước khác',r.water],['Tráng sonde',r.flush],['Pha thuốc',r.medWater]].filter(x=>x[1]>0).map(([k,n])=>k+' '+fmt(n)+' ml'):r.kind==='iv'?[r.planned!=null?'Dự kiến '+fmt(r.planned)+' ml':'', 'Thực truyền '+fmt(r.actual)+' ml',r.ivFlush?'Tráng '+fmt(r.ivFlush)+' ml':''].filter(Boolean):[r.appearance].filter(Boolean);let meds=r.kind==='meal'?(r.meds||[]):[];let subtitle=r.kind==='stool'?[r.stoolForm,r.stoolColor,r.stoolQuantity,r.stoolPhoto?'Có ảnh':''].filter(x=>x&&x!=='Chưa đánh giá').join(' · '):r.kind==='meal'?[r.porridge&&r.milk?'Cháo '+fmt(r.porridge)+' · Sữa '+fmt(r.milk)+' ml':'',...meds.map(m=>[m.name,m.strength,m.dose].filter(Boolean).join(' ')),r.medWater?'Pha thuốc '+fmt(r.medWater)+' ml':'',r.water?'Nước '+fmt(r.water)+' ml':'',r.flush?'Tráng '+fmt(r.flush)+' ml':''].filter(Boolean).join(' · '):r.kind==='iv'?[r.ivFlush?'Tráng '+fmt(r.ivFlush)+' ml':'',r.planned!=null&&r.planned!==r.actual?'Dự kiến '+fmt(r.planned)+' ml':''].filter(Boolean).join(' · '): [r.appearance,isSubhepatic(r)&&r.drainAccountDate?'Tính ngày '+r.drainAccountDate.split('-').reverse().join('/'):'',isSubhepatic(r)&&r.drainAccountDate&&r.drainAccountDate!==r.when.slice(0,10)?'Đổ ngày '+r.when.slice(0,10).split('-').reverse().join('/'):''].filter(Boolean).join(' · ');e.innerHTML='<details class="compact-record"><summary><span class="compact-time">'+esc(r.when.slice(11,16))+'</span><span class="compact-name"><b>'+esc(label)+'</b>'+(subtitle?'<small>'+esc(subtitle)+'</small>':'')+(r.accuracy!=='Đo thực tế'?'<small>'+esc(r.accuracy)+'</small>':'')+'</span><strong class="compact-value">'+(r.kind==='stool'?fmt(r.stoolCount)+' <small>lần</small>':v===null?'Chưa đo':(r.kind==='out'?'−':'+')+fmt(v)+' <small>ml</small>')+'</strong><span class="compact-chevron" aria-hidden="true">›</span></summary><div class="compact-expanded"><small>'+esc((r.kind==='meal'?r.route:r.kind==='iv'?r.ivType:r.kind==='stool'?'Đại tiện':'Dịch ra')+' · '+r.accuracy)+'</small><div class="history-parts">'+parts.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>'+meds.map(m=>'<div class="history-med"><b>'+esc(m.name)+'</b><span>'+esc([m.strength,m.dose].filter(Boolean).join(' · '))+'</span></div>').join('')+(r.kind==='stool'?'<p class="muted">'+esc(desc(r))+'</p>'+(validPhoto(r.stoolPhoto)?'<img class="history-stool-photo" alt="Ảnh phân" src="'+esc(r.stoolPhoto)+'">':''):'')+(r.note?'<p class="muted">'+esc(r.note)+'</p>':'')+'<div class="actions"><button type="button">Sửa</button><button type="button" class="danger">Xóa</button></div></div></details>';if(cloudRole==='admin'){e.querySelectorAll('button')[0].onclick=()=>load(r);e.querySelectorAll('button')[1].onclick=async()=>{if(confirm('Xóa bản ghi này?')&&await cloudDelete(r.id)){if(edit===r.id)reset();render()}}}else{e.querySelector('.actions')?.remove();}$('entries').append(e)}if(!journalRows.length)$('entries').textContent='Không có bản ghi trong khung giờ đã chọn.'}function load(r){if(cloudRole!=='admin')return;reset();edit=r.id;drainFormDay='';manualTime=true;tab('entry');for(let [k,v] of Object.entries(r))if($(k)&&k!=='meds'&&v!==null)$(k).value=v;stoolPhoto=validPhoto(r.stoolPhoto)?r.stoolPhoto:'';refreshStoolPhoto();syncIV(r.ivName||'');syncSize(r.ivSize||'');if(r.meds)r.meds.forEach(med);$('medDetails').open=!!r.meds?.length;if(r.kind==='meal'&&r.milk>0)$('peptamenChoice').value=r.milkProduct==='peptamen_powder_6scoop'&&r.milkDensity===100?'6':r.milkProduct==='peptamen_powder_9scoop'&&r.milkDensity===150?'9':r.milkProduct==='peptamen_powder_55g_250ml'&&r.milkDensity===102.4?'102.4':r.milkDensity!=null?'custom':'';if(r.kind==='meal'&&r.porridgeDensity==null)$('porridgeDensity').value='';$('nutritionExtra').open=r.kind==='meal'&&['porridgeDensity','milkDensity','otherKcal'].some(k=>r[k]!=null);$('editTitle').textContent='Sửa bản ghi';$('cancel').hidden=false;drainFormDay='';show();$('editor').scrollIntoView({behavior:'smooth'})}$('day').onchange=()=>selectReportDay($('day').value||local(new Date()).slice(0,10));$('start').onchange=render;function download(name,data,type){let a=document.createElement('a'),url=URL.createObjectURL(new Blob([data],{type}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}$('backup').onclick=()=>download('flow-backup.json',JSON.stringify(records,null,2),'application/json');$('csv').onclick=()=>{let cell=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"';download('flow-'+$('day').value+'.csv','\ufeff'+[['Thời điểm','Ngày hạch toán dẫn lưu','Loại','Nguồn','Dịch vào ml','Dịch ra ml','Chi tiết','Độ chính xác','Ghi chú'],...selected().map(r=>[r.when,r.drainAccountDate||'',r.kind,title(r),r.kind==='out'?'':amount(r),r.kind==='out'?amount(r):'',desc(r),r.accuracy,r.note])].map(row=>row.map(cell).join(',')).join('\r\n'),'text/csv;charset=utf-8')};$('restore').onchange=async e=>{try{let data=JSON.parse(await e.target.files[0].text());if(!Array.isArray(data)||!data.every(r=>typeof r.id==='string'&&Number.isFinite(+new Date(r.when))&&['meal','iv','out','stool'].includes(r.kind)&&(r.kind!=='stool'||(Number.isInteger(r.stoolCount)&&r.stoolCount>0&&(!r.stoolPhoto||validPhoto(r.stoolPhoto))))&& (r.kind!=='meal'||Array.isArray(r.meds))&&(amount(r)===null||fluidParts(r).every(([,v])=>Number.isFinite(v)&&v>=0)&&Number.isFinite(amount(r)))))throw Error();if(cloudRole==='admin'&&confirm('Nhập các bản ghi chưa có vào máy chủ?'))await importRows(data)}catch{alert('Bản sao không hợp lệ')}e.target.value=''};let stoolPhoto='',photoBusy=false,photoGeneration=0;function validPhoto(x){return typeof x==='string'&&x.startsWith('data:image/jpeg;base64,')&&x.length<500000&&/^[A-Za-z0-9+/=]+$/.test(x.slice(23))}function refreshStoolPhoto(){$('stoolPhotoBox').hidden=!stoolPhoto;if(stoolPhoto)$('stoolPreview').src=stoolPhoto;else $('stoolPreview').removeAttribute('src')} $('stoolAlert').textContent='Nếu phân đen như hắc ín, có máu hoặc bạc màu mới xuất hiện, báo nhân viên y tế; không dựa vào ảnh để chẩn đoán.';$('removeStoolPhoto').onclick=()=>{photoGeneration++;photoBusy=false;stoolPhoto='';$('stoolFile').value='';refreshStoolPhoto()};$('stoolFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;let gen=++photoGeneration;photoBusy=true;let url=URL.createObjectURL(f);try{let im=new Image();im.src=url;await im.decode();let scale=Math.min(1,720/Math.max(im.width,im.height));let c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*scale));c.height=Math.max(1,Math.round(im.height*scale));c.getContext('2d').drawImage(im,0,0,c.width,c.height);let result=c.toDataURL('image/jpeg',0.65);if(!validPhoto(result))throw Error();if(gen===photoGeneration){stoolPhoto=result;refreshStoolPhoto()}}catch{if(gen===photoGeneration)alert('Không đọc được ảnh. Thử ảnh JPEG hoặc PNG.')}finally{URL.revokeObjectURL(url);if(gen===photoGeneration)photoBusy=false}};function updateTime(){syncDrainAccount();$('timeSummary').textContent=manualTime?dateVI($('when').value):'Tự động · giờ lúc lưu';$('changeTime').textContent=$('timeFields').hidden?'Chỉnh giờ':'Thu gọn'}function fillTime(){let v=$('when').value||local(new Date());$('manualDate').value=v.slice(0,10);$('manualHour').value=v.slice(11,13);$('manualMinute').value=v.slice(14,16)}$('changeTime').onclick=()=>{let f=$('timeFields');if(f.hidden){if(!manualTime)$('when').value=local(new Date());fillTime();f.hidden=false}else f.hidden=true;updateTime()};for(let id of ['manualDate','manualHour','manualMinute'])$(id).onchange=()=>{manualTime=true;$('when').value=$('manualDate').value+'T'+$('manualHour').value+':'+$('manualMinute').value;updateTime()};function tab(p){if(p!=='settings')resetPatientPrompt();if(cloudRole!=='admin'&&p!=='settings')p='report';if(p==='settings'&&cloudRole==='admin')renderMetrics();document.querySelectorAll('[data-page]').forEach(e=>e.hidden=e.dataset.page!==p);document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===p);b.setAttribute('aria-current',b.dataset.tab===p?'page':'false')});$('overview').hidden=p!=='report';if(p==='entry'&&!manualTime){$('when').value=local(new Date());show()}window.scrollTo(0,0);rxCheck()}document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{if($('kind').value!==b.dataset.kind&&edit){if(!confirm('Đổi loại bản ghi đang sửa?'))return;} $('kind').value=b.dataset.kind;show()});document.querySelectorAll('[data-quick]').forEach(b=>b.onclick=()=>{if(edit&&!confirm('Bỏ bản ghi đang sửa để tạo bản ghi mới?'))return; if(edit)reset(); $('kind').value=b.dataset.quick;tab('entry');show()});for(let id of ['journalWindow','journalOrder','journalFrom','journalTo'])$(id).onchange=render;syncIV();show();render();tab('report');
 const production = [
   'https://fluid-tracker-xi.vercel.app',
   'https://fluid-tracker-molly-mocus-projects.vercel.app'
@@ -1079,7 +1313,7 @@ function stopLive(){liveGeneration++;clearTimeout(liveRetry);clearTimeout(liveTi
 function requestLiveRefresh(){livePending=true;clearTimeout(liveTimer);liveTimer=setTimeout(async()=>{if(!cloudRole)return;if(edit||document.hidden)return;if(cloudBusy){requestLiveRefresh();return}livePending=false;await refreshCloud()},400)}
 async function startLive(){stopLive();let g=liveGeneration;if(!cloudSession||!cloudRole)return;try{let jwt=await token();if(g!==liveGeneration)return;let ws=new WebSocket(SB.replace(/^https:/,'wss:')+'/realtime/v1/websocket?apikey='+encodeURIComponent(PK)+'&vsn=1.0.0');liveSocket=ws;let topic='realtime:fluid-sync',join=String(++liveRef);const send=(t,event,payload,ref,jr=null)=>{if(ws.readyState===1)ws.send(JSON.stringify({topic:t,event,payload,ref,join_ref:jr}))};ws.onopen=()=>{if(g!==liveGeneration)return;liveAck=Date.now();send(topic,'phx_join',{config:{broadcast:{ack:false,self:false},presence:{enabled:false,key:''},postgres_changes:[{event:'UPDATE',schema:'public',table:'fluid_sync_signal'}],private:false},access_token:jwt},join,join);liveBeat=setInterval(async()=>{if(g!==liveGeneration)return;if(Date.now()-liveAck>55000){ws.close();return}try{let t=await token();if(g!==liveGeneration)return;if(t!==jwt){jwt=t;send(topic,'access_token',{access_token:t},String(++liveRef),join)}send('phoenix','heartbeat',{},String(++liveRef))}catch{ws.close()}},20000)};ws.onmessage=e=>{if(g!==liveGeneration)return;let m;try{m=JSON.parse(e.data)}catch{return}if(m.event==='phx_reply'){liveAck=Date.now();if(m.ref===join){if(m.payload?.status!=='ok'||!m.payload?.response?.postgres_changes?.length){ws.close();return}liveReady=true;$('liveStatus').textContent='Realtime đã kết nối';requestLiveRefresh()}}else if(m.event==='postgres_changes'){requestLiveRefresh()}else if(m.event==='phx_error'||m.event==='phx_close'){ws.close()}else if(m.event==='system'&&m.payload?.status==='error'){ws.close()}};ws.onerror=()=>ws.close();ws.onclose=()=>{if(g!==liveGeneration)return;clearInterval(liveBeat);liveReady=false;liveSocket=null;$('liveStatus').textContent='Realtime mất kết nối · tải lại mỗi 15 giây';liveRetry=setTimeout(()=>{if(cloudRole&&cloudSession)startLive()},5000)}}catch{if(g!==liveGeneration)return;$('liveStatus').textContent='Đồng bộ dự phòng mỗi 15 giây';liveRetry=setTimeout(()=>{if(cloudRole&&cloudSession)startLive()},5000)}}
 function status(m){$('cloudStatus').textContent=m;}
-function gate(m){$('linkManager').open=false;$('linkList').replaceChildren();resetPatientPrompt();$('patientStatus').textContent='';$('reportIdentity').open=false;$('recap').open=false;clearDoctor();$('patientName').value='';$('rememberPatient').checked=false;vitalRows=[];vitalUnavailable=false;resetVital();$('vSettings').open=false;$('vConfig').reset();stopLive();$('sessionLoading').hidden=true;cloudRole='';cloudUser=null;records=[];nutritionBatches={};nutritionPlans={};patientMetrics={};metricsDraftDay='';planDraftDay='';batchDraftDay='';$('appMain').hidden=true;$('appTabs').hidden=true;$('authGate').hidden=false;$('authStatus').textContent=m||'Chỉ tài khoản được cấp quyền mới xem được dữ liệu.';try{reset();render()}catch{}}
+function gate(m){clearRx();$('linkManager').open=false;$('linkList').replaceChildren();resetPatientPrompt();$('patientStatus').textContent='';$('reportIdentity').open=false;$('recap').open=false;clearDoctor();$('patientName').value='';$('rememberPatient').checked=false;vitalRows=[];vitalUnavailable=false;resetVital();$('vSettings').open=false;$('vConfig').reset();stopLive();$('sessionLoading').hidden=true;cloudRole='';cloudUser=null;records=[];nutritionBatches={};nutritionPlans={};patientMetrics={};metricsDraftDay='';planDraftDay='';batchDraftDay='';$('appMain').hidden=true;$('appTabs').hidden=true;$('authGate').hidden=false;$('authStatus').textContent=m||'Chỉ tài khoản được cấp quyền mới xem được dữ liệu.';try{reset();render()}catch{}}
 function storeSession(v){cloudSession=v;try{sessionStorage.removeItem(AUTHKEY);localStorage.removeItem(AUTHKEY);if(v){let target=$('rememberDevice').checked?localStorage:sessionStorage;target.setItem(AUTHKEY,JSON.stringify(v));}}catch{}}
 async function request(path,{method='GET',body,token,prefer,range}={}){let h={apikey:PK,Accept:'application/json'};if(token)h.Authorization='Bearer '+token;if(body!==undefined)h['Content-Type']='application/json';if(prefer)h.Prefer=prefer;if(range)h.Range=range;let res=await fetch(SB+path,{method,headers:h,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});let t=await res.text(),d;try{d=t?JSON.parse(t):null}catch{d=null}if(!res.ok){let e=new Error(d?.msg||d?.message||d?.error_description||d?.error||'Lỗi kết nối ('+res.status+')');e.status=res.status;throw e}return d}
 function normalizeSession(d){return {access_token:d.access_token,refresh_token:d.refresh_token,expires_at:d.expires_at||Math.floor(Date.now()/1000)+(d.expires_in||3600)}}
@@ -1089,10 +1323,10 @@ async function roleCheck(){let user=await request('/auth/v1/user',{token:await t
 async function readAll(){let all=[];for(let offset=0;;offset+=100){let page=await db('fluid_records?select=id,payload&order=id.asc&limit=100&offset='+offset);if(!Array.isArray(page))throw Error('Không đọc được nhật ký');all.push(...page.map(x=>x.payload));if(page.length<100)return all}}
 function showRole(){loadPatient();$('sessionLoading').hidden=true;let admin=cloudRole==='admin';$('appMain').hidden=false;$('appTabs').hidden=false;document.querySelector('[data-tab="entry"]').hidden=!admin;document.querySelectorAll('#tools .settings-group').forEach(e=>{if(e.id!=='sessionSettings')e.hidden=!admin});$('authGate').hidden=true;$('accountLabel').textContent=(admin?'Admin':'Chỉ xem')+' · '+cloudUser.email;$('ownerEmail').textContent=cloudUser.email;tab('report');render();status('Đã đồng bộ · '+new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}));$('importLocal').textContent='Nhập '+legacyRecords.length+' bản ghi cũ từ máy này';$('importLocal').disabled=!legacyRecords.length;}
 async function logEvent(event){try{await db('fluid_access_log',{method:'POST',body:{event}})}catch{}}
-async function openSession(event='open'){let g=++cloudGeneration;let x=await roleCheck();let [rows,batches,plans,metrics,vs]=await Promise.all([readAll(),readBatches(),readPlans(),readMetrics(),readVitals().catch(()=>null)]);if(g!==cloudGeneration)return;vitalUnavailable=vs===null;vitalRows=vs||[];nutritionBatches=batches;nutritionPlans=plans;patientMetrics=metrics;metricsDraftDay='';planDraftDay='';batchDraftDay='';cloudUser=x.user;cloudRole=x.role;records=rows;showRole();startLive();await logEvent(event);if(cloudRole==='admin')await loadAdmin()}
+async function openSession(event='open'){let g=++cloudGeneration;let x=await roleCheck();let [rows,batches,plans,metrics,vs,rx]=await Promise.all([readAll(),readBatches(),readPlans(),readMetrics(),readVitals().catch(()=>null),readRx().catch(()=>null)]);if(g!==cloudGeneration)return;rxLoaded=rx!==null;rxRows=rx||[];vitalUnavailable=vs===null;vitalRows=vs||[];nutritionBatches=batches;nutritionPlans=plans;patientMetrics=metrics;metricsDraftDay='';planDraftDay='';batchDraftDay='';cloudUser=x.user;cloudRole=x.role;records=rows;showRole();startLive();await logEvent(event);if(cloudRole==='admin')await loadAdmin()}
 $('googleLogin').onclick=async()=>{if(cloudBusy)return;cloudBusy=true;$('googleLogin').disabled=true;$('authStatus').textContent='Đang chuyển đến Google…';try{let bytes=crypto.getRandomValues(new Uint8Array(32)),verifier=Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('');let hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier));let challenge=btoa(String.fromCharCode(...new Uint8Array(hash))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');sessionStorage.setItem('fluid-oauth-pkce',JSON.stringify({verifier,remember:$('rememberDevice').checked}));let params=new URLSearchParams({provider:'google',redirect_to:location.origin+'/',code_challenge:challenge,code_challenge_method:'s256',prompt:'select_account'});location.assign(SB+'/auth/v1/authorize?'+params)}catch(e){$('authStatus').textContent='Không mở được Google: '+e.message;cloudBusy=false;$('googleLogin').disabled=false}};
 $('logoutBtn').onclick=async()=>{let old=cloudSession;cloudGeneration++;storeSession(null);gate('Đã đăng xuất.');if(old?.access_token)try{await request('/auth/v1/logout',{method:'POST',token:old.access_token})}catch{}};
-async function refreshCloud(){if(cloudBusy||!cloudSession)return;cloudBusy=true;try{let g=cloudGeneration;let x=await roleCheck(),[rows,batches,plans,metrics,vs]=await Promise.all([readAll(),readBatches(),readPlans(),readMetrics(),readVitals().catch(()=>null)]);if(g!==cloudGeneration)return;vitalUnavailable=vs===null;vitalRows=vs||[];nutritionBatches=batches;nutritionPlans=plans;patientMetrics=metrics;let changed=cloudRole!==x.role;cloudRole=x.role;cloudUser=x.user;records=rows;if(changed)showRole();else render();status('Đã đồng bộ · '+new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}));if(cloudRole==='admin')await loadAdmin()}catch(e){if(e.status===401||e.status===403||e.message.includes('cấp quyền')||e.message.includes('Google đã xác minh')){cloudGeneration++;storeSession(null);gate('Phiên hết hạn hoặc quyền đã bị thu hồi.')}else status('Chưa đồng bộ: '+e.message)}finally{cloudBusy=false}}
+async function refreshCloud(){if(cloudBusy||!cloudSession)return;cloudBusy=true;try{let g=cloudGeneration;let x=await roleCheck(),[rows,batches,plans,metrics,vs,rx]=await Promise.all([readAll(),readBatches(),readPlans(),readMetrics(),readVitals().catch(()=>null),readRx().catch(()=>null)]);if(g!==cloudGeneration)return;rxLoaded=rx!==null;rxRows=rx||[];vitalUnavailable=vs===null;vitalRows=vs||[];nutritionBatches=batches;nutritionPlans=plans;patientMetrics=metrics;let changed=cloudRole!==x.role;cloudRole=x.role;cloudUser=x.user;records=rows;if(changed)showRole();else render();status('Đã đồng bộ · '+new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}));if(cloudRole==='admin')await loadAdmin()}catch(e){if(e.status===401||e.status===403||e.message.includes('cấp quyền')||e.message.includes('Google đã xác minh')){cloudGeneration++;storeSession(null);gate('Phiên hết hạn hoặc quyền đã bị thu hồi.')}else status('Chưa đồng bộ: '+e.message)}finally{cloudBusy=false}}
 $('refreshCloud').onclick=refreshCloud;
 async function cloudWrite(r,isEdit){if(cloudRole!=='admin'||cloudBusy)return false;cloudBusy=true;let g=cloudGeneration;try{let payload={id:r.id,payload:r};let out=await db('fluid_records'+(isEdit?'?id=eq.'+encodeURIComponent(r.id):''),{method:isEdit?'PATCH':'POST',body:payload,prefer:'return=representation'});if(!out?.length)throw Error('Không có bản ghi được lưu');if(g!==cloudGeneration)return false;records=isEdit?records.map(x=>x.id===r.id?r:x):[...records,r];status('Đã lưu lên máy chủ');return true}catch(e){alert('Chưa lưu: '+e.message);return false}finally{cloudBusy=false}}
 async function cloudDelete(id){if(cloudRole!=='admin'||cloudBusy)return false;cloudBusy=true;let g=cloudGeneration;try{let out=await db('fluid_records?id=eq.'+encodeURIComponent(id),{method:'DELETE',prefer:'return=representation'});if(!out?.length)throw Error('Không có bản ghi được xóa');if(g!==cloudGeneration)return false;records=records.filter(x=>x.id!==id);status('Đã xóa trên máy chủ');return true}catch(e){alert('Chưa xóa: '+e.message);return false}finally{cloudBusy=false}}

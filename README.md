@@ -12,8 +12,8 @@ Cài Python, Chrome hoặc Chromium và `python3 -m pip install playwright==1.56
 
 1. Làm việc trên nhánh riêng và mở PR. Chỉ hợp nhất khi job `check` thành công và đã xem diff. Kiểm tra thay đổi schema tương thích với cả phiên bản trước, sao lưu và thử phục hồi trên môi trường tách biệt trước mọi migration. JSON nhật ký không thay thế backup database.
 2. Từ main sạch đã qua CI, tạo tag mới bằng `git tag -a vX.Y.Z -m "Release vX.Y.Z"` và `git push origin vX.Y.Z`. Không di chuyển tag. CI kiểm thử mỗi push và PR, giữ artifact theo SHA trong 30 ngày.
-3. Chờ CI của tag thành công. Trên máy đã đăng nhập GitHub CLI và Vercel CLI, chạy `scripts/stage.sh vX.Y.Z`. Script kiểm tra tag trùng HEAD main, tải hai file tĩnh theo SHA qua GitHub API, so sánh từng byte với commit Git đã kiểm thử, in SHA-256 và chỉ đưa index.html cùng vercel.json lên preview. Không cấp token production cho CI. Có thể dùng Vercel connector để tải đúng hai file từ commit đã kiểm tra và đối chiếu hash. Git auto-deploy bị tắt trong vercel.json.
-4. Kiểm tra URL preview, hash hai file, header và trạng thái READY. Preview ngắt dữ liệu thật. Với thay đổi nghiệp vụ, kiểm thử thêm trên Supabase thử nghiệm có dữ liệu giả, bao gồm Google OAuth, quyền admin/viewer, ghi sửa xóa, đồng bộ hai phiên và báo cáo. Dừng nếu chưa đạt.
+3. Chờ CI của tag thành công. Trên máy đã đăng nhập GitHub CLI và Vercel CLI, chạy `scripts/stage.sh vX.Y.Z`. Script kiểm tra tag trùng HEAD main, tải ba file tĩnh theo SHA qua GitHub API, so sánh từng byte với commit Git đã kiểm thử, in SHA-256 và chỉ đưa index.html, rx-worker.js cùng vercel.json lên preview. Không cấp token production cho CI. Có thể dùng Vercel connector để tải đúng ba file từ commit đã kiểm tra và đối chiếu hash. Git auto-deploy bị tắt trong vercel.json.
+4. Kiểm tra URL preview, hash ba file, header và trạng thái READY. Preview ngắt dữ liệu thật. Với thay đổi nghiệp vụ, kiểm thử thêm trên Supabase thử nghiệm có dữ liệu giả, bao gồm Google OAuth, quyền admin/viewer, ghi sửa xóa, đồng bộ hai phiên và báo cáo. Dừng nếu chưa đạt.
 5. Ghi lại ID deployment production hiện tại. Trong Vercel mở đúng dự án và chọn Promote to Production trên deployment đã kiểm tra. Không build lại. Kiểm tra cả hai tên miền, đăng nhập, đọc nhật ký và log. Ghi tag, commit, deployment cũ và mới vào nhật ký phát hành riêng.
 6. Khi có lỗi, dùng Instant Rollback về deployment đã ghi, kiểm tra lại alias và đăng nhập. Rollback ứng dụng không hoàn tác database. Không phục hồi đè dữ liệu mới. Nếu cần sửa schema, áp dụng migration bù đã được kiểm thử.
 
@@ -43,3 +43,13 @@ Trong Tổng quan, mở **Tổng kết theo khoảng ngày**. Chọn từ ngày 
 Quản trị viên mở báo cáo ngày hoặc khoảng ngày, kiểm tra tên và ghi chú rồi chọn **Chia sẻ bằng link → Tạo link**. Thời hạn là 1 giờ, 24 giờ (mặc định) hoặc 7 ngày. Ai có link đều xem được bản chụp A4 đã tạo mà không cần tài khoản. Chỉ gửi riêng cho người nhận. Thay đổi nhật ký không cập nhật bản đã chia sẻ.
 
 Thu hồi trong **Cài đặt → Link báo cáo** để chặn lượt mở mới. Không thể xoá bản người nhận đã mở hoặc lưu. Trình duyệt mã hóa các trang bằng AES-GCM. Khóa nằm trong phần sau dấu # của link. Máy chủ từ chối link hết hạn và dọn dữ liệu mã hóa hết hạn ở lần tạo link tiếp theo.
+
+## Thuốc định kỳ
+
+Trong Cài đặt, quản trị viên nhập tên, liều mỗi lần, các giờ cách nhau bằng dấu phẩy và ngày áp dụng. Bỏ trống ngày kết thúc để lặp hằng ngày. Giờ thuốc dùng múi giờ Việt Nam. Để ngừng, chọn Sửa rồi bỏ chọn Dùng theo lịch. Khi đã có nhật ký trong ngày, phiên bản mới bắt đầu sớm nhất từ hôm sau. Lịch áp dụng theo thứ tự ngày tăng dần.
+
+Trong Tổng quan, chọn Đã uống để ghi giờ hiện tại, hoặc Giờ… để nhập bù hoặc bỏ liều kèm lý do. Xác nhận cả cữ chỉ dành cho các thuốc chưa xác nhận ở giờ đó. Nhật ký lưu cả lần sửa và hủy. Lịch không tự xác nhận và không cộng nước pha thuốc. Ghi nước pha một lần trong phần nhập dịch. Thuốc đã ghi trong bữa ăn vẫn ở nhật ký cũ.
+
+Khi Flow mở và đồng bộ, ứng dụng nhắc vào giờ dự kiến, sau 15 và 30 phút nếu chưa xác nhận. Có thể bật thông báo theo thiết bị. Khi trình duyệt ngủ hoặc đóng, thông báo có thể trễ hoặc không xuất hiện. Kiểm tra thực tế trước khi cho uống thêm.
+
+Migration flow_medication thêm bảng riêng với RLS và nhật ký chỉ ghi nối tiếp. Có thể quay lại bản web trước và giữ nguyên bảng. Đóng gói cả rx-worker.js cùng index.html và vercel.json. Worker chỉ xử lý thao tác chạm thông báo.

@@ -20,8 +20,22 @@ with sync_playwright() as pw:
     }""")
     page.click('#rxSettings summary')
     page.click('#rxAdd')
-    page.fill('#rxName','Thuốc A')
-    page.fill('#rxDose','1 viên')
+    page.evaluate("""()=>{
+      const med={name:'Thuốc A',strength:'10 mg',dose:'1 viên'};
+      records=[{when:'2026-01-01T09:00',meds:[med,med,{...med,dose:'½ viên'}]}];
+      renderRx()
+    }""")
+    assert page.locator('#rxChoice optgroup').first.locator('option').count()==2
+    page.select_option('#rxChoice',label='Thuốc A 10 mg · ½ viên')
+    assert page.input_value('#rxDose')=='½ viên'
+    page.select_option('#rxChoice',label='Betaloc ZOK 50 mg')
+    assert page.input_value('#rxName')=='Betaloc ZOK 50 mg' and not page.input_value('#rxDose')
+    page.select_option('#rxChoice','other')
+    assert page.is_visible('#rxName')
+    page.select_option('#rxChoice',label='Thuốc A 10 mg · 1 viên')
+    assert page.input_value('#rxDose')=='1 viên'
+    page.evaluate("records=[];renderRx()")
+    assert page.input_value('#rxName')=='Thuốc A 10 mg'
     page.fill('#rxTimes','00:00, 19:00')
     page.click('#rxForm .primary')
     page.wait_for_selector('#rxForm',state='hidden')

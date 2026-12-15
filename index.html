@@ -88,7 +88,7 @@
   <label>Tráng sonde<input type="number" min="0" inputmode="decimal" step="any" id="flush" placeholder="0"></label>
   <label>Pha thuốc<input type="number" min="0" inputmode="decimal" step="any" id="medWater" placeholder="0"></label>
 </div>
-<div id="milkQuick" hidden><label>Peptamen — cách pha thực tế<select id="peptamenChoice"><option value="">Chọn số muỗng pha</option><option value="6">6 muỗng + 210 ml nước → 250 ml</option><option value="9">9 muỗng + 195 ml nước → 250 ml</option><option value="102.4" hidden>6 muỗng (giá trị nhãn cũ)</option><option value="custom">Khác / nhập thủ công</option></select></label><small id="milkKcalHint"></small></div><details id="nutritionExtra" class="nutrition-extra"><summary>Năng lượng <small id="mealKcalPreview">Chưa nhập kcal</small></summary><div class="row"><label>Cháo (kcal/100 ml)<input type="number" min="0" step="any" id="porridgeDensity" placeholder="Theo công thức"></label><label>Sữa (kcal/100 ml)<input type="number" min="0" step="any" id="milkDensity" placeholder="Theo nhãn"></label></div><div class="row"><button type="button" id="applyBatch">Dùng công thức cháo</button></div><label>Năng lượng món khác (kcal)<input type="number" min="0" step="any" id="otherKcal" placeholder="Nếu có, ví dụ bí đỏ"></label><small>Ghi năng lượng món khác ở đây và lượng dịch tương ứng trong chi tiết bữa ăn. Để trống nếu chưa biết, không mặc định bằng 0.</small></details><details id="medDetails"><summary>Thuốc ngoài lịch <small id="medCount">Chưa có</small></summary><div id="medSummary" class="entry-med-summary"></div><div class="row" style="margin:7px 0"><button type="button" id="heartAM">Tim mạch · sáng</button><button type="button" id="heartPM">Tim mạch · tối</button></div><small>Chọn theo y lệnh hiện tại; chỉ ghi nhận sau khi thực dùng.</small><div id="meds"></div><button type="button" id="addMed">+ Thêm thuốc</button><small>Nước pha đã nhập ở trên chỉ tính một lần.</small></details><div id="medOverview" class="entry-med-overview" hidden></div><details id="mealExtra"><summary>Đường đưa vào <small id="mealExtraSummary"></small></summary><label>Đường đưa vào<select id="route"><option>Hỗng tràng</option><option>Sonde khác</option><option>Đường miệng</option></select></label></details></div><div id="iv" hidden><label>Nhóm dịch truyền<select id="ivType"><option>Dịch duy trì / điện giải</option><option>Glucose</option><option>Đạm</option><option>Lipid</option><option>Kháng sinh</option><option>Thuốc tim mạch</option><option>An thần</option><option>Máu / chế phẩm máu</option><option>Khác</option></select></label><label>Tên dịch / thuốc<select id="ivChoice"></select></label><label id="ivCustom" hidden>Tên khác<input id="ivName" placeholder="Nhập tên trên nhãn"></label><div class="row"><label>Chai / túi (ml)<select id="ivSize"></select></label><label>Thực truyền (ml)<input type="number" min="0" step="any" id="actual" placeholder="Nhập thực tế"></label></div><small id="ivInfo"></small><small style="display:block;margin-top:4px">Chọn quy cách để điền nhanh; chỉnh lại nếu thực nhận ít hơn.</small><details id="ivExtra"><summary>Chi tiết truyền <small id="ivExtraSummary"></small></summary><label>Thể tích dự kiến (ml)<input type="number" min="0" step="any" id="planned"></label><label>Năng lượng theo nhãn (kcal/100 ml, nếu cần)<input type="number" min="0" step="any" id="ivKcalPer100" placeholder="Tự tính nếu có danh mục"></label><small id="ivKcalHint"></small><label>Nước tráng thực vào (ml)<input type="number" min="0" step="any" id="ivFlush" value="0"></label></details></div><div id="out" hidden><div id="fastOut" class="entry-out-presets"></div><label>Nguồn dịch ra<select id="outType"><option>Nước tiểu</option><option>Dẫn lưu dưới gan</option><option>Nhũ tá 1</option><option>Nhũ tá 2</option><option>Dịch rò chân dẫn lưu</option><option>Phân lỏng / hậu môn nhân tạo</option><option>Dịch nôn</option><option>Dịch hút / đờm dãi đo được</option><option>Nước bọt nhổ ra</option><option>Mồ hôi bất thường (đo thêm)</option><option>Khác</option></select></label><div id="drainAccountBox" hidden><label>Tính dịch cho ngày<select id="drainAccountDay"><option value="">— Chọn ngày hạch toán —</option><option value="previous">Hôm trước</option><option value="today">Hôm nay</option></select></label><small id="drainAccountHint"></small></div><label>Lượng mới phát sinh (ml)<input type="number" min="0" step="any" id="outVol"></label><details id="outExtra"><summary>Đặc điểm dịch <small id="outExtraSummary"></small></summary><label>Màu sắc, tính chất<input id="appearance" placeholder="Màu sắc, tính chất..."></label></details></div><div id="stool" hidden><div class="row"><label>Số lần<input id="stoolCount" type="number" min="1" step="1" value="1"></label><label>Lượng phân<select id="stoolQuantity"><option>Chưa đánh giá</option><option>Ít</option><option>Vừa</option><option>Nhiều</option></select></label></div><label>Tính chất<select id="stoolForm"><option>Chưa đánh giá</option><option>1 · Viên cứng rời</option><option>2 · Khối lổn nhổn</option><option>3 · Khuôn có vết nứt</option><option>4 · Khuôn mềm, nhẵn</option><option>5 · Mảnh mềm</option><option>6 · Nhão</option><option>7 · Toàn nước</option></select></label><label>Màu sắc<select id="stoolColor"><option>Chưa đánh giá</option><option>Nâu</option><option>Vàng</option><option>Xanh</option><option>Đen</option><option>Đỏ / có máu</option><option>Trắng / bạc màu</option><option>Khác</option></select></label><label>Ảnh phân (không bắt buộc)<input id="stoolFile" type="file" accept="image/*"></label><div id="stoolPhotoBox" hidden><img id="stoolPreview" alt="Ảnh phân đã chọn"><button type="button" id="removeStoolPhoto">Bỏ ảnh</button></div><small>Ảnh lưu trên thiết bị. Chưa có AI phân tích tự động. Màu và dạng phân cần người chăm xác nhận.</small><div id="stoolAlert" hidden role="status"></div></div><details id="commonExtra"><summary>Ghi chú & độ chính xác <small id="commonExtraSummary"></small></summary><label>Độ chính xác<select id="accuracy"><option>Đo thực tế</option><option>Ước tính</option><option>Chưa đo</option></select></label><label>Ghi chú<textarea id="note" rows="2" placeholder="Dung nạp, thời gian bắt đầu/kết thúc, người ghi..."></textarea></label></details><div class="entryFooter"><div id="entryTotal" role="status"></div><div class="entry-save"><button class="primary" type="submit">Xác nhận &amp; lưu</button><button type="button" id="cancel" hidden>Hủy sửa</button></div></div></form></section><section data-page="report"><h2>Chi tiết dịch trong kỳ</h2><div id="sources"></div><div id="stoolOverview"></div></section><section id="journal" data-page="report"><div class="overview-head"><h2>Nhật ký trong kỳ</h2><span id="journalCount"></span></div><div class="journal-filters"><label>Khung giờ<select id="journalWindow"><option value="all">Cả kỳ 24 giờ</option><option value="6">6 giờ đầu kỳ</option><option value="12">6–12 giờ</option><option value="18">12–18 giờ</option><option value="24">18–24 giờ</option><option value="custom">Tùy chọn giờ</option></select></label><label>Sắp xếp<select id="journalOrder"><option value="new">Mới nhất trước</option><option value="old">Cũ nhất trước</option></select></label></div><div id="journalCustom" class="journal-filters" hidden><label>Từ giờ<input type="time" id="journalFrom" value="00:00"></label><label>Đến giờ<input type="time" id="journalTo" value="23:59"></label></div><div id="entries"></div></section><section id="tools" data-page="settings" hidden><div class="settings-head"><h2>Cài đặt</h2><small>Chọn một mục để xem và chỉnh sửa</small></div><div class="stack-list"><details id="reportIdentity" class="settings-group settings-stack" hidden>
+<div id="milkQuick" hidden><label>Peptamen — cách pha thực tế<select id="peptamenChoice"><option value="">Chọn số muỗng pha</option><option value="6">6 muỗng + 210 ml nước → 250 ml</option><option value="9">9 muỗng + 195 ml nước → 250 ml</option><option value="102.4" hidden>6 muỗng (giá trị nhãn cũ)</option><option value="custom">Khác / nhập thủ công</option></select></label><small id="milkKcalHint"></small></div><details id="nutritionExtra" class="nutrition-extra"><summary>Năng lượng <small id="mealKcalPreview">Chưa nhập kcal</small></summary><div class="row"><label>Cháo (kcal/100 ml)<input type="number" min="0" step="any" id="porridgeDensity" placeholder="Theo công thức"></label><label>Sữa (kcal/100 ml)<input type="number" min="0" step="any" id="milkDensity" placeholder="Theo nhãn"></label></div><div class="row"><button type="button" id="applyBatch">Dùng công thức cháo</button></div><label>Năng lượng món khác (kcal)<input type="number" min="0" step="any" id="otherKcal" placeholder="Nếu có, ví dụ bí đỏ"></label><small>Ghi năng lượng món khác ở đây và lượng dịch tương ứng trong chi tiết bữa ăn. Để trống nếu chưa biết, không mặc định bằng 0.</small></details><div id="mealRx" hidden><details><summary>Thuốc kèm bữa ăn <span id="mealRxCount"></span></summary><div class="mealHead"><b id="mealSlot"></b><small id="mealRxDay"></small></div><div id="mealHours"></div><div id="mealRxList"></div><small>Lưu bữa ăn không tự xác nhận thuốc.</small><div id="mealRxMsg" role="status"></div></details></div><details id="medDetails"><summary>Thuốc ngoài lịch <small id="medCount">Chưa có</small></summary><div id="medSummary" class="entry-med-summary"></div><div class="row" style="margin:7px 0"><button type="button" id="heartAM">Tim mạch · sáng</button><button type="button" id="heartPM">Tim mạch · tối</button></div><small>Chọn theo y lệnh hiện tại; chỉ ghi nhận sau khi thực dùng.</small><div id="meds"></div><button type="button" id="addMed">+ Thêm thuốc</button><small>Nước pha đã nhập ở trên chỉ tính một lần.</small></details><div id="medOverview" class="entry-med-overview" hidden></div><details id="mealExtra"><summary>Đường đưa vào <small id="mealExtraSummary"></small></summary><label>Đường đưa vào<select id="route"><option>Hỗng tràng</option><option>Sonde khác</option><option>Đường miệng</option></select></label></details></div><div id="iv" hidden><label hidden>Lịch truyền trong ngày<select id="ivSchedule"></select></label><label>Nhóm dịch truyền<select id="ivType"><option>Dịch duy trì / điện giải</option><option>Glucose</option><option>Đạm</option><option>Lipid</option><option>Kháng sinh</option><option>Thuốc tim mạch</option><option>An thần</option><option>Máu / chế phẩm máu</option><option>Khác</option></select></label><label>Tên dịch / thuốc<select id="ivChoice"></select></label><label id="ivCustom" hidden>Tên khác<input id="ivName" placeholder="Nhập tên trên nhãn"></label><div class="row"><label>Chai / túi (ml)<select id="ivSize"></select></label><label>Thực truyền (ml)<input type="number" min="0" step="any" id="actual" placeholder="Nhập thực tế"></label></div><small id="ivInfo"></small><small style="display:block;margin-top:4px">Chọn quy cách để điền nhanh; chỉnh lại nếu thực nhận ít hơn.</small><details id="ivExtra"><summary>Chi tiết truyền <small id="ivExtraSummary"></small></summary><label>Thể tích dự kiến (ml)<input type="number" min="0" step="any" id="planned"></label><label>Năng lượng theo nhãn (kcal/100 ml, nếu cần)<input type="number" min="0" step="any" id="ivKcalPer100" placeholder="Tự tính nếu có danh mục"></label><small id="ivKcalHint"></small><label>Nước tráng thực vào (ml)<input type="number" min="0" step="any" id="ivFlush" value="0"></label></details></div><div id="out" hidden><div id="fastOut" class="entry-out-presets"></div><label>Nguồn dịch ra<select id="outType"><option>Nước tiểu</option><option>Dẫn lưu dưới gan</option><option>Nhũ tá 1</option><option>Nhũ tá 2</option><option>Dịch rò chân dẫn lưu</option><option>Phân lỏng / hậu môn nhân tạo</option><option>Dịch nôn</option><option>Dịch hút / đờm dãi đo được</option><option>Nước bọt nhổ ra</option><option>Mồ hôi bất thường (đo thêm)</option><option>Khác</option></select></label><div id="drainAccountBox" hidden><label>Tính dịch cho ngày<select id="drainAccountDay"><option value="">— Chọn ngày hạch toán —</option><option value="previous">Hôm trước</option><option value="today">Hôm nay</option></select></label><small id="drainAccountHint"></small></div><label>Lượng mới phát sinh (ml)<input type="number" min="0" step="any" id="outVol"></label><details id="outExtra"><summary>Đặc điểm dịch <small id="outExtraSummary"></small></summary><label>Màu sắc, tính chất<input id="appearance" placeholder="Màu sắc, tính chất..."></label></details></div><div id="stool" hidden><div class="row"><label>Số lần<input id="stoolCount" type="number" min="1" step="1" value="1"></label><label>Lượng phân<select id="stoolQuantity"><option>Chưa đánh giá</option><option>Ít</option><option>Vừa</option><option>Nhiều</option></select></label></div><label>Tính chất<select id="stoolForm"><option>Chưa đánh giá</option><option>1 · Viên cứng rời</option><option>2 · Khối lổn nhổn</option><option>3 · Khuôn có vết nứt</option><option>4 · Khuôn mềm, nhẵn</option><option>5 · Mảnh mềm</option><option>6 · Nhão</option><option>7 · Toàn nước</option></select></label><label>Màu sắc<select id="stoolColor"><option>Chưa đánh giá</option><option>Nâu</option><option>Vàng</option><option>Xanh</option><option>Đen</option><option>Đỏ / có máu</option><option>Trắng / bạc màu</option><option>Khác</option></select></label><label>Ảnh phân (không bắt buộc)<input id="stoolFile" type="file" accept="image/*"></label><div id="stoolPhotoBox" hidden><img id="stoolPreview" alt="Ảnh phân đã chọn"><button type="button" id="removeStoolPhoto">Bỏ ảnh</button></div><small>Ảnh lưu trên thiết bị. Chưa có AI phân tích tự động. Màu và dạng phân cần người chăm xác nhận.</small><div id="stoolAlert" hidden role="status"></div></div><details id="commonExtra"><summary>Ghi chú & độ chính xác <small id="commonExtraSummary"></small></summary><label>Độ chính xác<select id="accuracy"><option>Đo thực tế</option><option>Ước tính</option><option>Chưa đo</option></select></label><label>Ghi chú<textarea id="note" rows="2" placeholder="Dung nạp, thời gian bắt đầu/kết thúc, người ghi..."></textarea></label></details><div class="entryFooter"><div id="entryTotal" role="status"></div><div class="entry-save"><button class="primary" type="submit">Xác nhận &amp; lưu</button><button type="button" id="cancel" hidden>Hủy sửa</button></div></div></form></section><section data-page="report"><h2>Chi tiết dịch trong kỳ</h2><div id="sources"></div><div id="stoolOverview"></div></section><section id="journal" data-page="report"><div class="overview-head"><h2>Nhật ký trong kỳ</h2><span id="journalCount"></span></div><div class="journal-filters"><label>Khung giờ<select id="journalWindow"><option value="all">Cả kỳ 24 giờ</option><option value="6">6 giờ đầu kỳ</option><option value="12">6–12 giờ</option><option value="18">12–18 giờ</option><option value="24">18–24 giờ</option><option value="custom">Tùy chọn giờ</option></select></label><label>Sắp xếp<select id="journalOrder"><option value="new">Mới nhất trước</option><option value="old">Cũ nhất trước</option></select></label></div><div id="journalCustom" class="journal-filters" hidden><label>Từ giờ<input type="time" id="journalFrom" value="00:00"></label><label>Đến giờ<input type="time" id="journalTo" value="23:59"></label></div><div id="entries"></div></section><section id="tools" data-page="settings" hidden><div class="settings-head"><h2>Cài đặt</h2><small>Chọn một mục để xem và chỉnh sửa</small></div><div class="stack-list"><details id="reportIdentity" class="settings-group settings-stack" hidden>
 <summary><span class="stack-icon" aria-hidden="true">♙</span><span class="stack-heading"><b>Thông tin bệnh nhân</b><small>Tên trên báo cáo 24 giờ và tổng kết</small></span><span class="stack-arrow" aria-hidden="true">›</span></summary>
 <form class="stack-body" id="patientForm">
 <label>Họ và tên bệnh nhân<input id="patientName" maxlength="100" required autocomplete="off" placeholder="Nhập tên để in trên báo cáo A4"></label>
@@ -729,6 +729,7 @@ $('doctorShare').onclick=async()=>{
   try{await navigator.share({files:[doctorFile]})}catch(e){if(e.name!=='AbortError')alert('Không thể chia sẻ. Hãy tải PDF và gửi thủ công.')}
 };
 
+let recentRx=null;
 let rxRows=[],rxDraft=null,rxEditing=null,rxLoaded=false,rxSent=new Set(),rxDismissed='',rxNotice=null;
 const rxNow=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh',dateStyle:'short',timeStyle:'short'}).format(new Date()).replace(' ','T');
 const rxToday=()=>rxNow().slice(0,10);
@@ -740,9 +741,33 @@ $('overview').insertAdjacentHTML('beforeend',`
 .rxRow small,#rxBox small{display:block;font-size:12px;line-height:1.5}
 #appMain .rxRow button,#appMain #rxBox button{width:auto;margin:0;padding:7px 10px;font-size:13px;min-height:36px}
 .rxOk{color:#6ce0cb}.rxLate{color:#ffc479}.rxWarn{color:#ff9cac}
+#rxAudit #rxHistory{font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+#rxHistory .auditCard{padding:12px 0 0;border-top:1px solid #ffffff24;margin-top:5px}
+#rxHistory .auditHead,#rxHistory .auditDrug{display:flex;align-items:baseline;justify-content:space-between;gap:6px 10px;flex-wrap:wrap}
+#rxHistory .auditHead{font-size:16px;margin-bottom:6px}
+#rxHistory .auditHead time{font-size:14px;color:#c5cfcc;white-space:nowrap}
+#rxHistory .auditDrug{padding:5px 0}
+#rxHistory .auditDrug span{font-size:13px;font-weight:600}
+#rxBox #rxHistory small{color:#bbbfbe;font-size:13px}
+#rxHistory .auditReason{color:#ffc1b6}
+#rxBox #rxHistory .auditEvents{border:0;background:none;padding:0;margin:0}
+#rxBox #rxHistory .auditEvents summary{padding:11px 0;color:#b9d5d0;font-size:13px;cursor:pointer}
+#rxHistory .auditEvent{padding:9px 10px;border-left:2px solid #576762;background:#ffffff06;margin:0 0 6px}
 #rxBox time{font-variant-numeric:tabular-nums;font-weight:600}
 #rxEdit,#rxForm{padding:12px;border-radius:12px;background:#203432;margin:8px 0}
 #rxSettings input[type=checkbox]{width:auto}
+#rxSettings #rxForm .rxFooter{margin-top:12px}
+#rxSettings #rxForm .rxFooter label{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;margin:0;padding:4px 0;font-size:15px;line-height:1.35;color:#f2f8f7;cursor:pointer;border-bottom:1px solid #ffffff1c}
+#rxSettings #rxForm .rxFooter input[type=checkbox]{appearance:none;display:block;flex:none;box-sizing:border-box;width:42px;height:24px;min-height:0;border:0;border-radius:24px;padding:3px;margin:0;background:#596966;cursor:pointer}
+#rxSettings #rxForm .rxFooter input:before{content:"";display:block;width:18px;height:18px;border-radius:50%;background:white}
+#rxSettings #rxForm .rxFooter input:checked{background:#6ce0cb}
+#rxSettings #rxForm .rxFooter input:checked:before{transform:translateX(18px);background:#123f37}
+#rxSettings #rxForm .rxFooter input:focus-visible{outline:2px solid white;outline-offset:3px}
+#rxSettings #rxForm .rxFooter small{display:block;font-size:13px;line-height:1.5;margin:12px 0 16px;color:#c0d3d0}
+#rxSettings #rxForm .rxActions{display:grid;grid-template-columns:1fr 2fr;gap:10px}
+#rxSettings #rxForm .rxActions button{margin:0;width:100%;min-height:46px;font-size:16px;border-radius:10px;background:transparent;color:white;border:1px solid #64817a}
+#rxSettings #rxForm .rxActions .primary{background:#6ce0cb;color:#102e29;border:0;font-weight:700}
+@media(forced-colors:active){#rxSettings #rxForm .rxFooter input[type=checkbox]{appearance:auto}}
 #rxAlert{position:fixed;top:8px;left:5%;width:90%;z-index:50;background:#ffe0ae;color:#302110;border-radius:12px}
 #rxAlert:not([hidden]){display:flex}
 #rxAlert button{background:transparent;color:inherit;border:0;margin:0;padding:9px;font-size:13px}
@@ -762,36 +787,77 @@ $('overview').insertAdjacentHTML('beforeend',`
 $('appMain').insertAdjacentHTML('beforeend','<div id="rxAlert" hidden><button id="rxOpen"></button><button id="rxDismiss" aria-label="Ẩn nhắc">×</button></div>');
 $('metricsSettings').insertAdjacentHTML('beforebegin',`
 <details class="settings-group settings-stack" id="rxSettings">
-<summary><span class="stack-icon">◷</span><span class="stack-heading"><b>Thuốc định kỳ</b><small>Lịch uống và nhắc xác nhận</small></span><span class="stack-arrow">›</span></summary>
-<div class="stack-body"><div id="rxPlans"></div>
+<summary><span class="stack-icon">◷</span><span class="stack-heading"><b>Thuốc định kỳ</b><small>Lịch uống, truyền và nhắc xác nhận</small></span><span class="stack-arrow">›</span></summary>
+<div class="stack-body">
+<div id="rxDone" role="status" tabindex="-1"></div>
+<div id="rxCreate"><button type="button" id="rxAdd">+ Thuốc lẻ</button>
+<button type="button" id="rxCombo">+ Tạo combo</button><button type="button" id="rxInfuse">+ Truyền</button></div>
 <style>
+#rxSettings #rxCreate:not([hidden]){display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:5px;margin:10px 0}
+#rxSettings #rxCreate button{min-width:0;min-height:44px;margin:0;color:#89efda;background:#203432;border:1px solid #466963;font-size:15px;padding:6px}
+#rxSettings #rxDone:not(:empty),#rxSettings #rxFeedback:not(:empty){white-space:pre-line;overflow-wrap:anywhere;margin:12px 0;padding:12px;font-size:15px;line-height:1.5;border-radius:10px;scroll-margin:100px 0;background:#203f36;color:#acffe7}
+#rxSettings #rxFeedback:not(:empty){background:#482d29;color:#ffdbd1}
+#rxSettings #rxForm[aria-busy=true] #rxSubmit{opacity:.7}
+#rxSettings #rxClock{margin:16px 0 12px}
+#rxClock .clockHead{display:flex;justify-content:space-between;align-items:center;font-size:15px}
+#rxClock .clockHead span{font-size:13px;color:#bad2cc}
+#rxClock .clockRow{display:flex;align-items:center;gap:8px;margin:8px 0}
+#rxSettings #rxClock select{flex:1;min-width:0;width:auto;margin:0;height:46px;text-align:center;font-size:17px;font-variant-numeric:tabular-nums}
+#rxSettings #rxClock button{margin:0;color:#89efda;min-height:44px;background:transparent;border:1px solid #53716d}
+#rxSettings #rxClock .clockRow button{width:44px;flex:none;font-size:21px;color:#f1c9c0;padding:0}
+#rxSettings #rxClock #rxConflict:not(:empty){margin-top:8px;color:#ffc8b1;font-size:14px}
+#rxSettings #rxCreate{scroll-margin-top:110px}
+#rxSettings #rxPlans .planCard{padding:0 10px;margin:8px 0;border:1px solid #414b49;border-radius:13px;background:#272b2b;overflow-wrap:anywhere;font-size:14px}
+#rxSettings #rxPlans .justSaved{border-color:#508d7e;background:#1e302d;outline:none}
+#appMain #rxPlans .planCard header{display:flex;justify-content:space-between;align-items:center;gap:3px;position:static;margin:0 -7px 0 0;padding:0;background:none;border:0}
+#rxPlans .planTitle,#rxPlans .planTimes{display:flex;align-items:center;flex-wrap:wrap;gap:4px 7px;min-width:0}
+#rxPlans .planTitle{font-size:15px;padding:5px 0}
+#rxPlans .planTimes{font-size:16px;color:#80e8cd;font-weight:650;font-variant-numeric:tabular-nums}
+#rxPlans .planTimes time{white-space:nowrap}
+#rxSettings #rxPlans .planCard details{background:none;border:0;margin:0;padding:0}
+#rxSettings #rxPlans .planCard .planMeta{display:flex;align-items:center;flex-wrap:wrap;gap:3px 9px;padding:3px 0 6px;margin:0;min-height:34px;font-size:13px;font-weight:400;color:#bfcdcb;list-style:none}
+#rxSettings #rxPlans .planCard summary.planMeta{cursor:pointer;min-height:44px}
+#rxPlans .planMeta::-webkit-details-marker{display:none}
+#rxPlans .planMeta em{margin-left:auto;color:#edf5f3;font-size:14px;font-style:normal;white-space:nowrap}
+#rxPlans .planMeta em:after{content:'';display:inline-block;width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 3px 3px 10px}
+#rxPlans details[open] em:after{transform:rotate(225deg);margin-bottom:0}
+#rxPlans .planMeta b{color:#ffce97}
+#rxPlans .planMeta [role=status]{color:#80e8cd}
+#rxPlans .planCard details div{padding:9px 0;border-top:1px solid #ffffff19;line-height:1.45}
+#rxSettings #rxNotify{margin-top:12px;min-height:44px}
+#rxSettings #rxPermission{display:block;margin-top:8px;line-height:1.5;font-size:13px}
 #rxSettings .rxCard{border:1px solid #45615b;border-radius:12px;padding:10px;margin:8px 0;min-width:0}
-#rxSettings .rxCard summary{cursor:pointer;overflow-wrap:anywhere;padding:4px 0}
+#rxSettings .rxCard>summary{cursor:pointer;overflow-wrap:anywhere;padding:4px 0}
 #rxSettings .rxCard>button{font-size:13px;color:#ffc4bd;padding:6px;width:auto}
-#rxSettings .rxHints button{width:auto;margin:5px 6px 0 0;font-size:13px}
+#rxSettings .rxCard [hidden]{display:none!important}
 #rxSettings .rxCard select{max-width:100%;text-overflow:ellipsis}
 #rxList .comboTitle{display:block;margin:14px 0 3px;color:#6ce0cb;overflow-wrap:anywhere}
 </style>
-<div class="rxRow"><button type="button" id="rxAdd">+ Thuốc lẻ</button>
-<button class="primary" type="button" id="rxCombo">+ Tạo combo</button></div>
 <form id="rxForm" hidden>
 <label id="rxComboLabel">Tên combo<input maxlength="60" id="rxComboName" placeholder="Ví dụ: Sau ăn sáng"></label>
 <div id="rxItems"></div><button id="rxMore" type="button">+ Thêm thuốc vào combo</button>
-<label>Giờ uống · giờ Việt Nam<input required id="rxTimes" placeholder="07:00, 19:00"></label>
+<small id="ivShared" hidden>Giờ, ngày áp dụng và nhắc lịch dùng chung. Các thuốc cùng một lịch, ghi nhận thực truyền riêng.</small><div id="rxClock"><div class="clockHead"><b>Giờ uống</b><span>Việt Nam · 24 giờ</span></div>
+<div id="rxTimes"></div><button type="button" id="rxPlus">＋ Thêm giờ</button>
+<div id="rxConflict" role="status"></div></div>
 <label>Áp dụng từ<input required type="date" id="rxFrom"></label>
 <label>Đến hết ngày · để trống nếu dùng lâu dài<input type="date" id="rxUntil"></label>
-<label><input type="checkbox" id="rxEnabled"> Dùng theo lịch</label>
-<label><input type="checkbox" id="rxRemind"> Nhắc khi chưa xác nhận</label>
-<small>Thay đổi áp dụng từ ngày đã chọn. Nếu đã ghi nhận hôm nay, chọn từ ngày mai.</small>
-<button class="primary">Lưu lịch</button><button type="button" id="rxClose">Hủy</button></form>
-<small id="rxFeedback" role="status"></small>
+<div class="rxFooter">
+<label><span>Dùng theo lịch</span><input type="checkbox" id="rxEnabled"></label>
+<label><span>Nhắc khi chưa xác nhận</span><input type="checkbox" id="rxRemind"></label>
+<small>Thay đổi có hiệu lực từ ngày đã chọn. Nếu hôm nay đã ghi nhận, hãy chọn ngày mai.</small>
+<div id="rxFeedback" role="alert" tabindex="-1"></div><div class="rxActions"><button type="button" id="rxClose">Hủy</button><button id="rxSubmit" type="submit" class="primary">Lưu lịch</button></div>
+</div></form>
+<div id="rxPlans"></div>
 <button type="button" id="rxNotify">Bật thông báo trên máy này</button>
-<small id="rxPermission">Nhắc khi mở ứng dụng, lúc đến giờ và sau 15, 30 phút. Kiểm tra trước khi cho uống thêm.</small>
+<small id="rxPermission">Nhắc khi mở ứng dụng, lúc đến giờ và sau 15, 30 phút. Kiểm tra lịch trước khi dùng thêm.</small>
 </div></details>`);
 function clearRx(){
+  $('rxHistory').replaceChildren();$('rxAudit').hidden=true;$('rxAudit').querySelector('summary').textContent='Nhật ký xác nhận';
+  recentRx=null;
+  $('rxPlans').querySelectorAll('.justSaved').forEach(c=>{c.querySelector('[role=status]')?.remove();c.classList.remove('justSaved')});
   rxRows=[];rxDraft=rxEditing=null;rxLoaded=false;rxSent.clear();rxDismissed='';closeRxNotice();
   $('rxAlert').hidden=$('rxForm').hidden=$('rxEdit').hidden=true;
-  $('rxItems').replaceChildren();$('rxForm').reset();$('rxEdit').reset();$('rxSettings').open=false;
+  rxPending(false);$('rxDone').textContent='';$('rxCreate').hidden=false;$('rxPlans').hidden=false;$('rxItems').replaceChildren();$('rxForm').reset();$('rxEdit').reset();$('rxSettings').open=false;
   for(const id of ['rxPlans','rxList','rxError','rxFeedback','rxTitle'])$(id).replaceChildren()
 }
 async function readRx(){
@@ -808,18 +874,198 @@ function rxPlans(day){
   for(const r of rxRows)if(!r.slot&&r.day<=day)plans.set(r.plan,r);
   return [...plans.values()]
 }
+function infusion(p){return p?.category?.startsWith('Truyền · ')||false}
+function scheduleCardKey(p){
+  if(!infusion(p)||!p.recorded_at)return p.combo_id||p.plan;
+  return JSON.stringify(['iv',p.recorded_at,p.day,p.until_day,p.times,p.enabled,p.remind])
+}
+function infusionId(p,day,slot){return 'iv-'+p.plan+'-'+day+'-'+slot.replace(':','')}
+function infusionEvents(day){
+  return records.filter(r=>r.kind==='iv'&&r.infusion?.day===day).map(r=>({
+    plan:r.infusion.plan,revision:r.infusion.revision,day,slot:r.infusion.slot,outcome:'infused',
+    actual:r.when.slice(11,16),ml:r.actual,recorded_at:r.updated,entry:r
+  }))
+}
+function updateInfusionCards(){
+  const cards=[...$('rxItems').children];
+  cards.forEach((card,i)=>{
+    const data=card.read(),remove=card.querySelector('button');
+    card.querySelector('label:last-child input').placeholder=data.strength?'Mặc định '+data.strength:'Theo dung tích chai/túi';
+    card.querySelector('b').textContent=(i+1)+'. '+(data.drug||'Chọn thuốc truyền')+(data.dose?' · '+data.dose:'');
+    remove.hidden=cards.length===1||!!card.plan;
+    actionIcon(remove,'remove','Bỏ thuốc truyền thứ '+(i+1))
+  });
+  $('rxClock').querySelector('b').textContent=cards.length>1?'Giờ chung · '+cards.length+' lịch':'Giờ truyền';
+  $('rxSubmit').textContent=cards.length>1?'Lưu '+cards.length+' lịch':'Lưu lịch';
+  $('ivShared').hidden=cards.length<2
+}
+function infusionCard(p){
+  const card=document.createElement('details');card.open=true;card.className='rxCard';card.plan=p;
+  card.innerHTML='<summary><b>Lịch truyền</b><button type="button"></button></summary><label>Nhóm dịch truyền<select required></select></label><label>Tên dịch / thuốc<select required></select></label><label hidden>Tên trên nhãn<input maxlength="75"></label><label>Quy cách chai / túi (ml)<select required></select></label><label hidden>Quy cách khác (ml)<input type="number" min="0.01" step="any"></label><label>Thể tích dự kiến mỗi lần (ml)<input type="number" min="0.01" step="any"></label>';
+  const [type,name,custom,size,extra,volume]=card.querySelectorAll('select,input');
+  const other='__other__';
+  const toggle=(field,on)=>{field.parentElement.hidden=field.disabled=!on;field.required=on};
+  const drug=()=>name.value===other?custom.value.trim():name.value;
+  const packs=()=>size.value===other?extra.value:size.value;
+  const history=records.filter(r=>r.kind==='iv');
+  const plans=rxPlans('9999-12-31').filter(infusion);
+  type.add(new Option('Chọn nhóm',''));
+  for(const opt of $('ivType').options)type.add(new Option(opt.text,opt.value));
+  function fillSize(value=''){
+    options(size,unique([...(sizes[drug()]||[]),...history.filter(r=>r.ivName===drug()).map(r=>r.ivSize),...plans.filter(r=>r.drug===drug()).map(r=>parseFloat(r.strength)),value]),value);
+    size.options[0].textContent='Chọn quy cách';size.options[size.length-1].textContent='+ Quy cách khác';
+    size.disabled=!drug();extra.value=volume.value='';toggle(extra,false)
+  }
+  function fillName(value=''){
+    options(name,unique([...(ivCatalog[type.value]||[]),...history.filter(r=>r.ivType===type.value).map(r=>r.ivName),...plans.filter(r=>r.category==='Truyền · '+type.value).map(r=>r.drug),value]),value);
+    name.disabled=!type.value;custom.value='';toggle(custom,false);fillSize()
+  }
+  type.onchange=()=>fillName();
+  name.onchange=()=>{custom.value='';toggle(custom,name.value===other);fillSize()};
+  custom.oninput=()=>fillSize();
+  size.onchange=()=>{toggle(extra,size.value===other);extra.value=volume.value=''};
+  type.value='';
+  if(p)type.value=p.category.replace('Truyền · ','');
+  fillName(p?.drug);if(p){fillSize(String(parseFloat(p.strength)));volume.value=parseFloat(p.dose)===parseFloat(p.strength)?'':parseFloat(p.dose)}
+  card.read=()=>({category:'Truyền · '+type.value,drug:drug(),strength:packs()?packs()+' ml':'',dose:volume.validity.valid&&(volume.value||packs())?(volume.value||packs())+' ml':'',name:'Truyền · '+drug()});
+  card.querySelector('button').onclick=e=>{
+    e.preventDefault();
+    if(card.plan||$('rxItems').childElementCount<2)return;
+    card.remove();updateInfusionCards();clockCheck();$('rxFeedback').textContent=''
+  };
+  card.oninput=card.onchange=updateInfusionCards;
+  $('rxItems').append(card);updateInfusionCards();return card
+}
+function ivChoices(){
+  const day=mealMoment().slice(0,10),sel=$('ivSchedule'),old=sel.value;
+  sel.replaceChildren(new Option('Truyền ngoài lịch',''));
+  if(rxLoaded&&cloudRole==='admin'&&day)for(const s of rxSlots(day)){
+    if(!infusion(s.p)||s.log?.entry)continue;
+    sel.add(new Option(s.slot+' · '+s.p.drug+' · '+s.p.dose+(s.done?' · Đã xác nhận':''),infusionId(s.p,day,s.slot)))
+  }
+  if(old&&![...sel.options].some(o=>o.value===old))sel.add(new Option('Lịch đã thay đổi · kiểm tra lại',old));
+  sel.value=old;sel.parentElement.hidden=!!edit||sel.length===1;
+  sel.dataset.last=sel.value;sel.dataset.day=day
+}
+function selectedInfusion(){
+  const day=mealMoment().slice(0,10);
+  return rxSlots(day).find(s=>infusion(s.p)&&!s.log?.entry&&infusionId(s.p,day,s.slot)===$('ivSchedule').value)
+}
+function chooseInfusion(){
+  const s=selectedInfusion();if(!s)return;
+  const p=s.p;
+  $('ivKcalPer100').value=$('ivFlush').value='';
+  $('ivType').value=p.category.replace('Truyền · ','');
+  syncIV(p.drug);syncSize(String(parseFloat(p.strength)));
+  $('planned').value=parseFloat(p.dose);$('actual').value='';ivAuto=false;
+  $('ivExtra').open=true;updateEntryTotal()
+}
+$('ivSchedule').onchange=()=>{
+  const el=$('ivSchedule');
+  if(el.value&&($('actual').value||n('ivFlush')||$('ivKcalPer100').value||$('planned').value)&&!confirm('Thay thông tin truyền đang nhập bằng lịch đã chọn?')){
+    el.value=el.dataset.last||'';return
+  }
+  el.dataset.last=el.value;
+  if(el.value)chooseInfusion()
+};
+function reminderKey(s){
+  return JSON.stringify([s.day,s.slot,infusion(s.p)?scheduleCardKey(s.p):s.p.plan])
+}
+function reminderCount(slots){return new Set(slots.map(reminderKey)).size}
+function confirmInfusions(items,undo=false){
+  const current=rxSlots(items[0].day);
+  if(items.some(s=>!current.some(x=>x.p.seq===s.p.seq&&x.slot===s.slot&&x.log?.seq===s.log?.seq&&!x.log?.entry&&!!x.done===undo))){
+    renderRx();return
+  }
+  const names=items.map(s=>s.p.drug).join(', ');
+  if(!confirm((undo?'Hủy xác nhận truyền':'Xác nhận đã truyền')+' · '+items[0].slot+' · '+items[0].day.split('-').reverse().join('/')+'\n'+names+'\nKhông thay đổi tổng dịch.'))return;
+  const actual=undo?null:rxNow().slice(11,16);
+  saveRx(items.map(({p,day,slot,log})=>({plan:p.plan,revision:p.seq,day,slot,previous:log?.seq||null,outcome:undo?'undo':'taken',actual,reason:null})))
+}
+function infusionReminder(group,admin,expanded){
+  const first=group[0],remaining=group.filter(s=>!s.done);
+  const row=document.createElement('div');row.className='rxRow ivReminder';
+  const clock=document.createElement('time');clock.textContent=first.slot;
+  const info=document.createElement('div');
+  const multi=group.length>1;
+  const wrap=document.createElement(multi?'details':'div');
+  const title=document.createElement(multi?'summary':'b');
+  title.textContent=multi?'Truyền · '+group.length+' thuốc':first.p.name;
+  wrap.append(title);info.append(wrap);
+  const status=document.createElement('small');
+  status.textContent=!remaining.length?'Đã truyền':first.late<0?'Chưa đến giờ':remaining.length===group.length?'Chưa xác nhận':remaining.length+' thuốc chưa xác nhận';
+  status.className=!remaining.length?'rxOk':first.late>=0?'rxLate':'';
+  info.append(status);row.append(clock,info);
+  if(multi){
+    wrap.dataset.iv=reminderKey(first);wrap.open=expanded.has(wrap.dataset.iv);
+    for(const s of group){
+      const line=document.createElement('div');line.className='ivPart';
+      line.textContent=s.p.drug+(s.done?' · Đã truyền':'');
+      if(admin&&s.late>=0&&!s.log?.entry)line.append(rxButton(s.done?'Hủy xác nhận':'Đã truyền',()=>confirmInfusions([s],!!s.done)));
+      wrap.append(line)
+    }
+  }
+  if(admin&&first.late>=0){
+    if(remaining.length)row.append(rxButton('Đã truyền',()=>confirmInfusions(remaining),true));
+    else if(!multi&&!first.log?.entry)row.append(rxButton('Hủy xác nhận',()=>confirmInfusions(group,true)))
+  }
+  return row
+}
+function linkInfusion(r){
+  const old=edit&&records.find(x=>x.id===edit)?.infusion;
+  if(!old&&(!$('ivSchedule').value||r.kind!=='iv'))return true;
+  if(!manualTime)r.when=rxNow().slice(0,16);
+  const s=old?rxSlots(old.day).find(x=>x.p.seq===old.revision&&x.slot===old.slot):selectedInfusion();
+  if(!s||!rxLoaded||r.kind!=='iv'||r.when.slice(0,10)!==s.day||r.when>rxNow()||r.ivName!==s.p.drug||r.ivType!==s.p.category.replace('Truyền · ','')||+r.ivSize!==parseFloat(s.p.strength)){
+    alert('Kiểm tra lịch, ngày giờ thực truyền, tên và quy cách. Lịch có thể đã được ghi nhận.');return false
+  }
+  if(r.accuracy==='Chưa đo'||!(r.actual>0)){alert('Nhập thể tích thực truyền lớn hơn 0 để xác nhận lịch.');return false}
+  if(!old&&records.some(x=>x.kind==='iv'&&!x.infusion&&x.when.slice(0,10)===s.day&&x.ivName===r.ivName)&&!confirm('Đã có bản ghi truyền cùng tên ngoài lịch trong ngày. Đây có phải một lượt khác?'))return false;
+  if(!confirm('Ghi nhận '+r.ivName+' · '+r.actual+' ml lúc '+r.when.slice(11,16)+' cho lịch '+s.slot+' ngày '+s.day.split('-').reverse().join('/')+'?'))return false;
+  r.id=infusionId(s.p,s.day,s.slot);
+  r.infusion={plan:s.p.plan,revision:s.p.seq,day:s.day,slot:s.slot};
+  return true
+}
+
 function rxSlots(day){
   const logs=new Map();
   for(const r of rxRows)if(r.slot&&r.day===day)logs.set(r.plan+r.slot,r);
+  for(const r of infusionEvents(day))logs.set(r.plan+r.slot,r);
   return rxPlans(day).filter(p=>p.enabled&&(!p.until_day||day<=p.until_day)).flatMap(p=>p.times.map(slot=>{
     const log=logs.get(p.plan+slot),done=log&&log.outcome!=='undo';
     const late=Math.floor((Date.now()-Date.parse(day+'T'+slot+':00+07:00'))/60000);
     return {p,day,slot,log,done,late}
   })).sort((a,b)=>a.slot.localeCompare(b.slot)||(a.p.combo_id||'').localeCompare(b.p.combo_id||''))
 }
+function actionIcon(btn,kind,label){
+  const paths={
+    edit:'M15 5l4 4M4 20l4-1L20 7a2.83 2.83 0 0 0-4-4L4 15z',
+    remove:'M3 6h18M9 6V3h6v3M5 6l1 14q0 1 1 1h10q1 0 1-1l1-14M10 10v7m4-7v7',
+    copy:'M10 8h9q2 0 2 2v9q0 2-2 2h-9q-2 0-2-2v-9q0-2 2-2zM5 16H4q-1 0-1-1V4q0-1 1-1h11q1 0 1 1v1',
+    fold:'M5 15l7-7 7 7'
+  };
+  btn.title=label;btn.setAttribute('aria-label',label);
+  if(btn.dataset.icon!==kind){
+    btn.dataset.icon=kind;
+    btn.innerHTML='<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[kind]+'"/></svg>'
+  }
+  return btn
+}
 function rxButton(label,fn,primary=false){
   const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;
   if(primary)b.className='primary';return b
+}
+function isHizyme(name,strength){
+  return name==='HIZYME'&&strength==='3 g/gói'
+}
+function packetDose(name,strength,dose){
+  return isHizyme(name,strength)&&/^[0-9]+(?:[.,][0-9]+)?$/.test(dose)?dose+' gói':dose
+}
+function packetDetails(parent,anchor){
+  const info=document.createElement('details');info.className='packetInfo';info.hidden=true;
+  info.innerHTML='<summary>Hộp 30 gói × 3 g · Thành phần</summary><div>Thực phẩm bảo vệ sức khỏe · Bột pha uống</div><b>Trong mỗi gói 3 g</b><div>Lactobacillus và Bifidobacterium, mỗi loại 100 triệu CFU.</div><div>Amylase 1.100 IU, protease 300 IU, lactase 210 IU, lipase 50 IU, cellulase 11 IU.</div><div>FOS 1.500 mg, kẽm gluconat 4 mg, vitamin B6 0,50 mg, B1 0,45 mg, B12 0,6 µg.</div><a href="https://trungtamthuoc.com/hizyme" target="_blank" rel="noopener noreferrer">Nguồn thông số · Trung Tâm Thuốc</a>';
+  parent.insertBefore(info,anchor);
+  return (name,strength)=>{info.hidden=!isHizyme(name,strength);if(info.hidden)info.open=false}
 }
 function rxCatalog(){
   const items=[];
@@ -829,6 +1075,7 @@ function rxCatalog(){
   for(const r of records)if(Array.isArray(r.meds))for(const m of r.meds)
     if(m?.name)items.push({category:m.group||'Khác',drug:m.name,strength:m.strength||'',dose:m.dose});
   for(const p of rxPlans('9999-12-31')){
+    if(infusion(p))continue;
     const match=items.find(x=>[x.drug,x.strength].filter(Boolean).join(' ')===p.name);
     items.push({category:p.category||match?.category||'Khác',drug:p.drug||match?.drug||p.name,
       strength:p.strength??match?.strength??'',dose:p.dose})
@@ -844,9 +1091,16 @@ function addRxItem(p){
     <label hidden>Tên thuốc mới<input class="rxNew" maxlength="100"></label>
     <label hidden>Hàm lượng<select class="rxStrength"></select></label>
     <label hidden>Hàm lượng khác<input class="rxOther" maxlength="100"></label>
-    <label>Liều mỗi lần<input class="rxDose" maxlength="100"></label><div class="rxHints"></div>`;
+    <label hidden>Liều mỗi lần<input class="rxDose" type="number" inputmode="numeric" min="1" step="1" placeholder="Nhập số nguyên dương"><small class="rxNote" hidden></small></label>
+    <label class="mealToggle" hidden>Dùng kèm bữa ăn<input type="checkbox" class="withMeal"></label>`;
+  const remove=actionIcon(card.querySelector('button'),'remove','Bỏ thuốc này');
+  card.querySelector('summary').append(remove);
+  remove.addEventListener('click',e=>e.preventDefault());
   const q=k=>card.querySelector(k),g=q('select.rxGroup'),n=q('.rxDrug'),h=q('.rxStrength'),
-    drug=q('.rxNew'),strength=q('.rxOther'),dose=q('.rxDose'),hints=q('.rxHints');
+    drug=q('.rxNew'),strength=q('.rxOther'),dose=q('.rxDose'),note=q('.rxNote');
+  const info=packetDetails(card,dose.parentElement);
+  const meal=q('.withMeal');
+  meal.onchange=update;
   const other='__other__';
   const show=(el,on,required=true)=>{el.parentElement.hidden=!on;el.disabled=!on;el.required=on&&required};
   function fill(el,label,values,extra){
@@ -860,20 +1114,36 @@ function addRxItem(p){
   const name=()=>n.value===other?drug.value.trim():n.value;
   const value=()=>h.value===other?strength.value.trim():h.value;
   function update(){
-    q('b').textContent=[name(),value(),dose.value.trim()].filter(Boolean).join(' ')||'Chọn thuốc'
+    q('b').textContent=[name(),value(),doseText(),meal.checked?'· Kèm bữa ăn':''].filter(Boolean).join(' ')||'Chọn thuốc'
+  }
+  let unit='';
+  const validDose=()=>/^[0-9]+$/.test(dose.value)&&Number.isSafeInteger(+dose.value)&&+dose.value>0;
+  const doseText=()=>validDose()?packetDose(name(),value(),String(+dose.value)+unit):'';
+  function validateDose(){
+    dose.setCustomValidity(dose.value&&!validDose()?'Nhập số nguyên dương.':'');
+    update()
+  }
+  function refreshDose(previous=''){
+    const ready=!!(g.value&&name()&&value());
+    info(name(),value());
+    dose.parentElement.firstChild.textContent=isHizyme(name(),value())?'Số gói mỗi lần':'Liều mỗi lần';
+    show(dose,ready);show(meal,ready,false);meal.checked=false;
+    const old=previous.match(/^([1-9][0-9]*)(\s*(?:viên|ống|gói|ml|mg|giọt|lần|nhát|mui|mũi|đơn vị))?$/i);
+    unit=old?.[2]||'';
+    dose.value=ready&&old?old[1]:'';
+    note.hidden=!previous||!!old&&!unit;
+    note.textContent=old?unit.trim():'Liều cũ “'+previous+'”. Kiểm tra lại theo đơn trước khi nhập.';
+    validateDose()
   }
   h.onchange=()=>{
-    strength.value=dose.value='';show(strength,h.value===other,false);
-    hints.replaceChildren();
-    for(const v of unique(entries().filter(x=>x.strength===h.value).map(x=>x.dose)))
-      hints.append(rxButton(v,()=>{dose.value=v;update()}));
-    update()
+    strength.value='';show(strength,h.value===other);
+    refreshDose()
   };
   n.onchange=()=>{
     drug.value='';show(drug,n.value===other);
     const list=unique(entries().map(x=>x.strength));
     fill(h,'Chọn hàm lượng',list,'+ Hàm lượng khác');
-    show(h,!!n.value&&n.value!==other,list.length>0);
+    show(h,!!n.value&&n.value!==other);
     if(list.length===1)h.value=list[0];
     if(n.value===other)h.value=other;
     h.onchange()
@@ -882,50 +1152,152 @@ function addRxItem(p){
     fill(n,'Chọn tên thuốc',items.filter(x=>x.category===g.value).map(x=>x.drug),'+ Tên khác');
     show(n,!!g.value);n.onchange()
   };
-  dose.oninput=drug.oninput=strength.oninput=update;
+  dose.oninput=validateDose;
+  drug.oninput=strength.oninput=()=>refreshDose();
   g.value=match?.category||'';g.onchange();
   if(p){
     n.value=p.drug||match?.drug||p.name;n.onchange();
-    h.value=p.strength??match?.strength??'';if(!h.value)h.required=false;h.onchange();dose.value=p.dose||'';update()
+    h.value=p.strength??match?.strength??'';h.onchange();refreshDose(String(p.dose??'').trim());meal.checked=!!p.with_meal;update()
   }
-  card.read=()=>({category:g.value,drug:name(),strength:value(),name:[name(),value()].filter(Boolean).join(' '),dose:dose.value.trim()});
+  card.read=()=>({category:g.value,drug:name(),strength:value(),name:[name(),value()].filter(Boolean).join(' '),dose:doseText(),with_meal:meal.checked});
   card.addEventListener('invalid',()=>card.open=true,true);
   function toggleRemove(){
     for(const item of $('rxItems').children)item.querySelector('button').hidden=$('rxItems').childElementCount<2
   }
-  q('button').onclick=()=>{card.remove();toggleRemove()};
+  q('button').onclick=()=>{card.remove();toggleRemove();clockCheck()};
   for(const item of $('rxItems').children)if(!item.querySelector(':invalid'))item.open=false;
   $('rxItems').append(card);toggleRemove();
   return card
 }
-function beginRx(rows=[],combo=false,copy=false){
+function clockParts(){
+  return Array.from($('rxTimes').children,r=>Array.from(r.querySelectorAll('select'),el=>el.value))
+}
+function clockButtons(){
+  const rows=$('rxTimes').children;
+  $('rxPlus').hidden=rows.length>=12;
+  Array.from(rows).forEach((r,i)=>{
+    const btn=r.querySelector('button');btn.hidden=rows.length===1;
+    actionIcon(btn,'remove','Xóa mốc giờ thứ '+(i+1))
+  })
+}
+function addClock(pair=['','']){
+  const row=document.createElement('div');row.className='clockRow';
+  for(const [i,label] of ['Giờ','Phút'].entries()){
+    const el=document.createElement('select');el.required=true;el.setAttribute('aria-label',label);
+    el.add(new Option(label,''));
+    for(let j=0;j<(i?60:24);j++){
+      const v=String(j).padStart(2,'0');el.add(new Option(v,v))
+    }
+    el.value=pair[i]?pair[i].padStart(2,'0'):'';
+    if(!el.value)el.value='';
+    if(i)row.append(':');
+    row.append(el)
+  }
+  const [hour,minute]=row.querySelectorAll('select');
+  function defaultMinute(){
+    if(hour.value&&!minute.value)minute.value='00'
+  }
+  row.addEventListener('change',defaultMinute);
+  defaultMinute();
+  row.append(rxButton('×',()=>{row.remove();clockButtons();$('rxFeedback').textContent='';clockCheck()}));
+  $('rxTimes').append(row);clockButtons();return row
+}
+function setClocks(parts){
+  $('rxTimes').replaceChildren();$('rxConflict').textContent='';
+  if(parts?.length)parts.forEach(pair=>addClock(pair));else addClock()
+}
+$('rxPlus').onclick=()=>{if($('rxTimes').childElementCount<12)addClock().firstChild.focus()};
+const scheduleKey=s=>s.trim().replace(/\s+/g,' ').toLowerCase();
+function clockCheck(){
+  const times=clockParts().filter(pair=>pair.every(Boolean)).map(pair=>pair.join(':'));
+  const repeated=times.find((t,i)=>times.indexOf(t)!==i);
+  let message=repeated?'Giờ '+repeated+' bị trùng. Đổi hoặc xóa một mốc giờ.':'';
+  const from=$('rxFrom').value,to=$('rxUntil').value||'9999-12-31';
+  if(!message&&times.length&&from&&from<=to&&$('rxEnabled').checked){
+    const names=new Set(Array.from($('rxItems').children,c=>scheduleKey(c.read().name)).filter(Boolean));
+    const ignore=new Set(rxDraft.rows.map(r=>r.plan));
+    const dates=new Set([from]);
+    for(const r of rxRows)if(!r.slot&&r.day>from&&r.day<=to)dates.add(r.day);
+    for(const day of [...dates].sort()){
+      for(const p of rxPlans(day)){
+        if(ignore.has(p.plan)||!p.enabled||p.detached||p.until_day&&p.until_day<day||!names.has(scheduleKey(p.name)))continue;
+        const hit=times.find(t=>p.times.includes(t));
+        if(hit){message=p.name+' đã có lịch lúc '+hit+' ngày '+day.split('-').reverse().join('/')+(p.combo_name?' trong combo “'+p.combo_name+'”':'')+'.';break}
+      }
+      if(message)break
+    }
+  }
+  $('rxConflict').textContent=message;
+  return message
+}
+$('rxForm').addEventListener('change',clockCheck);
+function beginRx(rows=[],combo=false,copy=false,iv=infusion(rows[0])){
+  $('rxClock').querySelector('b').textContent=iv?'Giờ truyền':'Giờ uống';
   const p=rows[0],existing=copy?[]:rows;
-  rxDraft={rows:existing,combo,id:combo?(copy?crypto.randomUUID():p?.combo_id||crypto.randomUUID()):null};
+  rxDraft={iv,rows:existing,combo,id:combo?(copy?crypto.randomUUID():p?.combo_id||crypto.randomUUID()):null};
   $('rxItems').replaceChildren();
-  $('rxComboLabel').hidden=$('rxMore').hidden=!combo;
+  $('rxComboLabel').hidden=!combo;
+  $('rxMore').hidden=!combo&&!iv;
+  $('rxMore').textContent=iv?'+ Thêm thuốc truyền':'+ Thêm thuốc vào combo';
+  $('ivShared').hidden=true;
+  $('rxSubmit').textContent='Lưu lịch';
   $('rxComboName').required=combo;$('rxComboName').value=copy?'':p?.combo_name||'';
   for(const r of rows.length?rows:[null]){
-    const card=addRxItem(r);if(copy)card.plan=null
+    const card=iv?infusionCard(r):addRxItem(r);if(copy)card.plan=null
   }
-  const today=rxToday(),logged=rxRows.some(r=>r.slot&&r.day===today&&existing.some(x=>x.plan===r.plan));
+  if(iv)updateInfusionCards();
+  const today=rxToday(),logged=[...rxRows,...infusionEvents(today)].some(r=>r.slot&&r.day===today&&existing.some(x=>x.plan===r.plan));
   const min=logged?shiftDay(today,1):today;
-  $('rxTimes').value=copy?'':p?.times.join(', ')||'';
+  setClocks(copy?[]:p?.times.map(t=>t.split(':')));
   $('rxFrom').min=!copy&&p?.day>min?p.day:min;$('rxFrom').value=$('rxFrom').min;
   $('rxUntil').value=!copy&&p?.until_day>=$('rxFrom').min?p.until_day:'';
   $('rxEnabled').checked=copy||!p||p.enabled;$('rxRemind').checked=p?.remind??true;
-  $('rxFeedback').textContent='';$('rxForm').hidden=false;
+  recentRx=null;
+  $('rxPlans').querySelectorAll('.justSaved').forEach(c=>{c.querySelector('[role=status]')?.remove();c.classList.remove('justSaved')});
+  $('rxDone').textContent=$('rxFeedback').textContent='';
+  $('rxCreate').hidden=$('rxPlans').hidden=true;
+  $('rxForm').hidden=false;
   (combo?$('rxComboName'):$('rxItems').querySelector('select')).focus()
 }
+$('rxInfuse').onclick=()=>beginRx([],false,false,true);
 $('rxAdd').onclick=()=>beginRx();
 $('rxCombo').onclick=()=>beginRx([],true);
-$('rxMore').onclick=()=>addRxItem().querySelector('select').focus();
-$('rxClose').onclick=()=>$('rxForm').hidden=true;
+$('rxMore').onclick=()=>{
+  if(!rxDraft.iv)return addRxItem().querySelector('select').focus();
+  for(const c of $('rxItems').children)if(!c.querySelector(':invalid'))c.open=false;
+  const next=infusionCard();next.querySelector('select').focus()
+};
+function rxPending(on){
+  const f=$('rxForm');
+  f.inert=on;f.setAttribute('aria-busy',String(on));
+  $('rxSubmit').disabled=on;$('rxSubmit').textContent=on?'Đang lưu…':'Lưu lịch';if(!on&&rxDraft?.iv)updateInfusionCards()
+}
+function rxReturn(message=''){
+  $('rxForm').hidden=true;
+  $('rxCreate').hidden=$('rxPlans').hidden=false;
+  $('rxDone').textContent=message;
+  const target=message?$('rxDone'):$('rxAdd');
+  target.focus({preventScroll:true});target.scrollIntoView({block:'center'})
+}
+function rxProblem(message){
+  const box=$('rxFeedback');box.textContent=message;
+  box.focus({preventScroll:true});box.scrollIntoView({block:'center'})
+}
+$('rxClose').onclick=()=>rxReturn();
+$('rxForm').addEventListener('invalid',e=>{
+  if(e.target!==$('rxForm').querySelector(':invalid'))return;
+  const label=e.target.getAttribute('aria-label')||e.target.closest('label')?.firstChild?.textContent.trim()||'Thông tin lịch';
+  $('rxFeedback').textContent='Kiểm tra mục “'+label+'”.';
+  const card=e.target.closest('details.rxCard');if(card)card.open=true;
+  e.target.scrollIntoView({block:'center'})
+},true);
+$('rxForm').addEventListener('input',()=>{$('rxFeedback').textContent=''});
 $('rxForm').onsubmit=e=>{
   e.preventDefault();
-  const fail=t=>$('rxFeedback').textContent=t;
-  const times=$('rxTimes').value.trim().split(/[,;\s]+/).sort();
-  if(times.length>12||new Set(times).size!==times.length||times.some(t=>!/^([01]\d|2[0-3]):[0-5]\d$/.test(t)))
-    return fail('Nhập giờ riêng biệt, ví dụ 07:00, 19:00.');
+  const fail=rxProblem;
+  const times=clockParts().map(pair=>pair.join(':')).sort();
+  if(!times.length||times.length>12||times.some(t=>!/^([01]\d|2[0-3]):[0-5]\d$/.test(t)))return fail('Chọn đủ giờ và phút.');
+  if(clockCheck()){$('rxClock').scrollIntoView({block:'center'});return}
   const day=$('rxFrom').value,until_day=$('rxUntil').value||null;
   if(until_day&&until_day<day)return fail('Ngày kết thúc phải từ ngày áp dụng.');
   const {combo,id,rows}=rxDraft,combo_name=combo?$('rxComboName').value.trim():null;
@@ -937,14 +1309,14 @@ $('rxForm').onsubmit=e=>{
   function append(p,fields,removed=false){
     batch.push({...fields,plan:p?.plan||crypto.randomUUID(),previous:p?.seq||null,day,until_day,times,
       detached:removed,combo_id:removed?null:id,combo_name:removed?null:combo_name,
-      enabled:!removed&&$('rxEnabled').checked,remind:$('rxRemind').checked})
+      with_meal:!removed&&!!fields.with_meal,enabled:!removed&&$('rxEnabled').checked,remind:$('rxRemind').checked})
   }
   for(const card of $('rxItems').children){
     const fields=card.read(),k=key(fields.name);
+    if(rxDraft.iv&&(!fields.strength||!fields.dose))return fail('Nhập quy cách và thể tích dự kiến.');
+    if(!fields.strength||!fields.dose){card.open=true;return fail('Chọn hàm lượng và liều mỗi lần.')}
     if(!fields.drug||fields.name.length>100)return fail('Kiểm tra tên và hàm lượng (tối đa 100 ký tự).');
-    if(seen.has(k))return fail('Thuốc bị lặp trong combo: '+fields.name);
-    if($('rxEnabled').checked&&current.some(p=>p.enabled&&key(p.name)===k&&(!p.until_day||p.until_day>=day)&&
-      (!until_day||p.day<=until_day)&&times.some(t=>p.times.includes(t))))return fail('Đã có lịch trùng giờ cho '+fields.name);
+    if(seen.has(k)){card.open=true;return fail(rxDraft.iv?'Thuốc truyền bị trùng: '+fields.drug:'Thuốc bị lặp trong combo: '+fields.name)}
     seen.add(k);append(card.plan,fields)
   }
   for(const p of rows)if(!batch.some(r=>r.plan===p.plan))
@@ -953,26 +1325,42 @@ $('rxForm').onsubmit=e=>{
 };
 async function saveRx(body,plan=false){
   const msg=$(plan?'rxFeedback':'rxError');
-  if(!rxLoaded||cloudRole!=='admin'||cloudBusy){msg.textContent='Chưa thể lưu. Chờ đồng bộ rồi thử lại.';return}
-  const g=cloudGeneration;cloudBusy=true;msg.textContent='Đang lưu…';
+  if(!rxLoaded||cloudRole!=='admin'||cloudBusy){msg.textContent='Chưa thể lưu. Chờ đồng bộ rồi thử lại.';if(plan)rxProblem(msg.textContent);return}
+  const g=cloudGeneration;cloudBusy=true;if(plan){rxPending(true);msg.textContent=''}else msg.textContent='Đang lưu…';
   try{
     const saved=await db('flow_medication',{method:'POST',body,prefer:'return=representation'});
     if(g!==cloudGeneration)return;
-    if(!Array.isArray(saved)||!saved.length)throw Error();
+    if(!Array.isArray(saved)||!saved.length||saved.length!==body.length)throw Error();
     rxRows.push(...saved);rxRows.sort((a,b)=>a.seq-b.seq);
-    $(plan?'rxForm':'rxEdit').hidden=true;rxEditing=null;
-    msg.textContent=plan?'Đã lưu lịch.':'Đã lưu.';renderRx()
+    if(plan){
+      recentRx=new Set(body.filter(r=>!r.detached).map(r=>r.combo_id||r.plan));
+      rxReturn()
+    }else{$('rxEdit').hidden=true;rxEditing=null;msg.textContent='Đã lưu.'}
+    renderRx()
+    if(plan){
+      const savedCard=$('rxPlans').querySelector('.justSaved');
+      if(savedCard){
+        savedCard.focus({preventScroll:true});
+        $('rxCreate').scrollIntoView({block:'start'})
+      }else $('rxDone').textContent='Đã lưu lịch.'
+    }
   }catch{
     if(g===cloudGeneration){
       msg.textContent='Chưa xác minh được lần lưu. Kiểm tra giờ, lịch và xác nhận của người khác trước khi thử lại.';
+      if(plan){
+        rxPending(false);
+        if($('rxForm').hidden)$('rxDone').textContent+='\nChưa cập nhật được danh sách. Hãy tải lại trang.';
+        else rxProblem(msg.textContent)
+      }
       requestLiveRefresh()
     }
-  }finally{if(g===cloudGeneration)cloudBusy=false}
+  }finally{if(g===cloudGeneration){cloudBusy=false;if(plan)rxPending(false)}}
 }
 function logRx(slots,outcome,actual=null,reason=null){
+  if(slots.some(s=>infusion(s.p)))return;
   if(outcome==='taken'&&(!actual||slots[0].day+'T'+actual>rxNow()))return $('rxError').textContent='Chọn giờ đã uống, không ở tương lai.';
   if(outcome==='skip'&&!reason)return $('rxError').textContent='Nhập lý do bỏ liều.';
-  saveRx(slots.map(({p,slot,day,log})=>({plan:p.plan,day,slot,revision:p.seq,previous:log?.seq||null,outcome,actual,reason})))
+  return saveRx(slots.map(({p,slot,day,log})=>({plan:p.plan,day,slot,revision:p.seq,previous:log?.seq||null,outcome,actual,reason})))
 }
 function editRx(s){
   rxEditing=s;$('rxEdit').hidden=false;
@@ -985,9 +1373,137 @@ $('rxEdit').onsubmit=e=>{e.preventDefault();logRx([rxEditing],'taken',$('rxTime'
 $('rxSkip').onclick=()=>logRx([rxEditing],'skip',null,$('rxReason').value.trim());
 $('rxUndo').onclick=()=>logRx([rxEditing],'undo');
 $('rxCancel').onclick=()=>{$('rxEdit').hidden=true;rxEditing=null};
+function renderAudit(day,slots,opened){
+  const box=$('rxHistory'),groups=new Map(),versions=new Map();
+  const key=(p,r)=>JSON.stringify([day,r.slot,p?scheduleCardKey(p):r.plan]);
+  for(const r of rxRows)if(!r.slot)versions.set(r.seq,r);
+  for(const r of [...rxRows.filter(r=>r.slot&&r.day===day),...infusionEvents(day)].reverse()){
+    const p=versions.get(r.revision),id=key(p,r);
+    if(!groups.has(id))groups.set(id,{p,slot:r.slot,latest:new Map(),events:[]});
+    const g=groups.get(id);
+    if(!g.latest.has(r.plan))g.latest.set(r.plan,{p,r});
+    g.events.push({p,r})
+  }
+  if(!groups.size)return;
+  for(const s of slots){
+    const g=groups.get(key(s.p,{slot:s.slot,plan:s.p.plan}));
+    if(g&&!g.latest.has(s.p.plan))g.latest.set(s.p.plan,{p:s.p})
+  }
+  const add=(parent,tag,cls,text='')=>{
+    const el=document.createElement(tag);el.className=cls;el.textContent=text;parent.append(el);return el
+  };
+  const action=r=>r?.outcome==='taken'&&infusion(versions.get(r.revision))?'Đã truyền':r?.outcome==='infused'?'Đã truyền '+r.ml+' ml · '+r.actual:!r?'Chưa xác nhận':r.outcome==='undo'?'Đã hủy xác nhận':r.outcome==='skip'?'Bỏ liều':r.outcome==='taken'?'Đã uống '+(r.actual||'').slice(0,5):'Chưa rõ';
+  const stamp=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',second:'2-digit',day:'2-digit',month:'2-digit',year:'numeric'});
+  $('rxAudit').hidden=false;
+  $('rxAudit').querySelector('summary').textContent='Nhật ký xác nhận · '+day.split('-').reverse().join('/');
+  for(const [id,g] of groups){
+    const card=add(box,'article','auditCard');
+    const head=add(card,'div','auditHead');
+    add(head,'strong','',infusion(g.p)&&g.latest.size>1?'Truyền · '+g.latest.size+' thuốc':g.p?.combo_name||g.p?.name||'Thuốc lẻ');
+    add(head,'time','','Hẹn '+g.slot);
+    for(const {p,r} of g.latest.values()){
+      const row=add(card,'div','auditDrug');
+      const name=add(row,'div','',infusion(p)&&g.latest.size>1?p.drug:p?.combo_id?p.name:p?'':'Không tìm thấy tên thuốc');
+      if(p?.dose&&!infusion(p))add(name,'small','',(infusion(p)?'Dự kiến ':'Liều mỗi lần ')+p.dose);
+      add(row,'span',['taken','infused'].includes(r?.outcome)?'rxOk':r?.outcome==='skip'?'rxWarn':'rxLate',action(r));
+      if(r?.outcome==='skip'&&r.reason)add(card,'div','auditReason','Lý do: '+r.reason)
+    }
+    const details=add(card,'details','auditEvents');details.dataset.group=id;details.open=opened.has(id);
+    add(details,'summary','','Chi tiết · '+g.events.length+' lần ghi nhận');
+    for(const {p,r} of g.events){
+      const event=add(details,'div','auditEvent');
+      add(event,'div','',[p?.name,p?.dose?(infusion(p)?'Dự kiến ':'Liều ')+p.dose:'',action(r),r.reason].filter(Boolean).join(' · '));
+      const t=new Date(r.recorded_at);
+      add(event,'small','',[r.recorded_at&&Number.isFinite(+t)?'Ghi lúc '+stamp.format(t):'',r.actor].filter(Boolean).join(' · '))
+    }
+  }
+}
+function mealMoment(){
+  return manualTime?$('when').value.slice(0,16):rxNow().slice(0,16)
+}
+function renderMealRx(){
+  const box=$('mealRx'),day=mealMoment().slice(0,10);
+  const slots=cloudRole==='admin'&&rxLoaded&&day&&$('kind').value==='meal'?rxSlots(day).filter(s=>s.p.with_meal):[];
+  const panel=box.querySelector('details'),list=$('mealRxList'),hours=$('mealHours');
+  const changed=box.dataset.day!==day;
+  box.dataset.day=day;box.hidden=!slots.length;
+  if(!slots.length){list.replaceChildren();hours.replaceChildren();delete box.dataset.state;return}
+  const groups=new Map();
+  for(const s of slots){
+    if(!groups.has(s.slot))groups.set(s.slot,[]);
+    groups.get(s.slot).push(s)
+  }
+  const times=[...groups.keys()];
+  const due=times.filter(t=>groups.get(t).some(s=>!s.done&&s.late>=0));
+  const finished=times.filter(t=>groups.get(t).every(s=>s.done));
+  const state=day+'|'+due.join(',')+'|'+finished.join(',');
+  const all=finished.length===times.length;
+  if(changed||!box.dataset.state||state!==box.dataset.state){
+    panel.open=due.length>0;
+    box.dataset.selected=due.at(-1)||times.find(t=>!finished.includes(t))||times.at(-1);
+    box.dataset.state=state;
+    $('mealRxMsg').textContent=''
+  }
+  const selected=groups.has(box.dataset.selected)?box.dataset.selected:times[0];
+  const count=$('mealRxCount');
+  count.textContent=all?'✓ '+finished.length+'/'+times.length+' cữ':due.length?due.length+' cữ chờ':'Tiếp theo '+times.find(t=>!finished.includes(t));
+  count.className=all?'rxOk':due.length?'rxLate':'';
+  $('mealRxDay').textContent=day.split('-').reverse().join('/');
+  $('mealSlot').textContent='Cữ '+selected;
+  hours.replaceChildren();list.replaceChildren();
+  if(times.length>1)for(const t of times){
+    const label=finished.includes(t)?'Đã xử lý':due.includes(t)?'Chờ xác nhận':'Chưa đến giờ';
+    const btn=rxButton(t+(finished.includes(t)?' ✓':''),()=>{
+      box.dataset.selected=t;$('mealRxMsg').textContent='';renderMealRx();
+      hours.querySelector('[aria-pressed=true]')?.focus({preventScroll:true})
+    });
+    btn.setAttribute('aria-pressed',String(t===selected));btn.setAttribute('aria-label',t+' · '+label);
+    if(due.includes(t))btn.className='waiting';
+    hours.append(btn)
+  }
+  let previous;
+  for(const s of groups.get(selected)){
+    const {p,slot,done,log}=s;
+    if(p.combo_id&&p.combo_id!==previous){
+      const title=document.createElement('b');title.className='mealCombo';title.textContent=p.combo_name;list.append(title)
+    }
+    previous=p.combo_id;
+    const row=document.createElement('div');row.className='rxRow';
+    const desc=document.createElement('div');desc.textContent=p.name;
+    const sub=document.createElement('small');sub.textContent=p.dose?'Liều mỗi lần '+p.dose:'';
+    desc.append(sub);row.append(desc);
+    if(done||s.late<0){
+      const status=document.createElement('small');
+      status.textContent=!done?'Chưa đến giờ':log.outcome==='taken'?'Đã uống '+log.actual.slice(0,5):'Đã bỏ liều';
+      status.className=!done?'':log.outcome==='taken'?'rxOk':'rxLate';row.append(status)
+    }else{
+      const button=rxButton('Đã uống',async()=>{
+        const moment=mealMoment(),actual=moment.slice(11,16),msg=$('mealRxMsg');
+        const live=rxSlots(day).find(x=>x.p.seq===p.seq&&x.slot===slot);
+        if(!live||live.done||!rxLoaded||cloudBusy||rxEditing){
+          msg.textContent='Kiểm tra lịch và hoàn tất thao tác đang mở trước khi xác nhận.';return
+        }
+        if(moment.slice(0,10)!==day||!actual||moment>rxNow()){
+          msg.textContent='Kiểm tra lại ngày và giờ bữa ăn.';return
+        }
+        if(!confirm('Xác nhận đã uống '+p.name+' (liều '+p.dose+') lúc '+actual+' ngày '+$('mealRxDay').textContent+' theo giờ Việt Nam?\nGiờ hẹn '+slot+'. Thao tác này lưu riêng vào nhật ký thuốc.'))return;
+        button.disabled=true;msg.textContent='Đang lưu…';
+        await logRx([live],'taken',actual);
+        button.disabled=false;msg.textContent=$('rxError').textContent==='Đã lưu.'?'':$('rxError').textContent
+      });
+      row.append(button)
+    }
+    list.append(row)
+  }
+}
 function renderRx(){
+  ivChoices();
+  renderMealRx();
   const list=$('rxList'),plans=$('rxPlans'),day=$('rxBox').parentElement===$('entryRxSlot')?rxToday():$('day').value,today=rxToday(),admin=cloudRole==='admin';
+  const expandedIV=new Set([...list.querySelectorAll('details[data-iv][open]')].map(d=>d.dataset.iv));
+  const openedAudit=new Set([...$('rxHistory').querySelectorAll('details[open]')].map(d=>d.dataset.group));
   $('rxHistory').replaceChildren();$('rxAudit').hidden=true;
+  const expandedPlans=new Set([...plans.querySelectorAll('details[open]')].map(d=>d.dataset.plan));
   list.replaceChildren();plans.replaceChildren();$('rxCount').textContent='';
   $('rxBox').hidden=!cloudRole;
   if(!cloudRole)return;
@@ -997,50 +1513,73 @@ function renderRx(){
     const groups=new Map();
     for(const p of rxPlans('9999-12-31')){
       if(p.detached)continue;
-      const id=p.combo_id||p.plan;
+      const id=scheduleCardKey(p);
       if(!groups.has(id))groups.set(id,[]);
       groups.get(id).push(p)
     }
-    for(const rows of groups.values()){
-      const p=rows[0],row=document.createElement('div');row.className='rxRow';
-      const names=rows.map(r=>[r.name,r.dose].filter(Boolean).join(' ')).join(' · ');
-      row.innerHTML='<div><b>'+esc(p.combo_name||names)+'</b><small>'+(!p.enabled?'Đã ngừng':p.times.join(' · '))+' · '+p.day+(p.until_day?' → '+p.until_day:'')+'</small></div>';
-      if(p.combo_id){
-        const details=document.createElement('details');
-        const summary=document.createElement('summary');summary.textContent=rows.length+' thuốc';
-        details.append(summary,document.createTextNode(names));row.firstChild.append(details);
-        row.append(rxButton('Sao chép',()=>beginRx(rows,true,true)))
+    const dateLabel=d=>d.split('-').reverse().join('/');
+    for(const [id,rows] of groups){
+      const p=rows[0],card=document.createElement('article');
+      card.className='planCard';
+      const part=(parent,tag,label)=>{
+        const node=document.createElement(tag);node.textContent=label;parent.append(node);return node
+      };
+      const head=part(card,'header','');
+      const title=part(head,'div','');title.className='planTitle';
+      const times=part(title,'div','');times.className='planTimes';
+      for(const t of p.times)part(times,'time',t);
+      const batchIV=infusion(p)&&rows.length>1;
+      const grouped=batchIV||!!p.combo_id;
+      const label=batchIV?'Lịch truyền':p.combo_name||p.name;
+      const justSaved=rows.some(r=>recentRx?.has(r.combo_id||r.plan));
+      part(title,'strong',label);
+      const actions=part(head,'div','');actions.className='cornerActions';
+      const meta=part(card,grouped?'details':'div','');
+      const line=grouped?part(meta,'summary',''):meta;
+      line.className='planMeta';
+      if(!p.enabled||p.until_day&&p.until_day<today)part(line,'b',!p.enabled?'Đã tắt':'Đã kết thúc');
+      part(line,'span',p.until_day?dateLabel(p.day)+' – '+dateLabel(p.until_day):'Từ '+dateLabel(p.day));
+      if(justSaved){
+        card.classList.add('justSaved');card.tabIndex=-1;
+        part(line,'span','✓ Đã lưu').setAttribute('role','status')
       }
-      row.append(rxButton('Sửa',()=>beginRx(rows,!!p.combo_id)));plans.append(row)
+      if(!p.combo_id&&p.with_meal)part(line,'span','Kèm bữa ăn');
+      if(grouped){
+        meta.dataset.plan=id;meta.open=expandedPlans.has(id);
+        part(line,'em',rows.length+' thuốc');
+        for(const r of rows)part(meta,'div',batchIV?r.drug+' · Dự kiến '+r.dose+' · Chai/túi '+r.strength:r.name+(r.dose?' · Liều mỗi lần '+r.dose:'')+(r.with_meal?' · Kèm bữa ăn':''))
+      }else if(p.dose)part(line,'span',infusion(p)?'Dự kiến '+p.dose+' · Quy cách '+p.strength:'Liều mỗi lần '+p.dose);
+      actions.append(actionIcon(rxButton('Sửa lịch',()=>beginRx(rows,!!p.combo_id)),'edit','Sửa lịch '+(batchIV?'truyền':label)));
+      if(p.combo_id||infusion(p))actions.append(actionIcon(rxButton('Sao chép',()=>beginRx(rows,!!p.combo_id,true)),'copy','Sao chép '+label));
+      if(justSaved)plans.prepend(card);else plans.append(card)
     }
   }
   const slots=rxSlots(day),todaySlots=day===today?slots:rxSlots(today);
-  const pending=todaySlots.filter(s=>!s.done&&s.late>=0).length;
+  const pending=reminderCount(todaySlots.filter(s=>!s.done&&s.late>=0));
   $('entryRxCount').textContent=pending?pending+' chờ xác nhận':todaySlots.length?todaySlots.filter(s=>s.done).length+'/'+todaySlots.length+' đã ghi':'Chưa có lịch';
   $('entryRxCount').classList.toggle('rxLate',pending>0);
-  for(const r of rxRows.filter(r=>r.slot&&r.day===day).reverse()){
-    const p=rxRows.find(x=>x.seq===r.revision);
-    const item=document.createElement('small');
-    const action=r.outcome==='undo'?'Hủy xác nhận':r.outcome==='skip'?'Bỏ liều · '+r.reason:'Đã uống '+r.actual.slice(0,5);
-    item.textContent=[p?.combo_name,p?.name,p?.dose,r.slot,action,r.actor,r.recorded_at&&new Date(r.recorded_at).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})].filter(Boolean).join(' · ');
-    $('rxHistory').append(item);$('rxAudit').hidden=false
-  }
+  renderAudit(day,slots,openedAudit);
   if(!slots.length){
     list.append(admin?rxButton('Cài đặt lịch thuốc',()=>{tab('settings');$('rxSettings').open=true;$('rxSettings').scrollIntoView()}):'Không có lịch thuốc.');
-  }else $('rxCount').textContent=slots.filter(s=>s.log?.outcome==='taken').length+'/'+slots.length+' đã uống';
+  }else $('rxCount').textContent=slots.filter(s=>['taken','infused'].includes(s.log?.outcome)).length+'/'+slots.length+' đã dùng';
   for(const s of slots){
     const {p,slot,log,done,late}=s,row=document.createElement('div');
     row.className='rxRow';
-    const same=slots.filter(x=>x.slot===slot&&x.p.combo_id===p.combo_id);
+    if(infusion(p)){
+      const group=slots.filter(x=>reminderKey(x)===reminderKey(s));
+      if(group[0]===s)list.append(infusionReminder(group,admin,expandedIV));
+      continue
+    }
+    const same=slots.filter(x=>!infusion(x.p)&&x.slot===slot&&x.p.combo_id===p.combo_id);
     if(p.combo_id&&same[0]===s){
       const title=document.createElement('b');title.className='comboTitle';title.textContent=p.combo_name;list.append(title)
     }
     const text=done?(log.outcome==='taken'?'Đã uống '+log.actual.slice(0,5):'Bỏ liều · '+log.reason)+' · '+log.actor:
       late<0?'Chưa đến giờ':late>=15?'Quá giờ · chưa xác nhận':'Chưa xác nhận';
-    row.innerHTML='<time>'+slot+'</time><div><b>'+esc(p.name)+'</b> '+esc(p.dose||'')+'<small class="'+(done?'rxOk':late>=30?'rxWarn':late>=15?'rxLate':'')+'">'+esc(text)+'</small></div>';
+    row.innerHTML='<time>'+slot+'</time><div><b>'+esc(p.name)+'</b> '+esc(p.dose||'')+(p.with_meal?' · Kèm bữa ăn':'')+'<small class="'+(done?'rxOk':late>=30?'rxWarn':late>=15?'rxLate':'')+'">'+esc(text)+'</small></div>';
     if(admin&&day<=today){
       if(!done&&today===day&&late>=0)row.append(rxButton('Đã uống',()=>logRx([s],'taken',rxNow().slice(11)),true));
-      row.append(rxButton(done?'Sửa':'Giờ…',()=>editRx(s)))
+      row.append(done?actionIcon(rxButton('Sửa',()=>editRx(s)),'edit','Sửa xác nhận '+p.name+' '+slot):rxButton('Giờ…',()=>editRx(s)))
     }
     list.append(row);
     const group=same.filter(x=>!x.done);
@@ -1094,7 +1633,7 @@ function rxCheck(){
     return
   }
   const keys=due.map(s=>[s.day,s.slot,s.p.seq,s.log?.seq,s.late>=30?30:s.late>=15?15:0].join('/'));
-  const msg=due.length+' lượt thuốc chưa xác nhận · Kiểm tra trước khi cho uống thêm';
+  const msg=reminderCount(due)+' lượt chưa xác nhận · Kiểm tra lịch trước khi dùng thêm';
   banner.dataset.day=due[0].day;banner.dataset.key=keys.join();$('rxOpen').textContent=msg;
   banner.hidden=rxDismissed===banner.dataset.key||((!$('overview').hidden&&$('day').value===due[0].day)||($('dailyMeds').open&&due[0].day===today))&&$('rxBox').getBoundingClientRect().bottom>0&&$('rxBox').getBoundingClientRect().top<innerHeight;
   if(keys.every(k=>rxSent.has(k)))return;
@@ -1270,10 +1809,12 @@ function renderVitals(){
     detail.textContent=({am:'Sáng',pm:'Tối',extra:'Bổ sung'})[r.slot]+' · '+r.when.replace('T',' ')+(r.note?' · '+r.note:'');
     line.append(label,detail);
     if(flagged(r)){let msg=document.createElement('div');msg.className='alert';msg.textContent='Ngoài ngưỡng đã đặt';line.append(msg)}
+    const tools=document.createElement('div');tools.className='cornerActions';
+    if(admin)line.prepend(tools);
     if(admin)for(let action of ['Sửa','Xóa']){
       let btn=document.createElement('button');btn.textContent=action;
       btn.onclick=()=>action==='Sửa'?beginVital(r.slot,r):confirm('Xóa số đo này?')&&writeVital(r,stamps.get(r),true);
-      line.append(btn)
+      tools.append(actionIcon(btn,action==='Sửa'?'edit':'remove',action+' số đo '+r.when.replace('T',' ')))
     }
     $('vList').append(line)
   }
@@ -1347,25 +1888,31 @@ async function writeVital(r,stamp,remove=false){
 
 let legacyRecords=[];try{legacyRecords=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(legacyRecords))legacyRecords=[]}catch{};const local=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16), n=id=>Number($(id).value||0), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), fmt=x=>Number(x.toFixed(2)).toLocaleString('vi-VN');$('day').value=local(new Date()).slice(0,10);$('when').value=local(new Date());function dateVI(x){let d=new Date(x);return d.getDate()+' th '+(d.getMonth()+1)+', '+d.getFullYear()+' · '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}let drainFormDay='';function tick(){$('clock').textContent=dateVI(new Date());if(!manualTime)updateTime()}tick();setInterval(tick,1000);$('now').onclick=()=>{manualTime=false;$('timeFields').hidden=true;$('when').value=local(new Date());updateTime()};function updateEntryTotal(){updateMedSummary();previewNutrition();let d=ivDensity({ivName:$('ivName').value,ivKcalPer100:$('ivKcalPer100').value===''?null:Number($('ivKcalPer100').value)});$('ivKcalHint').textContent=d==null?'Chưa xác định năng lượng; nhập theo nhãn nếu có.':fmt(d)+' kcal/100 ml · '+fmt(n('actual')*d/100)+' kcal theo lượng thực truyền';let kind=$('kind').value;$('entryTotal').hidden=kind==='stool';$('stoolAlert').hidden=!['Đen','Đỏ / có máu','Trắng / bạc màu'].includes($('stoolColor').value);let v=kind==='meal'?['porridge','milk','water','flush','medWater'].reduce((a,k)=>a+n(k),0):kind==='iv'?n('actual')+n('ivFlush'):n('outVol');$('entryTotal').replaceChildren(document.createTextNode(kind==='out'?'Tổng dịch ra':'Tổng dịch vào'));let strong=document.createElement('strong');strong.textContent=$('accuracy').value==='Chưa đo'?'Chưa đo':fmt(v)+' ml';$('entryTotal').append(strong);$('mealExtraSummary').textContent=$('route').value;$('commonExtraSummary').textContent=$('accuracy').value+($('note').value?' · Có ghi chú':'');$('ivExtraSummary').textContent=($('planned').value?'Dự kiến '+$('planned').value+' ml · ':'')+'Tráng '+fmt(n('ivFlush'))+' ml';$('outExtraSummary').textContent=$('appearance').value||'Không ghi'} $('form').addEventListener('input',updateEntryTotal);
 $('form').addEventListener('invalid',e=>{const box=e.target.closest('details');if(box)box.open=true},true);
-$('form').addEventListener('change',updateEntryTotal);function show(){mealSuggestions();$('dailyMeds').hidden=!!edit;
-$('editTitle').textContent=edit?'Sửa bản ghi':'Ghi nhận';updateMedSummary();previewNutrition();for(let k of ['meal','iv','out','stool']){$(k).hidden=$('kind').value!==k;$(k).querySelectorAll('input,select,textarea').forEach(el=>el.disabled=$(k).hidden)}document.querySelectorAll('[data-kind]').forEach(b=>b.classList.toggle('active',b.dataset.kind===$('kind').value));updateTime();updateEntryTotal()} $('kind').onchange=show;$('outType').onchange=syncDrainAccount;const manufacturer={'Kali clorid':'Nadyphar'};const catalog={'Bổ sung điện giải':{'Kali clorid':['500 mg']},'Tim mạch':{'Betaloc ZOK':['25 mg','50 mg','100 mg'],'Procoralan':['7,5 mg','5 mg']},'An thần':{'Olanzapine':['5 mg','2,5 mg','7,5 mg','10 mg','15 mg','20 mg']},'Hô hấp':{'Ventolin khí dung':['2,5 mg/2,5 ml','5 mg/2,5 ml']},'Men tụy':{'Creon':['10.000 đơn vị lipase','25.000 đơn vị lipase','40.000 đơn vị lipase']}};
+$('form').addEventListener('change',updateEntryTotal);function show(){ivChoices();renderMealRx();mealSuggestions();$('dailyMeds').hidden=!!edit;
+$('editTitle').textContent=edit?'Sửa bản ghi':'Ghi nhận';updateMedSummary();previewNutrition();for(let k of ['meal','iv','out','stool']){$(k).hidden=$('kind').value!==k;$(k).querySelectorAll('input,select,textarea').forEach(el=>el.disabled=$(k).hidden)}document.querySelectorAll('[data-kind]').forEach(b=>b.classList.toggle('active',b.dataset.kind===$('kind').value));updateTime();updateEntryTotal()} $('kind').onchange=show;$('outType').onchange=syncDrainAccount;const manufacturer={'Kali clorid':'Nadyphar'};const catalog={'Men tiêu hóa':{'HIZYME':['3 g/gói']},'Bổ sung điện giải':{'Kali clorid':['500 mg']},'Tim mạch':{'Betaloc ZOK':['25 mg','50 mg','100 mg'],'Procoralan':['7,5 mg','5 mg']},'An thần':{'Olanzapine':['5 mg','2,5 mg','7,5 mg','10 mg','15 mg','20 mg']},'Hô hấp':{'Ventolin khí dung':['2,5 mg/2,5 ml','5 mg/2,5 ml']},'Men tụy':{'Creon':['10.000 đơn vị lipase','25.000 đơn vị lipase','40.000 đơn vị lipase']}};
 const ivCatalog={'Dịch duy trì / điện giải':['Ringer Lactate','NaCl 0,9%'],'Glucose':['Glucose G20'],'Đạm':['Morihepamin'],'Lipid':['Lipovenoes 10% PLR','SMOFlipid'],'Kháng sinh':['Levofloxacin IMP']};
 const unique=a=>[...new Set(a.map(v=>String(v??'').trim()).filter(Boolean))];
 function options(el,values,current){el.replaceChildren(new Option(el.classList.contains('strengthSelect')?'Chọn hàm lượng':'Chọn tên',''));for(const v of unique(values))el.add(new Option(v,v));el.add(new Option(el.classList.contains('strengthSelect')?'+ Hàm lượng khác':el.id==='ivSize'?'+ Quy cách khác':'+ Tên khác','__other__'));el.value=current?(values.includes(current)?current:'__other__'):''}
-const sizes={'Ringer Lactate':['250','500','1000'],'NaCl 0,9%':['100','250','500','1000'],'Glucose G20':['100','250','500'],'Morihepamin':['200','500'],'SMOFlipid':['100','250','500'],'Lipovenoes 10% PLR':['250'],'Levofloxacin IMP':['150']};function syncSize(current=''){let name=$('ivName').value;let vals=unique([...(sizes[name]||[]),...records.filter(r=>r.kind==='iv'&&r.ivName===name).map(r=>r.ivSize)]);options($('ivSize'),vals,current);$('ivSize').options[0].textContent='Chọn ml';for(let o of $('ivSize').options)if(o.value&&o.value!=='__other__')o.textContent=o.value+' ml';$('ivInfo').textContent=({'Morihepamin':'Dung dịch acid amin 7,58%','SMOFlipid':'Lipid 20%','Lipovenoes 10% PLR':'Lipid 10% · 108 kcal/100 ml','Glucose G20':'Glucose 20%','NaCl 0,9%':'NaCl 0,9%','Levofloxacin IMP':'750 mg/150 ml · 5 mg/ml'})[name]||'';}let ivAuto=false;$('actual').addEventListener('input',()=>ivAuto=false);$('ivSize').onchange=()=>{let v=$('ivSize').value;if(v==='__other__'){$('planned').value='';$('actual').value='';ivAuto=false;$('ivExtra').open=true;$('planned').focus()}else if(v){$('planned').value=v;$('actual').value=v;ivAuto=true}else{$('planned').value='';$('actual').value='';ivAuto=false}updateEntryTotal()};function syncIV(current=''){let values=unique([...(ivCatalog[$('ivType').value]||[]),...records.filter(r=>r.kind==='iv'&&r.ivType===$('ivType').value).map(r=>r.ivName)]);options($('ivChoice'),values,current);$('ivName').value=current;$('ivCustom').hidden=$('ivChoice').value!=='__other__';syncSize()}
-$('ivType').onchange=()=>{ivAuto=false;$('planned').value='';$('actual').value='';syncIV();updateEntryTotal()};$('ivChoice').onchange=()=>{let v=$('ivChoice').value;ivAuto=false;$('planned').value='';$('actual').value='';$('ivCustom').hidden=v!=='__other__';$('ivName').value=v==='__other__'?'':v;syncSize();if(v==='Levofloxacin IMP'){$('ivSize').value='150';$('ivSize').onchange()}updateEntryTotal();if(v==='__other__')$('ivName').focus()};
+const sizes={'Ringer Lactate':['250','500','1000'],'NaCl 0,9%':['100','250','500','1000'],'Glucose G20':['100','250','500'],'Morihepamin':['200','500'],'SMOFlipid':['100','250','500'],'Lipovenoes 10% PLR':['250'],'Levofloxacin IMP':['150']};function syncSize(current=''){let name=$('ivName').value;let vals=unique([...rxPlans('9999-12-31').filter(p=>infusion(p)&&p.drug===name).map(p=>String(parseFloat(p.strength))),...(sizes[name]||[]),...records.filter(r=>r.kind==='iv'&&r.ivName===name).map(r=>r.ivSize)]);options($('ivSize'),vals,current);$('ivSize').options[0].textContent='Chọn ml';for(let o of $('ivSize').options)if(o.value&&o.value!=='__other__')o.textContent=o.value+' ml';$('ivInfo').textContent=({'Morihepamin':'Dung dịch acid amin 7,58%','SMOFlipid':'Lipid 20%','Lipovenoes 10% PLR':'Lipid 10% · 108 kcal/100 ml','Glucose G20':'Glucose 20%','NaCl 0,9%':'NaCl 0,9%','Levofloxacin IMP':'750 mg/150 ml · 5 mg/ml'})[name]||'';}let ivAuto=false;$('actual').addEventListener('input',()=>ivAuto=false);$('ivSize').onchange=()=>{let v=$('ivSize').value;if(v==='__other__'){$('planned').value='';$('actual').value='';ivAuto=false;$('ivExtra').open=true;$('planned').focus()}else if(v){$('planned').value=v;$('actual').value=$('ivSchedule').value?'':v;ivAuto=!$('ivSchedule').value}else{$('planned').value='';$('actual').value='';ivAuto=false}updateEntryTotal()};function syncIV(current=''){let values=unique([...rxPlans('9999-12-31').filter(p=>p.category==='Truyền · '+$('ivType').value).map(p=>p.drug),...(ivCatalog[$('ivType').value]||[]),...records.filter(r=>r.kind==='iv'&&r.ivType===$('ivType').value).map(r=>r.ivName)]);options($('ivChoice'),values,current);$('ivName').value=current;$('ivCustom').hidden=$('ivChoice').value!=='__other__';syncSize()}
+$('ivType').onchange=()=>{ivAuto=false;$('planned').value='';$('actual').value='';syncIV();updateEntryTotal()};$('ivChoice').onchange=()=>{let v=$('ivChoice').value;ivAuto=false;$('planned').value='';$('actual').value='';$('ivCustom').hidden=v!=='__other__';$('ivName').value=v==='__other__'?'':v;syncSize();if(v==='Levofloxacin IMP'&&!$('ivSchedule').value){$('ivSize').value='150';$('ivSize').onchange()}updateEntryTotal();if(v==='__other__')$('ivName').focus()};
 function heartPreset(period){if(cloudRole!=='admin'||cloudBusy||$('kind').value!=='meal')return;let existing=[...$('meds').children].filter(e=>['Betaloc ZOK','Procoralan'].includes(e.querySelector('.name').value.trim()));if(existing.length&&!confirm('Thay Betaloc ZOK và Procoralan đang nhập bằng mẫu '+(period==='am'?'sáng':'tối')+'?'))return;existing.forEach(e=>e.remove());med({group:'Tim mạch',name:'Betaloc ZOK',strength:'25 mg',dose:period==='am'?'2 viên':'1 viên'});med({group:'Tim mạch',name:'Procoralan',strength:'7,5 mg',dose:'1 viên'});$('medDetails').open=true;updateEntryTotal();}
-function updateMedSummary(){let rows=[...$('meds').children],names=rows.map(e=>[e.querySelector('.name').value,e.querySelector('.strength').value,e.querySelector('.dose').value].filter(Boolean).join(' ')).filter(Boolean);$('medCount').textContent=rows.length?rows.length+' thuốc':'Thêm thuốc';$('medOverview').textContent=names.join(' · ');$('medOverview').hidden=!names.length||$('medDetails').open;$('medSummary').textContent='Thuốc đã xác nhận theo lịch không cần nhập lại.';}
+function updateMedSummary(){let rows=[...$('meds').children],names=rows.map(e=>[e.querySelector('.name').value,e.querySelector('.strength').value,packetDose(e.querySelector('.name').value,e.querySelector('.strength').value,e.querySelector('.dose').value.trim())].filter(Boolean).join(' ')).filter(Boolean);$('medCount').textContent=rows.length?rows.length+' thuốc':'Thêm thuốc';$('medOverview').textContent=names.join(' · ');$('medOverview').hidden=!names.length||$('medDetails').open;$('medSummary').textContent='Thuốc đã xác nhận theo lịch không cần nhập lại.';}
 function med(m={}){
 const e=document.createElement('div');e.className='med';
 e.innerHTML='<div class="medhead"><span>Thuốc</span><button type="button" class="danger">Bỏ thuốc</button></div><label>Nhóm thuốc<select class="group" required></select></label><label>Tên thuốc<select class="savedName" required></select><small class="maker" hidden></small></label><label class="custom" hidden>Tên khác<input class="name" placeholder="Tên trên nhãn"></label><div class="row"><label>Hàm lượng / nồng độ<select class="strengthSelect"></select><input class="strength" hidden placeholder="Theo nhãn"></label><label>Liều thực dùng<input class="dose" placeholder="Số viên, ống, ml..."></label></div>';
 const q=x=>e.querySelector(x),group=q('.group'),name=q('.name'),strength=q('.strength'),dose=q('.dose'),choice=q('.savedName');
 group.add(new Option('Chọn nhóm thuốc',''));for(let g of unique([...groups,m.group]))group.add(new Option(g,g));group.value=m.group||'';
 function history(){return records.flatMap(r=>Array.isArray(r.meds)?r.meds:[]).filter(x=>x.group===group.value)}
+const productInfo=packetDetails(e,e.querySelector('.row'));
+function syncProduct(){
+  productInfo(name.value,strength.value);
+  dose.placeholder=isHizyme(name.value,strength.value)?'Số gói thực dùng':'Số viên, ống, ml...'
+}
+e.addEventListener('input',syncProduct);e.addEventListener('change',syncProduct);
 function refreshStrength(current=''){q('.maker').textContent=manufacturer[name.value]?'Nhà sản xuất: '+manufacturer[name.value]:'';q('.maker').hidden=!manufacturer[name.value];let values=unique([...(catalog[group.value]?.[name.value]||[]),...history().filter(x=>x.name===name.value).map(x=>x.strength)]);options(q('.strengthSelect'),values,current);strength.value=current;strength.hidden=q('.strengthSelect').value!=='__other__';}q('.strengthSelect').onchange=()=>{let v=q('.strengthSelect').value;strength.hidden=v!=='__other__';strength.value=v==='__other__'?'':v;if(!strength.hidden)strength.focus()};name.oninput=()=>refreshStrength();function refresh(current=''){let values=unique([...Object.keys(catalog[group.value]||{}),...history().map(x=>x.name)]);options(choice,values,current);name.value=current;q('.custom').hidden=choice.value!=='__other__'}
 group.onchange=()=>{refresh();refreshStrength();dose.value=''};
 choice.onchange=()=>{let v=choice.value;name.value=v==='__other__'?'':v;q('.custom').hidden=v!=='__other__';refreshStrength(catalog[group.value]?.[v]?.[0]||history().find(x=>x.name===v)?.strength||'');dose.value='';if(v==='__other__')name.focus()};
-q('button').onclick=()=>{e.remove();updateEntryTotal()};$('meds').append(e);refresh(m.name||'');refreshStrength(m.strength||'');dose.value=m.dose||'';updateMedSummary();
+actionIcon(q('button'),'remove','Bỏ thuốc').onclick=()=>{e.remove();updateEntryTotal()};$('meds').append(e);refresh(m.name||'');refreshStrength(m.strength||'');dose.value=m.dose||'';syncProduct();updateMedSummary();
 }
 function recentMeal(type){return records.filter(r=>r.kind==='meal'&&r.accuracy!=='Chưa đo'&&(type==='porridge'?Number(r.porridge)>0&&!(r.milk>0):type==='milk'?Number(r.milk)>0&&!(r.porridge>0):!(r.porridge>0)&&!(r.milk>0)&&r.meds?.length)).sort((a,b)=>String(b.when).localeCompare(String(a.when)))[0]}
 function fastCanReset(){return !(edit||$('meds').children.length||n('porridge')||n('milk')||n('water')||n('flush')||n('medWater')||$('outVol').value||$('actual').value||stoolPhoto)||confirm('Thay nội dung đang nhập bằng mẫu mới?')}
@@ -1401,7 +1948,7 @@ $('quickMilk').onclick=()=>fillAmount('milk');
 $('milk').addEventListener('input',e=>{if(e.isTrusted)delete e.target.dataset.suggested});
 function fastOutType(type){if(cloudRole!=='admin'||cloudBusy||!fastCanReset())return;reset();$('kind').value='out';tab('entry');$('outType').value=type;$('outVol').value='';show();$('outVol').focus()}
 
-$('addMed').onclick=()=>{$('medDetails').open=true;med();updateEntryTotal()};function save(){throw Error('Không sử dụng lưu cục bộ khi đã bật cloud')}function reset(){delete $('milk').dataset.suggested;$('medDetails').open=false;photoGeneration++;stoolPhoto='';photoBusy=false;refreshStoolPhoto();ivAuto=false;$('ivExtra').open=false;$('outExtra').open=false;$('mealExtra').open=false;$('nutritionExtra').open=false;$('commonExtra').open=false;edit=null;drainFormDay='';manualTime=false;$('timeFields').hidden=true;$('form').reset();syncIV();$('meds').replaceChildren();$('when').value=local(new Date());$('editTitle').textContent='Ghi nhận mới';$('cancel').hidden=true;show()}$('cancel').onclick=reset;function fluidParts(r){
+$('addMed').onclick=()=>{$('medDetails').open=true;med();updateEntryTotal()};function save(){throw Error('Không sử dụng lưu cục bộ khi đã bật cloud')}function reset(){$('mealRxMsg').textContent='';delete $('milk').dataset.suggested;$('medDetails').open=false;photoGeneration++;stoolPhoto='';photoBusy=false;refreshStoolPhoto();ivAuto=false;$('ivExtra').open=false;$('outExtra').open=false;$('mealExtra').open=false;$('nutritionExtra').open=false;$('commonExtra').open=false;edit=null;drainFormDay='';manualTime=false;$('timeFields').hidden=true;$('form').reset();syncIV();$('meds').replaceChildren();$('when').value=local(new Date());$('editTitle').textContent='Ghi nhận mới';$('cancel').hidden=true;show()}$('cancel').onclick=reset;function fluidParts(r){
   if(r.kind==='stool'||r.accuracy==='Chưa đo')return null;
   if(r.kind==='meal')return [['Cháo',r.porridge],['Sữa',r.milk],['Nước / dịch khác',r.water],
     ['Tráng sonde',r.flush],['Nước pha thuốc',r.medWater]];
@@ -1429,11 +1976,11 @@ function dailyFluid(rows){
   const sum=map=>Object.values(map).reduce((n,v)=>n+v,0);
   return {ins,outs,I:sum(ins),O:sum(outs),estimatedOut,unknown}
 }
-function title(r){if(r.kind==='stool')return 'Đại tiện';return r.kind==='meal'?'Bữa ăn / '+r.route:r.kind==='iv'?r.ivType+' • '+r.ivName:r.outType}function desc(r){if(r.kind==='stool')return [r.stoolCount+' lần',r.stoolQuantity,r.stoolForm,r.stoolColor].join(' · ');return r.kind==='meal'?`Cháo ${r.porridge} • Sữa ${r.milk} • Nước ${r.water} • Tráng ${r.flush} • Pha thuốc ${r.medWater} ml; `+r.meds.map(m=>m.group+': '+m.name+(m.strength?' ('+m.strength+')':'')+(m.dose?' · Liều: '+m.dose:'')).join('; '):r.kind==='iv'?`Dự kiến ${r.planned??'—'} ml; thực truyền ${r.actual} ml; tráng ${r.ivFlush} ml`:r.appearance} $('form').onsubmit=async e=>{e.preventDefault();if(cloudRole!=='admin'||cloudBusy)return;if(!manualTime)$('when').value=local(new Date());if(!$('when').value||!Number.isFinite(+new Date($('when').value)))return alert('Ngày giờ không hợp lệ');let r={id:edit||Date.now().toString(36)+Math.random().toString(36).slice(2),when:$('when').value,kind:$('kind').value,accuracy:$('accuracy').value,note:$('note').value,updated:new Date().toISOString()};if(r.kind==='meal'){autoBatch();for(let k of ['porridge','milk','water','flush','medWater'])r[k]=n(k);r.route=$('route').value;for(let k of ['porridgeDensity','milkDensity','otherKcal']){let v=$(k).value;r[k]=v===''?null:Number(v);if(r[k]!==null&&(!Number.isFinite(r[k])||r[k]<0))return alert('Năng lượng không hợp lệ.')}if(r.milk>0){let choice=$('peptamenChoice').value;if(choice==='6'&&r.milkDensity===100){r.milkProduct='peptamen_powder_6scoop';r.milkScoops=6}else if(choice==='9'&&r.milkDensity===150){r.milkProduct='peptamen_powder_9scoop';r.milkScoops=9}else if(choice==='102.4'&&r.milkDensity===102.4)r.milkProduct='peptamen_powder_55g_250ml';}if(r.porridge>0&&r.porridgeDensity==null){let batch=batchValid(nutritionBatches[r.when.slice(0,10)])?getBatch(r.when.slice(0,10)):null;if(batch){r.porridgeDensity=batchCalc(batch).density;r.porridgeProteinPer100=batchCalc(batch).protein/batch.yield*100;r.porridgeFatPer100=batchCalc(batch).fat/batch.yield*100;r.porridgeCarbPer100=batchCalc(batch).carb/batch.yield*100}}else if(edit){let prev=records.find(x=>x.id===edit);if(prev?.porridgeDensity===r.porridgeDensity&&prev?.when?.slice(0,10)===r.when.slice(0,10)&&Number.isFinite(prev.porridgeProteinPer100)){r.porridgeProteinPer100=prev.porridgeProteinPer100;for(let k of ['porridgeFatPer100','porridgeCarbPer100'])if(Number.isFinite(prev[k]))r[k]=prev[k]}}r.meds=[...$('meds').children].map(e=>({group:e.querySelector('.group').value,name:e.querySelector('.name').value.trim(),strength:e.querySelector('.strength').value.trim(),dose:e.querySelector('.dose').value.trim()}));if(r.meds.some(m=>!m.name.trim()||!m.strength.trim()||!m.dose.trim())){$('medDetails').open=true;return alert('Kiểm tra tên, hàm lượng và liều thuốc thực dùng, hoặc bỏ thuốc không dùng.');}if(!r.meds.length&&!amount(r)&&r.accuracy!=='Chưa đo'&&!r.otherKcal&&!r.note.trim()&&!edit)return alert('Nhập lượng thực dùng hoặc thuốc trước khi lưu.');
+function title(r){if(r.kind==='stool')return 'Đại tiện';return r.kind==='meal'?'Bữa ăn / '+r.route:r.kind==='iv'?r.ivType+' • '+r.ivName:r.outType}function desc(r){if(r.kind==='stool')return [r.stoolCount+' lần',r.stoolQuantity,r.stoolForm,r.stoolColor].join(' · ');return r.kind==='meal'?`Cháo ${r.porridge} • Sữa ${r.milk} • Nước ${r.water} • Tráng ${r.flush} • Pha thuốc ${r.medWater} ml; `+r.meds.map(m=>m.group+': '+m.name+(m.strength?' ('+m.strength+')':'')+(m.dose?' · Liều: '+m.dose:'')).join('; '):r.kind==='iv'?`Dự kiến ${r.planned??'—'} ml; thực truyền ${r.actual} ml; tráng ${r.ivFlush} ml`:r.appearance} $('form').onsubmit=async e=>{e.preventDefault();if(cloudRole!=='admin'||cloudBusy)return;if(!manualTime)$('when').value=local(new Date());if(!$('when').value||!Number.isFinite(+new Date($('when').value)))return alert('Ngày giờ không hợp lệ');let r={id:edit||Date.now().toString(36)+Math.random().toString(36).slice(2),when:$('when').value,kind:$('kind').value,accuracy:$('accuracy').value,note:$('note').value,updated:new Date().toISOString()};if(r.kind==='meal'){autoBatch();for(let k of ['porridge','milk','water','flush','medWater'])r[k]=n(k);r.route=$('route').value;for(let k of ['porridgeDensity','milkDensity','otherKcal']){let v=$(k).value;r[k]=v===''?null:Number(v);if(r[k]!==null&&(!Number.isFinite(r[k])||r[k]<0))return alert('Năng lượng không hợp lệ.')}if(r.milk>0){let choice=$('peptamenChoice').value;if(choice==='6'&&r.milkDensity===100){r.milkProduct='peptamen_powder_6scoop';r.milkScoops=6}else if(choice==='9'&&r.milkDensity===150){r.milkProduct='peptamen_powder_9scoop';r.milkScoops=9}else if(choice==='102.4'&&r.milkDensity===102.4)r.milkProduct='peptamen_powder_55g_250ml';}if(r.porridge>0&&r.porridgeDensity==null){let batch=batchValid(nutritionBatches[r.when.slice(0,10)])?getBatch(r.when.slice(0,10)):null;if(batch){r.porridgeDensity=batchCalc(batch).density;r.porridgeProteinPer100=batchCalc(batch).protein/batch.yield*100;r.porridgeFatPer100=batchCalc(batch).fat/batch.yield*100;r.porridgeCarbPer100=batchCalc(batch).carb/batch.yield*100}}else if(edit){let prev=records.find(x=>x.id===edit);if(prev?.porridgeDensity===r.porridgeDensity&&prev?.when?.slice(0,10)===r.when.slice(0,10)&&Number.isFinite(prev.porridgeProteinPer100)){r.porridgeProteinPer100=prev.porridgeProteinPer100;for(let k of ['porridgeFatPer100','porridgeCarbPer100'])if(Number.isFinite(prev[k]))r[k]=prev[k]}}r.meds=[...$('meds').children].map(e=>({group:e.querySelector('.group').value,name:e.querySelector('.name').value.trim(),strength:e.querySelector('.strength').value.trim(),dose:packetDose(e.querySelector('.name').value.trim(),e.querySelector('.strength').value.trim(),e.querySelector('.dose').value.trim())}));if(r.meds.some(m=>!m.name.trim()||!m.strength.trim()||!m.dose.trim())){$('medDetails').open=true;return alert('Kiểm tra tên, hàm lượng và liều thuốc thực dùng, hoặc bỏ thuốc không dùng.');}if(!r.meds.length&&!amount(r)&&r.accuracy!=='Chưa đo'&&!r.otherKcal&&!r.note.trim()&&!edit)return alert('Nhập lượng thực dùng hoặc thuốc trước khi lưu.');
 if(r.milk>0&&!edit&&$('milk').dataset.suggested&&!r.milkDensity&&r.accuracy!=='Chưa đo'){
   $('peptamenChoice').focus();return alert('Chọn cách pha sữa hoặc nhập năng lượng theo nhãn.')
 }
-if(r.meds.length&&!confirm('Xác nhận thuốc thực dùng theo y lệnh hiện tại:\n'+r.meds.map(m=>m.name+' '+m.strength+' — '+m.dose).join('\n')))return;}else if(r.kind==='iv'){if(!$('ivName').value.trim())return alert('Chọn tên dịch / thuốc.');if(r.accuracy!=='Chưa đo'&&$('actual').value==='')return alert('Nhập thể tích thực truyền, kể cả 0.');Object.assign(r,{ivType:$('ivType').value,ivName:$('ivName').value,ivSize:$('ivSize').value==='__other__'?'':$('ivSize').value,planned:$('planned').value===''?null:n('planned'),actual:n('actual'),ivFlush:n('ivFlush'),ivKcalPer100:$('ivKcalPer100').value===''?null:Number($('ivKcalPer100').value)});if(r.ivKcalPer100!=null&&(!Number.isFinite(r.ivKcalPer100)||r.ivKcalPer100<0))return alert('Năng lượng truyền không hợp lệ.')}else if(r.kind==='stool'){if(photoBusy)return alert('Ảnh đang được xử lý.');if(!Number.isInteger(n('stoolCount'))||n('stoolCount')<1)return alert('Nhập số lần hợp lệ.');Object.assign(r,{stoolCount:n('stoolCount'),stoolQuantity:$('stoolQuantity').value,stoolForm:$('stoolForm').value,stoolColor:$('stoolColor').value,stoolPhoto});}else{if(r.accuracy!=='Chưa đo'&&$('outVol').value==='')return alert('Nhập lượng dịch ra, kể cả 0.');Object.assign(r,{outType:$('outType').value,outVol:n('outVol'),appearance:$('appearance').value})}if(isSubhepatic(r)){syncDrainAccount();let choice=$('drainAccountDay').value;if(drainChoiceNeeded(r.when,records,edit)&&!choice)return alert('Chọn ngày hạch toán dẫn lưu dưới gan.');r.drainAccountDate=choice==='previous'?shiftDay(r.when.slice(0,10),-1):r.when.slice(0,10)}if(!await cloudWrite(r,!!edit))return;
+if(r.meds.length&&!confirm('Xác nhận thuốc thực dùng theo y lệnh hiện tại:\n'+r.meds.map(m=>m.name+' '+m.strength+' — '+m.dose).join('\n')))return;}else if(r.kind==='iv'){if(!$('ivName').value.trim())return alert('Chọn tên dịch / thuốc.');if(r.accuracy!=='Chưa đo'&&$('actual').value==='')return alert('Nhập thể tích thực truyền, kể cả 0.');Object.assign(r,{ivType:$('ivType').value,ivName:$('ivName').value,ivSize:$('ivSize').value==='__other__'?'':$('ivSize').value,planned:$('planned').value===''?null:n('planned'),actual:n('actual'),ivFlush:n('ivFlush'),ivKcalPer100:$('ivKcalPer100').value===''?null:Number($('ivKcalPer100').value)});if(r.ivKcalPer100!=null&&(!Number.isFinite(r.ivKcalPer100)||r.ivKcalPer100<0))return alert('Năng lượng truyền không hợp lệ.')}else if(r.kind==='stool'){if(photoBusy)return alert('Ảnh đang được xử lý.');if(!Number.isInteger(n('stoolCount'))||n('stoolCount')<1)return alert('Nhập số lần hợp lệ.');Object.assign(r,{stoolCount:n('stoolCount'),stoolQuantity:$('stoolQuantity').value,stoolForm:$('stoolForm').value,stoolColor:$('stoolColor').value,stoolPhoto});}else{if(r.accuracy!=='Chưa đo'&&$('outVol').value==='')return alert('Nhập lượng dịch ra, kể cả 0.');Object.assign(r,{outType:$('outType').value,outVol:n('outVol'),appearance:$('appearance').value})}if(isSubhepatic(r)){syncDrainAccount();let choice=$('drainAccountDay').value;if(drainChoiceNeeded(r.when,records,edit)&&!choice)return alert('Chọn ngày hạch toán dẫn lưu dưới gan.');r.drainAccountDate=choice==='previous'?shiftDay(r.when.slice(0,10),-1):r.when.slice(0,10)}if(!linkInfusion(r)||!await cloudWrite(r,!!edit))return;
 const savedDay=recordDay(r),changed=savedDay!==$('day').value;
 reset();selectReportDay(savedDay);tab('report');
 if(!changed&&savedDay===local(new Date()).slice(0,10))$('journal').scrollIntoView({block:'start',behavior:'smooth'})};function isSubhepatic(r){return r.kind==='out'&&r.outType==='Dẫn lưu dưới gan'}function shiftDay(day,n){let d=new Date(day+'T12:00');d.setDate(d.getDate()+n);return local(d).slice(0,10)}function drainChoiceNeeded(when,rows,id){return !rows.some(r=>r.id!==id&&isSubhepatic(r)&&r.when.slice(0,10)===when.slice(0,10)&&r.when<=when)}function syncDrainAccount(){let box=$('drainAccountBox'),sel=$('drainAccountDay');let active=$('kind').value==='out'&&$('outType').value==='Dẫn lưu dưới gan';let when=manualTime?$('when').value:local(new Date());let day=when.slice(0,10);if(!active||!day){box.hidden=true;sel.required=false;sel.disabled=true;drainFormDay='';sel.value='';return}let first=drainChoiceNeeded(when,records,edit),old=edit&&records.find(r=>r.id===edit);if(drainFormDay!==day){drainFormDay=day;sel.value=old&&old.when.slice(0,10)===day&&old.drainAccountDate===shiftDay(day,-1)?'previous':old&&old.when.slice(0,10)===day&&old.drainAccountDate===day?'today':''}box.hidden=!(first||edit);sel.disabled=box.hidden;sel.required=first&&!box.hidden;if(box.hidden)sel.value='today';if(edit&&!first&&!sel.value)sel.value='today';$('drainAccountHint').textContent=first?'Lần đầu trong ngày: bắt buộc chọn ngày dịch thuộc về.':'Có thể chỉnh lại ngày hạch toán.';sel.options[1].textContent='Hôm trước · '+shiftDay(day,-1).split('-').reverse().join('/');sel.options[2].textContent='Hôm nay · '+day.split('-').reverse().join('/')}function bounds(){let a=new Date($('day').value+'T'+$('start').value),b=new Date(a);b.setDate(b.getDate()+1);return [a,b]}function selected(){let[a,b]=bounds();return records.filter(r=>isSubhepatic(r)?recordDay(r)===$('day').value:new Date(r.when)>=a&&new Date(r.when)<b).sort((a,b)=>a.when.localeCompare(b.when))}const batchKeys=['rice','pork','potato','mung','oil','water','yield'];
@@ -1495,7 +2042,7 @@ let lossSnapshot=null;function render(){renderWeek();renderRx();renderVitals();r
 function sourceLines(map,total,cls,label){let items=Object.entries(map).sort((a,b)=>b[1]-a[1]);return '<div class="clinical-group '+cls+'"><div class="clinical-title"><b>'+label+'</b><strong>'+fmt(total)+' ml</strong></div>'+(items.map(([k,v])=>'<div class="clinical-line"><span>'+esc(k)+'</span><b>'+fmt(v)+'</b></div>').join('')||'<div class="clinical-empty">Chưa có lượng dịch đo được</div>')+'</div>'}
 $('sources').innerHTML=sourceLines(ins,I,'in','↓ Dịch vào')+sourceLines(outs,O,'out','↑ Dịch ra');
 let stools=rows.filter(r=>r.kind==='stool'),lastStool=stools.at(-1);$('stoolOverview').innerHTML='<div class="clinical-stool"><div class="clinical-title"><b>Đại tiện</b><strong>'+fmt(stools.reduce((n,r)=>n+r.stoolCount,0))+' lần</strong></div>'+(lastStool?'<small>Gần nhất '+esc(lastStool.when.slice(11,16))+' · '+esc([lastStool.stoolForm,lastStool.stoolColor,lastStool.stoolQuantity].filter(x=>x&&x!=='Chưa đánh giá').join(' · '))+'</small>':'<small>Chưa ghi nhận trong kỳ</small>')+'</div>';
-let mode=$('journalWindow').value,from=$('journalFrom').value,to=$('journalTo').value;$('journalCustom').hidden=mode!=='custom';let journalRows=rows.filter(r=>{if(mode==='all')return true;if(mode==='custom'){let t=r.when.slice(11,16);return !from||!to?true:from<=to?t>=from&&t<=to:t>=from||t<=to}let h=(new Date(r.when)-a)/3600000;return h>=Number(mode)-6&&h<Number(mode)});$('journalCount').textContent=journalRows.length+(journalRows.length!==rows.length?'/'+rows.length:'')+' bản ghi';if($('journalOrder').value==='new')journalRows.reverse();$('entries').innerHTML='';let prevDay='';for(let r of journalRows){let day=r.when.slice(0,10);if(day!==prevDay){let h=document.createElement('div');h.className='history-day';let d=new Date(day+'T00:00');h.textContent=d.toLocaleDateString('vi-VN',{weekday:'long',day:'numeric',month:'numeric',year:'numeric'});$('entries').append(h);prevDay=day}let e=document.createElement('div');e.className='entry timeline-entry '+(r.kind==='out'?'out':'in');let v=amount(r), label=r.kind==='stool'?'Đại tiện':r.kind==='iv'?(r.ivName||r.ivType):r.kind==='out'?r.outType:r.porridge&&r.milk?'Cháo và sữa':r.porridge?'Cháo':r.milk?'Sữa':'Ăn / thuốc';let parts=r.kind==='meal'?[['Cháo',r.porridge],['Sữa',r.milk],['Nước khác',r.water],['Tráng sonde',r.flush],['Pha thuốc',r.medWater]].filter(x=>x[1]>0).map(([k,n])=>k+' '+fmt(n)+' ml'):r.kind==='iv'?[r.planned!=null?'Dự kiến '+fmt(r.planned)+' ml':'', 'Thực truyền '+fmt(r.actual)+' ml',r.ivFlush?'Tráng '+fmt(r.ivFlush)+' ml':''].filter(Boolean):[r.appearance].filter(Boolean);let meds=r.kind==='meal'?(r.meds||[]):[];let subtitle=r.kind==='stool'?[r.stoolForm,r.stoolColor,r.stoolQuantity,r.stoolPhoto?'Có ảnh':''].filter(x=>x&&x!=='Chưa đánh giá').join(' · '):r.kind==='meal'?[r.porridge&&r.milk?'Cháo '+fmt(r.porridge)+' · Sữa '+fmt(r.milk)+' ml':'',...meds.map(m=>[m.name,m.strength,m.dose].filter(Boolean).join(' ')),r.medWater?'Pha thuốc '+fmt(r.medWater)+' ml':'',r.water?'Nước '+fmt(r.water)+' ml':'',r.flush?'Tráng '+fmt(r.flush)+' ml':''].filter(Boolean).join(' · '):r.kind==='iv'?[r.ivFlush?'Tráng '+fmt(r.ivFlush)+' ml':'',r.planned!=null&&r.planned!==r.actual?'Dự kiến '+fmt(r.planned)+' ml':''].filter(Boolean).join(' · '): [r.appearance,isSubhepatic(r)&&r.drainAccountDate?'Tính ngày '+r.drainAccountDate.split('-').reverse().join('/'):'',isSubhepatic(r)&&r.drainAccountDate&&r.drainAccountDate!==r.when.slice(0,10)?'Đổ ngày '+r.when.slice(0,10).split('-').reverse().join('/'):''].filter(Boolean).join(' · ');e.innerHTML='<details class="compact-record"><summary><span class="compact-time">'+esc(r.when.slice(11,16))+'</span><span class="compact-name"><b>'+esc(label)+'</b>'+(subtitle?'<small>'+esc(subtitle)+'</small>':'')+(r.accuracy!=='Đo thực tế'?'<small>'+esc(r.accuracy)+'</small>':'')+'</span><strong class="compact-value">'+(r.kind==='stool'?fmt(r.stoolCount)+' <small>lần</small>':v===null?'Chưa đo':(r.kind==='out'?'−':'+')+fmt(v)+' <small>ml</small>')+'</strong><span class="compact-chevron" aria-hidden="true">›</span></summary><div class="compact-expanded"><small>'+esc((r.kind==='meal'?r.route:r.kind==='iv'?r.ivType:r.kind==='stool'?'Đại tiện':'Dịch ra')+' · '+r.accuracy)+'</small><div class="history-parts">'+parts.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>'+meds.map(m=>'<div class="history-med"><b>'+esc(m.name)+'</b><span>'+esc([m.strength,m.dose].filter(Boolean).join(' · '))+'</span></div>').join('')+(r.kind==='stool'?'<p class="muted">'+esc(desc(r))+'</p>'+(validPhoto(r.stoolPhoto)?'<img class="history-stool-photo" alt="Ảnh phân" src="'+esc(r.stoolPhoto)+'">':''):'')+(r.note?'<p class="muted">'+esc(r.note)+'</p>':'')+'<div class="actions"><button type="button">Sửa</button><button type="button" class="danger">Xóa</button></div></div></details>';if(cloudRole==='admin'){e.querySelectorAll('button')[0].onclick=()=>load(r);e.querySelectorAll('button')[1].onclick=async()=>{if(confirm('Xóa bản ghi này?')&&await cloudDelete(r.id)){if(edit===r.id)reset();render()}}}else{e.querySelector('.actions')?.remove();}$('entries').append(e)}if(!journalRows.length)$('entries').textContent='Không có bản ghi trong khung giờ đã chọn.'}function load(r){if(cloudRole!=='admin')return;reset();edit=r.id;drainFormDay='';manualTime=true;tab('entry');for(let [k,v] of Object.entries(r))if($(k)&&k!=='meds'&&v!==null)$(k).value=v;stoolPhoto=validPhoto(r.stoolPhoto)?r.stoolPhoto:'';refreshStoolPhoto();syncIV(r.ivName||'');syncSize(r.ivSize||'');if(r.meds)r.meds.forEach(med);$('medDetails').open=!!r.meds?.length;if(r.kind==='meal'&&r.milk>0)$('peptamenChoice').value=r.milkProduct==='peptamen_powder_6scoop'&&r.milkDensity===100?'6':r.milkProduct==='peptamen_powder_9scoop'&&r.milkDensity===150?'9':r.milkProduct==='peptamen_powder_55g_250ml'&&r.milkDensity===102.4?'102.4':r.milkDensity!=null?'custom':'';if(r.kind==='meal'&&r.porridgeDensity==null)$('porridgeDensity').value='';$('nutritionExtra').open=r.kind==='meal'&&['porridgeDensity','milkDensity','otherKcal'].some(k=>r[k]!=null);$('editTitle').textContent='Sửa bản ghi';$('cancel').hidden=false;drainFormDay='';show();$('editor').scrollIntoView({behavior:'smooth'})}$('day').onchange=()=>selectReportDay($('day').value||local(new Date()).slice(0,10));$('start').onchange=render;function download(name,data,type){let a=document.createElement('a'),url=URL.createObjectURL(new Blob([data],{type}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}$('backup').onclick=()=>download('flow-backup.json',JSON.stringify(records,null,2),'application/json');$('csv').onclick=()=>{let cell=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"';download('flow-'+$('day').value+'.csv','\ufeff'+[['Thời điểm','Ngày hạch toán dẫn lưu','Loại','Nguồn','Dịch vào ml','Dịch ra ml','Chi tiết','Độ chính xác','Ghi chú'],...selected().map(r=>[r.when,r.drainAccountDate||'',r.kind,title(r),r.kind==='out'?'':amount(r),r.kind==='out'?amount(r):'',desc(r),r.accuracy,r.note])].map(row=>row.map(cell).join(',')).join('\r\n'),'text/csv;charset=utf-8')};$('restore').onchange=async e=>{try{let data=JSON.parse(await e.target.files[0].text());if(!Array.isArray(data)||!data.every(r=>typeof r.id==='string'&&Number.isFinite(+new Date(r.when))&&['meal','iv','out','stool'].includes(r.kind)&&(r.kind!=='stool'||(Number.isInteger(r.stoolCount)&&r.stoolCount>0&&(!r.stoolPhoto||validPhoto(r.stoolPhoto))))&& (r.kind!=='meal'||Array.isArray(r.meds))&&(amount(r)===null||fluidParts(r).every(([,v])=>Number.isFinite(v)&&v>=0)&&Number.isFinite(amount(r)))))throw Error();if(cloudRole==='admin'&&confirm('Nhập các bản ghi chưa có vào máy chủ?'))await importRows(data)}catch{alert('Bản sao không hợp lệ')}e.target.value=''};let stoolPhoto='',photoBusy=false,photoGeneration=0;function validPhoto(x){return typeof x==='string'&&x.startsWith('data:image/jpeg;base64,')&&x.length<500000&&/^[A-Za-z0-9+/=]+$/.test(x.slice(23))}function refreshStoolPhoto(){$('stoolPhotoBox').hidden=!stoolPhoto;if(stoolPhoto)$('stoolPreview').src=stoolPhoto;else $('stoolPreview').removeAttribute('src')} $('stoolAlert').textContent='Nếu phân đen như hắc ín, có máu hoặc bạc màu mới xuất hiện, báo nhân viên y tế; không dựa vào ảnh để chẩn đoán.';$('removeStoolPhoto').onclick=()=>{photoGeneration++;photoBusy=false;stoolPhoto='';$('stoolFile').value='';refreshStoolPhoto()};$('stoolFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;let gen=++photoGeneration;photoBusy=true;let url=URL.createObjectURL(f);try{let im=new Image();im.src=url;await im.decode();let scale=Math.min(1,720/Math.max(im.width,im.height));let c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*scale));c.height=Math.max(1,Math.round(im.height*scale));c.getContext('2d').drawImage(im,0,0,c.width,c.height);let result=c.toDataURL('image/jpeg',0.65);if(!validPhoto(result))throw Error();if(gen===photoGeneration){stoolPhoto=result;refreshStoolPhoto()}}catch{if(gen===photoGeneration)alert('Không đọc được ảnh. Thử ảnh JPEG hoặc PNG.')}finally{URL.revokeObjectURL(url);if(gen===photoGeneration)photoBusy=false}};function updateTime(){syncDrainAccount();$('timeSummary').textContent=manualTime?dateVI($('when').value):'Giờ tự động khi lưu';$('changeTime').textContent=$('timeFields').hidden?'Chỉnh giờ':'Thu gọn'}function fillTime(){let v=$('when').value||local(new Date());$('manualDate').value=v.slice(0,10);$('manualHour').value=v.slice(11,13);$('manualMinute').value=v.slice(14,16)}$('changeTime').onclick=()=>{let f=$('timeFields');if(f.hidden){if(!manualTime)$('when').value=local(new Date());fillTime();f.hidden=false}else f.hidden=true;updateTime()};for(let id of ['manualDate','manualHour','manualMinute'])$(id).onchange=()=>{manualTime=true;$('when').value=$('manualDate').value+'T'+$('manualHour').value+':'+$('manualMinute').value;updateTime()};function tab(p){if(p!=='entry')$('dailyMeds').open=false;if(p!=='settings')resetPatientPrompt();if(cloudRole!=='admin'&&p!=='settings')p='report';if(p==='settings'&&cloudRole==='admin')renderMetrics();document.querySelectorAll('[data-page]').forEach(e=>e.hidden=e.dataset.page!==p);document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===p);b.setAttribute('aria-current',b.dataset.tab===p?'page':'false')});$('overview').hidden=p!=='report';if(p==='entry'&&!manualTime){$('when').value=local(new Date());show()}placeEntryRx();window.scrollTo(0,0);rxCheck()}document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{if($('kind').value!==b.dataset.kind&&edit){if(!confirm('Đổi loại bản ghi đang sửa?'))return;} $('kind').value=b.dataset.kind;show()});document.querySelectorAll('[data-quick]').forEach(b=>b.onclick=()=>{if(edit&&!confirm('Bỏ bản ghi đang sửa để tạo bản ghi mới?'))return; if(edit)reset(); $('kind').value=b.dataset.quick;tab('entry');show()});for(let id of ['journalWindow','journalOrder','journalFrom','journalTo'])$(id).onchange=render;syncIV();show();render();tab('report');
+let mode=$('journalWindow').value,from=$('journalFrom').value,to=$('journalTo').value;$('journalCustom').hidden=mode!=='custom';let journalRows=rows.filter(r=>{if(mode==='all')return true;if(mode==='custom'){let t=r.when.slice(11,16);return !from||!to?true:from<=to?t>=from&&t<=to:t>=from||t<=to}let h=(new Date(r.when)-a)/3600000;return h>=Number(mode)-6&&h<Number(mode)});$('journalCount').textContent=journalRows.length+(journalRows.length!==rows.length?'/'+rows.length:'')+' bản ghi';if($('journalOrder').value==='new')journalRows.reverse();$('entries').innerHTML='';let prevDay='';for(let r of journalRows){let day=r.when.slice(0,10);if(day!==prevDay){let h=document.createElement('div');h.className='history-day';let d=new Date(day+'T00:00');h.textContent=d.toLocaleDateString('vi-VN',{weekday:'long',day:'numeric',month:'numeric',year:'numeric'});$('entries').append(h);prevDay=day}let e=document.createElement('div');e.className='entry timeline-entry '+(r.kind==='out'?'out':'in');let v=amount(r), label=r.kind==='stool'?'Đại tiện':r.kind==='iv'?(r.ivName||r.ivType):r.kind==='out'?r.outType:r.porridge&&r.milk?'Cháo và sữa':r.porridge?'Cháo':r.milk?'Sữa':'Ăn / thuốc';let parts=r.kind==='meal'?[['Cháo',r.porridge],['Sữa',r.milk],['Nước khác',r.water],['Tráng sonde',r.flush],['Pha thuốc',r.medWater]].filter(x=>x[1]>0).map(([k,n])=>k+' '+fmt(n)+' ml'):r.kind==='iv'?[r.planned!=null?'Dự kiến '+fmt(r.planned)+' ml':'', 'Thực truyền '+fmt(r.actual)+' ml',r.ivFlush?'Tráng '+fmt(r.ivFlush)+' ml':''].filter(Boolean):[r.appearance].filter(Boolean);let meds=r.kind==='meal'?(r.meds||[]):[];let subtitle=r.kind==='stool'?[r.stoolForm,r.stoolColor,r.stoolQuantity,r.stoolPhoto?'Có ảnh':''].filter(x=>x&&x!=='Chưa đánh giá').join(' · '):r.kind==='meal'?[r.porridge&&r.milk?'Cháo '+fmt(r.porridge)+' · Sữa '+fmt(r.milk)+' ml':'',...meds.map(m=>[m.name,m.strength,m.dose].filter(Boolean).join(' ')),r.medWater?'Pha thuốc '+fmt(r.medWater)+' ml':'',r.water?'Nước '+fmt(r.water)+' ml':'',r.flush?'Tráng '+fmt(r.flush)+' ml':''].filter(Boolean).join(' · '):r.kind==='iv'?[r.ivFlush?'Tráng '+fmt(r.ivFlush)+' ml':'',r.planned!=null&&r.planned!==r.actual?'Dự kiến '+fmt(r.planned)+' ml':''].filter(Boolean).join(' · '): [r.appearance,isSubhepatic(r)&&r.drainAccountDate?'Tính ngày '+r.drainAccountDate.split('-').reverse().join('/'):'',isSubhepatic(r)&&r.drainAccountDate&&r.drainAccountDate!==r.when.slice(0,10)?'Đổ ngày '+r.when.slice(0,10).split('-').reverse().join('/'):''].filter(Boolean).join(' · ');e.innerHTML='<details class="compact-record"><summary><span class="compact-time">'+esc(r.when.slice(11,16))+'</span><span class="compact-name"><b>'+esc(label)+'</b>'+(subtitle?'<small>'+esc(subtitle)+'</small>':'')+(r.accuracy!=='Đo thực tế'?'<small>'+esc(r.accuracy)+'</small>':'')+'</span><strong class="compact-value">'+(r.kind==='stool'?fmt(r.stoolCount)+' <small>lần</small>':v===null?'Chưa đo':(r.kind==='out'?'−':'+')+fmt(v)+' <small>ml</small>')+'</strong><span class="compact-chevron" aria-hidden="true">›</span></summary><div class="compact-expanded"><small>'+esc((r.kind==='meal'?r.route:r.kind==='iv'?r.ivType:r.kind==='stool'?'Đại tiện':'Dịch ra')+' · '+r.accuracy)+'</small><div class="history-parts">'+parts.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>'+meds.map(m=>'<div class="history-med"><b>'+esc(m.name)+'</b><span>'+esc([m.strength,m.dose].filter(Boolean).join(' · '))+'</span></div>').join('')+(r.kind==='stool'?'<p class="muted">'+esc(desc(r))+'</p>'+(validPhoto(r.stoolPhoto)?'<img class="history-stool-photo" alt="Ảnh phân" src="'+esc(r.stoolPhoto)+'">':''):'')+(r.note?'<p class="muted">'+esc(r.note)+'</p>':'')+'<div class="actions"><button type="button">Sửa</button><button type="button" class="danger">Xóa</button></div></div></details>';if(cloudRole==='admin'){const tools=e.querySelector('.actions');tools.className='cornerActions';e.querySelector('.compact-expanded').prepend(tools);actionIcon(tools.children[0],'edit','Sửa bản ghi '+r.when.replace('T',' '));actionIcon(tools.children[1],'remove','Xóa bản ghi '+r.when.replace('T',' '));tools.children[0].onclick=()=>load(r);tools.children[1].onclick=async()=>{if(confirm('Xóa bản ghi này?')&&await cloudDelete(r.id)){if(edit===r.id)reset();render()}}}else{e.querySelector('.actions')?.remove();}$('entries').append(e)}if(!journalRows.length)$('entries').textContent='Không có bản ghi trong khung giờ đã chọn.'}function load(r){if(cloudRole!=='admin')return;reset();edit=r.id;drainFormDay='';manualTime=true;tab('entry');for(let [k,v] of Object.entries(r))if($(k)&&k!=='meds'&&v!==null)$(k).value=v;stoolPhoto=validPhoto(r.stoolPhoto)?r.stoolPhoto:'';refreshStoolPhoto();syncIV(r.ivName||'');syncSize(r.ivSize||'');if(r.meds)r.meds.forEach(med);$('medDetails').open=!!r.meds?.length;if(r.kind==='meal'&&r.milk>0)$('peptamenChoice').value=r.milkProduct==='peptamen_powder_6scoop'&&r.milkDensity===100?'6':r.milkProduct==='peptamen_powder_9scoop'&&r.milkDensity===150?'9':r.milkProduct==='peptamen_powder_55g_250ml'&&r.milkDensity===102.4?'102.4':r.milkDensity!=null?'custom':'';if(r.kind==='meal'&&r.porridgeDensity==null)$('porridgeDensity').value='';$('nutritionExtra').open=r.kind==='meal'&&['porridgeDensity','milkDensity','otherKcal'].some(k=>r[k]!=null);$('editTitle').textContent='Sửa bản ghi';$('cancel').hidden=false;drainFormDay='';show();$('editor').scrollIntoView({behavior:'smooth'})}$('day').onchange=()=>selectReportDay($('day').value||local(new Date()).slice(0,10));$('start').onchange=render;function download(name,data,type){let a=document.createElement('a'),url=URL.createObjectURL(new Blob([data],{type}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}$('backup').onclick=()=>download('flow-backup.json',JSON.stringify(records,null,2),'application/json');$('csv').onclick=()=>{let cell=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"';download('flow-'+$('day').value+'.csv','\ufeff'+[['Thời điểm','Ngày hạch toán dẫn lưu','Loại','Nguồn','Dịch vào ml','Dịch ra ml','Chi tiết','Độ chính xác','Ghi chú'],...selected().map(r=>[r.when,r.drainAccountDate||'',r.kind,title(r),r.kind==='out'?'':amount(r),r.kind==='out'?amount(r):'',desc(r),r.accuracy,r.note])].map(row=>row.map(cell).join(',')).join('\r\n'),'text/csv;charset=utf-8')};$('restore').onchange=async e=>{try{let data=JSON.parse(await e.target.files[0].text());if(!Array.isArray(data)||!data.every(r=>typeof r.id==='string'&&Number.isFinite(+new Date(r.when))&&['meal','iv','out','stool'].includes(r.kind)&&(r.kind!=='stool'||(Number.isInteger(r.stoolCount)&&r.stoolCount>0&&(!r.stoolPhoto||validPhoto(r.stoolPhoto))))&& (r.kind!=='meal'||Array.isArray(r.meds))&&(amount(r)===null||fluidParts(r).every(([,v])=>Number.isFinite(v)&&v>=0)&&Number.isFinite(amount(r)))))throw Error();if(cloudRole==='admin'&&confirm('Nhập các bản ghi chưa có vào máy chủ?'))await importRows(data)}catch{alert('Bản sao không hợp lệ')}e.target.value=''};let stoolPhoto='',photoBusy=false,photoGeneration=0;function validPhoto(x){return typeof x==='string'&&x.startsWith('data:image/jpeg;base64,')&&x.length<500000&&/^[A-Za-z0-9+/=]+$/.test(x.slice(23))}function refreshStoolPhoto(){$('stoolPhotoBox').hidden=!stoolPhoto;if(stoolPhoto)$('stoolPreview').src=stoolPhoto;else $('stoolPreview').removeAttribute('src')} $('stoolAlert').textContent='Nếu phân đen như hắc ín, có máu hoặc bạc màu mới xuất hiện, báo nhân viên y tế; không dựa vào ảnh để chẩn đoán.';actionIcon($('removeStoolPhoto'),'remove','Bỏ ảnh').onclick=()=>{photoGeneration++;photoBusy=false;stoolPhoto='';$('stoolFile').value='';refreshStoolPhoto()};$('stoolFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;let gen=++photoGeneration;photoBusy=true;let url=URL.createObjectURL(f);try{let im=new Image();im.src=url;await im.decode();let scale=Math.min(1,720/Math.max(im.width,im.height));let c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*scale));c.height=Math.max(1,Math.round(im.height*scale));c.getContext('2d').drawImage(im,0,0,c.width,c.height);let result=c.toDataURL('image/jpeg',0.65);if(!validPhoto(result))throw Error();if(gen===photoGeneration){stoolPhoto=result;refreshStoolPhoto()}}catch{if(gen===photoGeneration)alert('Không đọc được ảnh. Thử ảnh JPEG hoặc PNG.')}finally{URL.revokeObjectURL(url);if(gen===photoGeneration)photoBusy=false}};function updateTime(){if($('ivSchedule').dataset.day!==mealMoment().slice(0,10))ivChoices();if($('mealRx').dataset.day!==mealMoment().slice(0,10))renderMealRx();syncDrainAccount();$('timeSummary').textContent=manualTime?dateVI($('when').value):'Giờ tự động khi lưu';actionIcon($('changeTime'),$('timeFields').hidden?'edit':'fold',$('timeFields').hidden?'Chỉnh giờ':'Thu gọn')}function fillTime(){let v=$('when').value||local(new Date());$('manualDate').value=v.slice(0,10);$('manualHour').value=v.slice(11,13);$('manualMinute').value=v.slice(14,16)}$('changeTime').onclick=()=>{let f=$('timeFields');if(f.hidden){if(!manualTime)$('when').value=local(new Date());fillTime();f.hidden=false}else f.hidden=true;updateTime()};for(let id of ['manualDate','manualHour','manualMinute'])$(id).onchange=()=>{manualTime=true;$('when').value=$('manualDate').value+'T'+$('manualHour').value+':'+$('manualMinute').value;updateTime()};function tab(p){if(p!=='entry')$('dailyMeds').open=false;else if(wideLayout.matches&&$('editor').hidden)$('dailyMeds').open=true;if(p!=='settings')resetPatientPrompt();if(cloudRole!=='admin'&&p!=='settings')p='report';if(p==='settings'&&cloudRole==='admin')renderMetrics();document.querySelectorAll('[data-page]').forEach(e=>e.hidden=e.dataset.page!==p);document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===p);b.setAttribute('aria-current',b.dataset.tab===p?'page':'false')});$('overview').hidden=p!=='report';if(p==='entry'&&!manualTime){$('when').value=local(new Date());show()}placeEntryRx();window.scrollTo(0,0);rxCheck()}document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{if($('kind').value!==b.dataset.kind&&edit){if(!confirm('Đổi loại bản ghi đang sửa?'))return;} $('kind').value=b.dataset.kind;show()});document.querySelectorAll('[data-quick]').forEach(b=>b.onclick=()=>{if(edit&&!confirm('Bỏ bản ghi đang sửa để tạo bản ghi mới?'))return; if(edit)reset(); $('kind').value=b.dataset.quick;tab('entry');show()});for(let id of ['journalWindow','journalOrder','journalFrom','journalTo'])$(id).onchange=render;syncIV();show();render();tab('report');
 const production = [
   'https://fluid-tracker-xi.vercel.app',
   'https://fluid-tracker-molly-mocus-projects.vercel.app'
@@ -1508,7 +2055,7 @@ function stopLive(){liveGeneration++;clearTimeout(liveRetry);clearTimeout(liveTi
 function requestLiveRefresh(){livePending=true;clearTimeout(liveTimer);liveTimer=setTimeout(async()=>{if(!cloudRole)return;if(edit||document.hidden)return;if(cloudBusy){requestLiveRefresh();return}livePending=false;await refreshCloud()},400)}
 async function startLive(){stopLive();let g=liveGeneration;if(!cloudSession||!cloudRole)return;try{let jwt=await token();if(g!==liveGeneration)return;let ws=new WebSocket(SB.replace(/^https:/,'wss:')+'/realtime/v1/websocket?apikey='+encodeURIComponent(PK)+'&vsn=1.0.0');liveSocket=ws;let topic='realtime:fluid-sync',join=String(++liveRef);const send=(t,event,payload,ref,jr=null)=>{if(ws.readyState===1)ws.send(JSON.stringify({topic:t,event,payload,ref,join_ref:jr}))};ws.onopen=()=>{if(g!==liveGeneration)return;liveAck=Date.now();send(topic,'phx_join',{config:{broadcast:{ack:false,self:false},presence:{enabled:false,key:''},postgres_changes:[{event:'UPDATE',schema:'public',table:'fluid_sync_signal'}],private:false},access_token:jwt},join,join);liveBeat=setInterval(async()=>{if(g!==liveGeneration)return;if(Date.now()-liveAck>55000){ws.close();return}try{let t=await token();if(g!==liveGeneration)return;if(t!==jwt){jwt=t;send(topic,'access_token',{access_token:t},String(++liveRef),join)}send('phoenix','heartbeat',{},String(++liveRef))}catch{ws.close()}},20000)};ws.onmessage=e=>{if(g!==liveGeneration)return;let m;try{m=JSON.parse(e.data)}catch{return}if(m.event==='phx_reply'){liveAck=Date.now();if(m.ref===join){if(m.payload?.status!=='ok'||!m.payload?.response?.postgres_changes?.length){ws.close();return}liveReady=true;$('liveStatus').textContent='Realtime đã kết nối';requestLiveRefresh()}}else if(m.event==='postgres_changes'){requestLiveRefresh()}else if(m.event==='phx_error'||m.event==='phx_close'){ws.close()}else if(m.event==='system'&&m.payload?.status==='error'){ws.close()}};ws.onerror=()=>ws.close();ws.onclose=()=>{if(g!==liveGeneration)return;clearInterval(liveBeat);liveReady=false;liveSocket=null;$('liveStatus').textContent='Realtime mất kết nối · tải lại mỗi 15 giây';liveRetry=setTimeout(()=>{if(cloudRole&&cloudSession)startLive()},5000)}}catch{if(g!==liveGeneration)return;$('liveStatus').textContent='Đồng bộ dự phòng mỗi 15 giây';liveRetry=setTimeout(()=>{if(cloudRole&&cloudSession)startLive()},5000)}}
 function status(m){$('cloudStatus').textContent=m;}
-function gate(m){clearRx();$('linkManager').open=false;$('linkList').replaceChildren();resetPatientPrompt();$('patientStatus').textContent='';$('reportIdentity').open=false;$('recap').open=false;clearDoctor();$('patientName').value='';$('rememberPatient').checked=false;vitalRows=[];vitalUnavailable=false;resetVital();$('vSettings').open=false;$('vConfig').reset();stopLive();$('sessionLoading').hidden=true;cloudRole='';cloudUser=null;records=[];nutritionBatches={};nutritionPlans={};patientMetrics={};metricsDraftDay='';planDraftDay='';batchDraftDay='';$('appMain').hidden=true;$('appTabs').hidden=true;$('authGate').hidden=false;$('authStatus').textContent=m||'Chỉ tài khoản được cấp quyền mới xem được dữ liệu.';try{reset();render()}catch{}}
+function gate(m){clearResume();clearRx();$('linkManager').open=false;$('linkList').replaceChildren();resetPatientPrompt();$('patientStatus').textContent='';$('reportIdentity').open=false;$('recap').open=false;clearDoctor();$('patientName').value='';$('rememberPatient').checked=false;vitalRows=[];vitalUnavailable=false;resetVital();$('vSettings').open=false;$('vConfig').reset();stopLive();$('sessionLoading').hidden=true;cloudRole='';cloudUser=null;records=[];nutritionBatches={};nutritionPlans={};patientMetrics={};metricsDraftDay='';planDraftDay='';batchDraftDay='';$('appMain').hidden=true;$('appTabs').hidden=true;$('authGate').hidden=false;$('authStatus').textContent=m||'Chỉ tài khoản được cấp quyền mới xem được dữ liệu.';try{reset();render()}catch{}}
 function storeSession(v){cloudSession=v;try{sessionStorage.removeItem(AUTHKEY);localStorage.removeItem(AUTHKEY);if(v){let target=$('rememberDevice').checked?localStorage:sessionStorage;target.setItem(AUTHKEY,JSON.stringify(v));}}catch{}}
 async function request(path,{method='GET',body,token,prefer,range}={}){let h={apikey:PK,Accept:'application/json'};if(token)h.Authorization='Bearer '+token;if(body!==undefined)h['Content-Type']='application/json';if(prefer)h.Prefer=prefer;if(range)h.Range=range;let res=await fetch(SB+path,{method,headers:h,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});let t=await res.text(),d;try{d=t?JSON.parse(t):null}catch{d=null}if(!res.ok){let e=new Error(d?.msg||d?.message||d?.error_description||d?.error||'Lỗi kết nối ('+res.status+')');e.status=res.status;throw e}return d}
 function normalizeSession(d){return {access_token:d.access_token,refresh_token:d.refresh_token,expires_at:d.expires_at||Math.floor(Date.now()/1000)+(d.expires_in||3600)}}
@@ -1518,7 +2065,7 @@ async function roleCheck(){let user=await request('/auth/v1/user',{token:await t
 async function readAll(){let all=[];for(let offset=0;;offset+=100){let page=await db('fluid_records?select=id,payload&order=id.asc&limit=100&offset='+offset);if(!Array.isArray(page))throw Error('Không đọc được nhật ký');all.push(...page.map(x=>x.payload));if(page.length<100)return all}}
 function showRole(){loadPatient();$('sessionLoading').hidden=true;let admin=cloudRole==='admin';$('appMain').hidden=false;$('appTabs').hidden=false;document.querySelector('[data-tab="entry"]').hidden=!admin;document.querySelectorAll('#tools .settings-group').forEach(e=>{if(e.id!=='sessionSettings')e.hidden=!admin});$('authGate').hidden=true;$('accountLabel').textContent=(admin?'Admin':'Chỉ xem')+' · '+cloudUser.email;$('ownerEmail').textContent=cloudUser.email;tab('report');render();status('Đã đồng bộ · '+new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}));$('importLocal').textContent='Nhập '+legacyRecords.length+' bản ghi cũ từ máy này';$('importLocal').disabled=!legacyRecords.length;}
 async function logEvent(event){try{await db('fluid_access_log',{method:'POST',body:{event}})}catch{}}
-async function openSession(event='open'){let g=++cloudGeneration;let x=await roleCheck();let [rows,batches,plans,metrics,vs,rx]=await Promise.all([readAll(),readBatches(),readPlans(),readMetrics(),readVitals().catch(()=>null),readRx().catch(()=>null)]);if(g!==cloudGeneration)return;rxLoaded=rx!==null;rxRows=rx||[];vitalUnavailable=vs===null;vitalRows=vs||[];nutritionBatches=batches;nutritionPlans=plans;patientMetrics=metrics;metricsDraftDay='';planDraftDay='';batchDraftDay='';cloudUser=x.user;cloudRole=x.role;records=rows;showRole();startLive();await logEvent(event);if(cloudRole==='admin')await loadAdmin()}
+async function openSession(event='open'){let g=++cloudGeneration;let x=await roleCheck();let [rows,batches,plans,metrics,vs,rx]=await Promise.all([readAll(),readBatches(),readPlans(),readMetrics(),readVitals().catch(()=>null),readRx().catch(()=>null)]);if(g!==cloudGeneration)return;rxLoaded=rx!==null;rxRows=rx||[];vitalUnavailable=vs===null;vitalRows=vs||[];nutritionBatches=batches;nutritionPlans=plans;patientMetrics=metrics;metricsDraftDay='';planDraftDay='';batchDraftDay='';cloudUser=x.user;cloudRole=x.role;records=rows;showRole();resumePage();startLive();await logEvent(event);if(cloudRole==='admin')await loadAdmin()}
 $('googleLogin').onclick=async()=>{if(cloudBusy)return;cloudBusy=true;$('googleLogin').disabled=true;$('authStatus').textContent='Đang chuyển đến Google…';try{let bytes=crypto.getRandomValues(new Uint8Array(32)),verifier=Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('');let hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier));let challenge=btoa(String.fromCharCode(...new Uint8Array(hash))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');sessionStorage.setItem('fluid-oauth-pkce',JSON.stringify({verifier,remember:$('rememberDevice').checked}));let params=new URLSearchParams({provider:'google',redirect_to:location.origin+'/',code_challenge:challenge,code_challenge_method:'s256',prompt:'select_account'});location.assign(SB+'/auth/v1/authorize?'+params)}catch(e){$('authStatus').textContent='Không mở được Google: '+e.message;cloudBusy=false;$('googleLogin').disabled=false}};
 $('logoutBtn').onclick=async()=>{let old=cloudSession;cloudGeneration++;storeSession(null);gate('Đã đăng xuất.');if(old?.access_token)try{await request('/auth/v1/logout',{method:'POST',token:old.access_token})}catch{}};
 async function refreshCloud(){if(cloudBusy||!cloudSession)return;cloudBusy=true;try{let g=cloudGeneration;let x=await roleCheck(),[rows,batches,plans,metrics,vs,rx]=await Promise.all([readAll(),readBatches(),readPlans(),readMetrics(),readVitals().catch(()=>null),readRx().catch(()=>null)]);if(g!==cloudGeneration)return;rxLoaded=rx!==null;rxRows=rx||[];vitalUnavailable=vs===null;vitalRows=vs||[];nutritionBatches=batches;nutritionPlans=plans;patientMetrics=metrics;let changed=cloudRole!==x.role;cloudRole=x.role;cloudUser=x.user;records=rows;if(changed)showRole();else render();status('Đã đồng bộ · '+new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}));if(cloudRole==='admin')await loadAdmin()}catch(e){if(e.status===401||e.status===403||e.message.includes('cấp quyền')||e.message.includes('Google đã xác minh')){cloudGeneration++;storeSession(null);gate('Phiên hết hạn hoặc quyền đã bị thu hồi.')}else status('Chưa đồng bộ: '+e.message)}finally{cloudBusy=false}}
@@ -1535,6 +2082,175 @@ async function loadAdmin(){if(cloudRole!=='admin')return;try{let members=await d
 $('inviteBtn').onclick=async()=>{if(cloudRole!=='admin')return;let email=$('inviteEmail').value.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return alert('Email không hợp lệ');try{await db('fluid_members',{method:'POST',body:{email,role:'viewer'}});$('inviteEmail').value='';await loadAdmin();alert('Đã cấp quyền. Gửi link cho người này để họ đăng nhập bằng đúng tài khoản Google.')}catch(e){alert(e.message)}};
 function loading(m){$('authGate').hidden=true;$('appMain').hidden=true;$('appTabs').hidden=true;$('sessionLoading').hidden=false;$('loadingText').textContent=m||'Đang khôi phục phiên đăng nhập…';$('retrySession').hidden=true;$('resetSession').hidden=true}
 function retryable(e){return !e.status||e.status===429||e.status>=500}
+const wideLayout=matchMedia('(min-width:1100px) and (min-height:580px)');
+const settingsList=$('tools').querySelector('.stack-list');
+const settingsOrder=[...settingsList.children];
+function arrangeWorkspace(){
+  if(wideLayout.matches){
+    $("vSettings").querySelector("summary").innerHTML='<span class="stack-icon">♡</span><span class="stack-heading"><b>Huyết áp và nhịp tim</b><small>Giờ đo và ngưỡng cảnh báo</small></span><span class="stack-arrow">›</span>';
+    const sections=[
+      ['Hồ sơ & theo dõi',['reportIdentity','metricsSettings','fluidSettings','vSettings']],
+      ['Thuốc & báo cáo',['rxSettings','reportSettings','linkManager']],
+      ['Tài khoản & dữ liệu',['sessionSettings','sharingSettings','storageSettings']]
+    ];
+    for(const [label,ids] of sections){
+      const col=document.createElement('div');col.className='settingsColumn';
+      const title=document.createElement('h3');title.textContent=label;
+      col.append(title,...ids.map($));settingsList.append(col)
+    }
+    const left=document.createElement('div');left.id='entryPanel';
+    $('editor').prepend(left);left.append($('editor').querySelector('.entryHeading'),$('form'));
+    if(!$('editor').hidden)$('dailyMeds').open=true;
+  }else if($('entryPanel')){
+    $("vSettings").querySelector("summary").textContent="Giờ đo & ngưỡng tim mạch";
+    settingsList.replaceChildren(...settingsOrder);
+    $('editor').prepend($('entryPanel').firstElementChild);
+    $('editor').append($('form'));$('entryPanel').remove();
+    $('dailyMeds').open=false
+  }
+  placeEntryRx()
+}
+arrangeWorkspace();
+wideLayout.addEventListener('change',arrangeWorkspace);
+
+if('scrollRestoration' in history)history.scrollRestoration='manual';
+const resumeKey='fluid.reload.2';
+let resumeReady=false;
+function clearResume(){
+  resumeReady=false;
+  try{sessionStorage.removeItem(resumeKey)}catch{}
+}
+function formValues(root){
+  return Object.fromEntries([...root.querySelectorAll('input[id],select[id],textarea[id]')]
+    .filter(el=>!['password','file','submit','button'].includes(el.type))
+    .map(el=>[el.id,el.type==='checkbox'?el.checked:el.value]))
+}
+function applyValues(root,data){
+  if(!data)return;
+  for(const el of root.querySelectorAll('input[id],select[id],textarea[id]')){
+    if(!Object.hasOwn(data,el.id)||['file','password'].includes(el.type))continue;
+    if(el.type==='checkbox')el.checked=data[el.id]===true;
+    else el.value=data[el.id]
+  }
+}
+const viewIds='day start rangeFrom rangeTo journalWindow journalOrder journalFrom journalTo vDays'.split(' ');
+function capturePage(){
+  if(!resumeReady||!cloudRole||!cloudUser||$('appMain').hidden)return;
+  const state={user:cloudUser.id||cloudUser.email,role:cloudRole,
+    scrolls:[...document.querySelectorAll('.settingsColumn,#entryPanel,#dailyMeds')].map(el=>el.scrollTop),wide:wideLayout.matches,
+    page:document.querySelector('#appTabs [aria-current="page"]')?.dataset.tab||'report',
+    y:scrollY,open:[...document.querySelectorAll('#appMain details[id][open]')].map(d=>d.id),
+    view:Object.fromEntries(viewIds.filter(id=>$(id)).map(id=>[id,$(id).value]))};
+  if(cloudRole==='admin'){
+    state.patientDirty=patientDirty;
+    state.entry={edit,manualTime,ivAuto,time:!$('timeFields').hidden,fields:formValues($('editor')),photo:stoolPhoto,
+      meds:[...$('meds').children].map(el=>Object.fromEntries(['group','name','strength','dose','savedName','strengthSelect'].map(k=>[k,el.querySelector('.'+k).value])))};
+    if(!$('rxForm').hidden&&rxDraft){
+      state.rx={iv:rxDraft.iv,clocks:clockParts(),combo:rxDraft.combo,rows:rxDraft.rows.map(r=>[r.plan,r.seq]),fields:formValues($('rxForm')),
+        cards:[...$('rxItems').children].map(c=>({plan:c.plan?.plan,meal:c.read().with_meal,open:c.open,values:[...c.querySelectorAll('select,input')].map(el=>el.value)}))};
+    }
+    if(!$('vitalForm').hidden)state.vital={id:draftVital?.id,stamp:stamps.get(draftVital),fields:formValues($('vitalForm'))};
+    if(!$('rxEdit').hidden&&rxEditing)state.log={day:rxEditing.day,slot:rxEditing.slot,plan:rxEditing.p.plan,seq:rxEditing.p.seq,log:rxEditing.log?.seq,fields:formValues($('rxEdit'))};
+    for(const id of ['batchPanel','planPanel','metricsSettings','vSettings','patientForm']){
+      const el=$(id);
+      if(el?.closest('details')?.open)state[id]=formValues(el)
+    }
+  }
+  try{sessionStorage.setItem(resumeKey,JSON.stringify(state))}catch{
+    try{delete state.entry?.photo;sessionStorage.setItem(resumeKey,JSON.stringify(state))}catch{clearResume()}
+  }
+}
+window.addEventListener('pagehide',capturePage);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)capturePage()});
+function restoreSchedule(d){
+  const plans=rxPlans('9999-12-31');
+  const rows=d.rows.map(([plan,seq])=>plans.find(r=>r.plan===plan&&r.seq===seq));
+  if(rows.some(r=>!r)||!rxLoaded)throw Error('Lịch đã thay đổi hoặc chưa tải xong');
+  beginRx(rows,d.combo,false,d.iv);
+  $('rxItems').replaceChildren();
+  for(const item of d.cards){
+    const card=(d.iv?infusionCard:addRxItem)(rows.find(r=>r.plan===item.plan));
+    const fields=card.querySelectorAll('select,input');
+    fields.forEach((el,i)=>{
+      if(el.type==='checkbox'){el.checked=!!item.meal;el.onchange();return}
+      if(el.disabled||el.value===item.values[i])return;
+      el.value=item.values[i];
+      el.dispatchEvent(new Event(el.tagName==='SELECT'?'change':'input'))
+    });
+  }
+  if(d.iv)updateInfusionCards();
+  Array.from($('rxItems').children).forEach((card,i)=>card.open=d.cards[i].open??true);
+  applyValues($('rxForm'),d.fields);
+  setClocks(d.clocks||d.fields.rxTimes?.trim().split(/[,;\s]+/).map(t=>t.split(':')));clockCheck()
+}
+function restoreEntry(d){
+  if(d.edit!=null){
+    const record=records.find(r=>r.id===d.edit);
+    if(!record)throw Error('Bản ghi đang sửa không còn tồn tại');
+    load(record)
+  }
+  manualTime=d.manualTime;ivAuto=d.ivAuto;
+  applyValues($('editor'),d.fields);syncIV(d.fields.ivName);syncSize(d.fields.ivSize);
+  ivChoices();
+  if(d.fields.ivSchedule&&!Array.from($('ivSchedule').options).some(o=>o.value===d.fields.ivSchedule))$('ivSchedule').add(new Option('Kiểm tra lại lịch truyền',d.fields.ivSchedule));
+  $('meds').replaceChildren();
+  for(const m of d.meds){
+    med(m);
+    const row=$('meds').lastElementChild;
+    for(const k of ['savedName','strengthSelect']){
+      const el=row.querySelector('.'+k);el.value=m[k];el.onchange()
+    }
+    for(const k of ['name','strength','dose'])row.querySelector('.'+k).value=m[k]
+  }
+  $('timeFields').hidden=!d.time;
+  stoolPhoto=validPhoto(d.photo)?d.photo:'';refreshStoolPhoto();
+  show();applyValues($('editor'),d.fields);updateEntryTotal()
+}
+function resumePage(){
+  let s;
+  try{s=JSON.parse(sessionStorage.getItem(resumeKey))}catch{}
+  clearResume();resumeReady=true;
+  if(!s||s.user!==(cloudUser.id||cloudUser.email)||s.role!==cloudRole||
+    !['report','settings','entry'].includes(s.page)||performance.getEntriesByType('navigation')[0]?.type!=='reload')return;
+  for(const id of viewIds)if($(id)&&id in s.view)$(id).value=s.view[id];
+  const admin=cloudRole==='admin',warnings=[];
+  function attempt(fn){try{fn()}catch(e){warnings.push(e.message)}}
+  if(admin&&s.entry)attempt(()=>restoreEntry(s.entry));
+  tab(s.page);
+  for(const el of document.querySelectorAll('#appMain details[id]'))el.open=s.open.includes(el.id);
+  if(wideLayout.matches&&!s.wide&&s.page==='entry')$('dailyMeds').open=true;
+  placeEntryRx();render();
+  if(admin){
+    if(s.patientForm)patientDirty=!!s.patientDirty;
+    if(s.rx)attempt(()=>restoreSchedule(s.rx));
+    if(s.vital)attempt(()=>{
+      const r=vitalRows.find(r=>r.id===s.vital.id);
+      if(vitalUnavailable||s.vital.id&&(!r||stamps.get(r)!==s.vital.stamp))throw Error('Số đo đã thay đổi');
+      beginVital(s.vital.fields.vSlot,r);applyValues($('vitalForm'),s.vital.fields)
+    });
+    if(s.log)attempt(()=>{
+      const d=s.log,slot=rxSlots(d.day).find(x=>x.p.plan===d.plan&&x.p.seq===d.seq&&x.slot===d.slot&&x.log?.seq===d.log);
+      if(!slot)throw Error('Lịch uống đã thay đổi');
+      editRx(slot);applyValues($('rxEdit'),d.fields)
+    });
+    for(const id of ['batchPanel','planPanel','metricsSettings','vSettings','patientForm']){
+      if(!s[id])continue;
+      const el=$(id);
+      const restore=()=>{applyValues(el,s[id]);if(id==='batchPanel')batchPreview();if(id==='planPanel')previewPlan();if(id==='metricsSettings')previewMetrics()};
+      restore();
+      if(el.open)el.addEventListener('toggle',()=>{if(el.open)restore()},{once:true})
+    }
+  }
+  document.activeElement?.blur();
+  const restorePosition=()=>requestAnimationFrame(()=>{
+    window.scrollTo({top:s.y,behavior:'instant'});
+    if(s.wide&&wideLayout.matches)document.querySelectorAll('.settingsColumn,#entryPanel,#dailyMeds').forEach((el,i)=>el.scrollTop=s.scrolls?.[i]||0)
+  });
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restorePosition,{once:true});
+  else restorePosition();
+  if(warnings.length)alert('Không thể khôi phục một phần bản nháp. '+warnings.join('. '))
+}
+
 async function bootCloud(){if(cloudBusy)return;cloudBusy=true;loading();try{let q=new URLSearchParams(location.search),h=new URLSearchParams(location.hash.slice(1));let error=q.get('error_description')||h.get('error_description');if(error){history.replaceState(null,'',location.pathname);gate(error);return}if(q.has('code')){let pending=JSON.parse(sessionStorage.getItem('fluid-oauth-pkce')||'null');if(!pending?.verifier){history.replaceState(null,'',location.pathname);gate('Phiên Google đã hết hạn. Vui lòng đăng nhập lại.');return}let code=q.get('code');$('rememberDevice').checked=pending.remember!==false;let d=await request('/auth/v1/token?grant_type=pkce',{method:'POST',body:{auth_code:code,code_verifier:pending.verifier}});storeSession(normalizeSession(d));history.replaceState(null,'',location.pathname);sessionStorage.removeItem('fluid-oauth-pkce')}else{if(h.has('access_token'))history.replaceState(null,'',location.pathname);let remembered=localStorage.getItem(AUTHKEY),v=remembered||sessionStorage.getItem(AUTHKEY);if(v){$('rememberDevice').checked=!!remembered;cloudSession=JSON.parse(v)}}if(!cloudSession){gate();return}await openSession()}catch(e){if(cloudSession&&retryable(e)&&!e.message.includes('cấp quyền')&&!e.message.includes('Google đã xác minh')){loading('Chưa kết nối được máy chủ. Phiên đăng nhập vẫn được giữ.');$('retrySession').hidden=false;$('resetSession').hidden=false}else{storeSession(null);gate(e.message)}}finally{cloudBusy=false}}
 $('retrySession').onclick=bootCloud;$('resetSession').onclick=()=>{cloudGeneration++;storeSession(null);gate('Vui lòng đăng nhập lại bằng Google.')};
 $('lossRate').value=lossRate();$('lossRate').onchange=()=>{let v=$('lossRate').value;if(v===''||!Number.isFinite(+v)||+v<0||+v>5){$('lossRate').value=lossRate();return}try{localStorage.setItem('fluid-insensible-rate',v)}catch{}render()};setInterval(()=>{if(cloudRole&&lossSnapshot){let {I,O,a,b}=lossSnapshot;renderLoss(I,O,a,b)}},30000);
@@ -1666,10 +2382,10 @@ input::placeholder,textarea::placeholder{color:#aaa}
     min-height:0;margin:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#505050 transparent;
     padding:clamp(12px,1.05vw,18px);border-color:#383838
   }
-  body:has(#appMain:not([hidden])>#overview:not([hidden])) #appTabs{
+  body:has(#appMain:not([hidden])) #appTabs{
     inset:10px 0 auto;margin:auto;width:460px;background:transparent;border:0;padding:2px;gap:8px
   }
-  body:has(#appMain:not([hidden])>#overview:not([hidden])) #appTabs button{
+  body:has(#appMain:not([hidden])) #appTabs button{
     display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;min-height:40px;padding:6px
   }
   #appMain #weekBar{margin:4px 0}
@@ -1748,4 +2464,109 @@ input::placeholder,textarea::placeholder{color:#aaa}
  #editor .entry-kind button{font-size:12px}
  #editor .entry-save .primary{font-size:14px;padding-inline:5px}
 }
+</style><style>
+#appMain .cornerActions{display:flex;align-items:center;gap:3px;flex:none;margin:0}
+#appMain button[data-icon]{display:inline-flex!important;align-items:center;justify-content:center;box-sizing:border-box;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;flex:0 0 44px!important;background:transparent!important;color:#a0e6d9!important;border:0!important;border-radius:10px!important;padding:0!important;margin:0!important;cursor:pointer;vertical-align:middle;box-shadow:none}
+#appMain button[data-icon=remove]{color:#ffaba5!important}
+#appMain button[data-icon=copy]{color:#c3cecc!important}
+#appMain button[data-icon][hidden]{display:none!important}
+#appMain button[data-icon] svg{pointer-events:none}
+#appMain button[data-icon]:is(:hover,:focus-visible,:active){background:#ffffff14!important}
+#appMain button[data-icon]:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+#appMain #rxPlans .planCard header strong{min-width:0}
+#appMain .vline,#appMain .compact-expanded{display:flow-root}
+#appMain .vline>.cornerActions,#appMain .compact-expanded>.cornerActions{float:right;margin:-6px 0 0 6px}
+#appMain .compact-record:not([open])>.compact-expanded{display:none}
+#appMain .compact-expanded{padding:6px 4px 10px 8px;overflow-wrap:anywhere}
+#appMain #rxSettings .rxCard>summary{position:relative;min-height:44px;padding:10px 46px 8px 0}
+#appMain #rxSettings .rxCard>summary:has(button[hidden]){padding-right:0;min-height:0}
+#appMain #rxSettings .rxCard>summary button{position:absolute;top:0;right:-4px}
+#appMain #stoolPhotoBox{position:relative}
+#appMain #stoolPhotoBox button[data-icon]{position:absolute;top:4px;right:4px;background:#131313e8!important}
+@media print{#appMain button[data-icon]{display:none!important}}
+</style><style>@media screen and (min-width:1100px) and (min-height:580px){
+  #appMain:has(>:is(#tools,#editor):not([hidden])){
+    display:grid;max-width:1800px;height:100dvh;padding:10px 20px 16px;gap:14px;
+    grid-template-columns:minmax(0,1fr);grid-template-rows:44px minmax(0,1fr);grid-template-areas:"head" "workspace"
+  }
+  #appMain>:is(#tools,#editor):not([hidden]){
+    grid-area:workspace;min-height:0;margin:0;padding:0;background:none;border:0;display:grid;gap:14px;min-width:0
+  }
+  #appMain>#editor:not([hidden]){grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+  #appMain #entryPanel,#appMain #editor #dailyMeds,#tools .settingsColumn{
+    min-width:0;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#505050 transparent;
+    border:1px solid #383838;border-radius:16px;background:#202020;padding:clamp(12px,1.05vw,18px);margin:0
+  }
+  #appMain #editor #dailyMeds{align-self:start;max-height:100%}
+  #editor #dailyMeds>summary{font-size:18px;color:#eee}
+  #editor #dailyMeds>summary small{color:#80dfcc;font-size:14px}
+  #entryRxSlot #rxBox>.overview-head{display:none}
+  #appMain #entryPanel{align-self:start;max-height:100%}
+  #editor #entryPanel .entryFooter{position:sticky;bottom:0;background:#202020;z-index:1;padding:12px 0}
+  #editor:has(#dailyMeds[hidden]) #entryPanel{grid-column:1/-1;width:min(100%,960px);justify-self:center}
+  #appMain>#tools:not([hidden]){grid-template-rows:auto minmax(0,1fr);gap:10px}
+  #tools .settings-head{margin:0;display:flex;align-items:baseline;gap:14px}
+  #tools .settings-head h2{margin:0;font-size:19px}
+  #tools .stack-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:minmax(0,1fr);gap:14px;min-height:0;align-items:start}
+  #tools .settingsColumn{max-height:100%;display:flex;flex-direction:column;gap:10px}
+  #tools .settingsColumn>h3{font-size:17px;margin:0 0 4px}
+  #tools .settingsColumn:not(:has(>.settings-group:not([hidden]))){display:none}
+  #tools .settingsColumn>.settings-group{flex:none;background:#282828;border-color:#404040}
+  #tools .settingsColumn>.settings-group[open]{border-color:#477069}
+  #tools .settingsColumn .stack-heading b{font-size:15px}
+  #tools .settingsColumn .stack-heading small{font-size:13px}
+  #tools .settingsColumn #vConfig{padding:12px}
+  #tools .settingsColumn .row>*{min-width:0}
+  #tools .settingsColumn :is(input,select,textarea){min-width:0;max-width:100%}
+  #tools .settingsColumn .settings-stack{overflow-wrap:anywhere}
+}
+@media screen and (min-width:1100px) and (min-height:580px) and (max-height:850px){
+  #appMain:has(>:is(#tools,#editor):not([hidden])){gap:8px;padding:6px 12px 10px}
+  #tools .stack-list,#appMain>#editor:not([hidden]){gap:8px}
+}
+</style><style>
+#rxSettings .rxCard label.mealToggle:not([hidden]){display:flex;align-items:center;justify-content:space-between;min-height:44px;color:#ecf7f5;font-size:15px}
+#rxSettings .rxCard .mealToggle input[type=checkbox]{appearance:none;background:#566663;border-radius:20px;width:42px;height:24px;min-height:0;padding:3px;margin:0;border:0;cursor:pointer}
+#rxSettings .mealToggle input:before{content:"";display:block;width:18px;height:18px;border-radius:50%;background:white}
+#rxSettings .rxCard .mealToggle input[type=checkbox]:checked{background:#6ce0cb}
+#rxSettings .mealToggle input:checked:before{transform:translateX(18px);background:#143934}
+#editor #mealRx{background:#1e302d;border:1px solid #40645c;border-radius:12px;margin:10px 0;padding:12px;font-size:14px;overflow-wrap:anywhere}
+#mealRxDay{margin-left:8px;color:#a9c9c2}
+#mealRx .rxRow time{color:#85e6cc;font-weight:650}
+#editor #mealRx button{width:auto;padding:6px 9px;min-height:44px;margin:0;color:#8de5d1;border-color:#537e72;background:#183632}
+#mealRx .rxRow>small{max-width:80px;text-align:right}
+#mealRxList{margin-bottom:8px}
+#mealRxMsg:not(:empty){margin-top:8px}
+</style><style>
+#appMain details.packetInfo{margin:8px 0;padding:0 10px;background:#172b28;border:1px solid #365a52;font-size:13px;line-height:1.55;color:#cee0de}
+#appMain details.packetInfo[hidden]{display:none!important}
+#appMain details.packetInfo summary{padding:9px 0;min-height:0;font-size:14px;color:#92e4d2}
+#appMain details.packetInfo div{margin-bottom:6px}
+#appMain details.packetInfo a{display:block;padding:6px 0 10px;color:#92e4d2}
+</style><style>
+#rxSettings #ivShared:not([hidden]){display:block;color:#c0d3d0;line-height:1.45;margin:8px 0}
+#rxSettings #ivShared[hidden]{display:none!important}
+#rxSettings #rxMore:not([hidden]){min-height:44px;color:#8ce6ce;border:1px solid #51786e;background:#203a34}
+</style><style>
+#rxBox .ivReminder details{padding:0;border:0;margin:0;background:none}
+#rxBox .ivReminder summary{font-weight:650;padding:5px 0;cursor:pointer;font-size:14px}
+#rxBox .ivReminder .ivPart{font-size:14px;padding:7px 0;border-top:1px solid #ffffff1c}
+#rxBox .ivReminder:has(details[open]){align-items:flex-start;flex-wrap:wrap}
+#rxBox .ivReminder:has(details[open])>div{flex-basis:70%}
+#appMain #rxBox .ivReminder:has(details[open])>button{margin-left:auto}
+#appMain #rxBox .ivReminder .ivPart button{display:block;margin-top:5px}
+</style><style>
+#editor #mealRx{padding:0}
+#editor #mealRx>details{margin:0;padding:0 12px;border:0;background:none}
+#editor #mealRx>details>summary{margin:0;padding:10px 0;min-height:44px;cursor:pointer;font-size:14px}
+#editor #mealRxCount{float:right;font-size:12px}
+#editor #mealRx summary span.rxOk{color:#83e5c8}
+#editor #mealRx summary span.rxLate,#editor #mealHours button.waiting{color:#ffd19a}
+#editor #mealRx>details[open]{padding-bottom:12px}
+#mealRx .mealHead{display:flex;justify-content:space-between;align-items:center;margin:4px 0 8px}
+#mealHours:not(:empty){display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:5px}
+#editor #mealHours button{font-size:13px;padding:4px;min-height:40px}
+#editor #mealHours button[aria-pressed=true]{background:#86e5ce;color:#122522;border-color:#86e5ce}
+#mealRx .mealCombo{display:block;margin-top:10px;color:#9de2d1}
+#mealRx .rxRow>small{max-width:none}
 </style></html>

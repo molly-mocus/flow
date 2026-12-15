@@ -741,6 +741,20 @@ $('overview').insertAdjacentHTML('beforeend',`
 .rxRow small,#rxBox small{display:block;font-size:12px;line-height:1.5}
 #appMain .rxRow button,#appMain #rxBox button{width:auto;margin:0;padding:7px 10px;font-size:13px;min-height:36px}
 .rxOk{color:#6ce0cb}.rxLate{color:#ffc479}.rxWarn{color:#ff9cac}
+#rxList .doseTime{padding:0;margin:0;border:0;border-bottom:1px solid #ffffff19;border-radius:0;background:transparent}
+#rxList .doseTime>summary{display:grid;grid-template-columns:46px minmax(0,1fr) auto 10px;align-items:center;gap:9px;cursor:pointer;padding:10px 0;list-style:none;font-size:14px;line-height:1.35}
+#rxList .doseTime>summary::-webkit-details-marker{display:none}
+#rxList .doseTime>summary::after{content:'';width:6px;height:6px;border:solid #aaa;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin-top:-3px}
+#rxList .doseTime[open]>summary::after{transform:rotate(225deg);margin-top:3px}
+#rxList .doseInfo{overflow-wrap:anywhere}
+#rxList .doseInfo small{float:none;max-width:none;white-space:normal;margin:2px 0 0;font-size:12px;font-weight:400}
+#rxList .doseCount{color:#bdbdbd;font-size:13px;font-variant-numeric:tabular-nums}
+#rxList .doseTime[data-state=due] .doseCount{color:#ffc479}
+#rxList .doseBody{margin:0 0 12px 3px;border-left:2px solid #39665e;padding-left:10px;font-size:13px}
+#rxList .doseBody .rxRow{padding:1px 0;gap:5px;border:none}
+#rxList .doseBody .comboTitle{margin:8px 0 2px}
+#rxList .doseBody .mealTag{color:#bdbdbd}
+#appMain #rxList .doseBody>button{width:100%;margin:5px 0}
 #rxAudit #rxHistory{font-size:14px;line-height:1.4;overflow-wrap:anywhere}
 #rxHistory .auditCard{padding:12px 0 0;border-top:1px solid #ffffff24;margin-top:5px}
 #rxHistory .auditHead,#rxHistory .auditDrug{display:flex;align-items:baseline;justify-content:space-between;gap:6px 10px;flex-wrap:wrap}
@@ -1496,10 +1510,71 @@ function renderMealRx(){
     list.append(row)
   }
 }
+function oralTimeRow(items,admin,today,prior){
+  const {day,slot,late}=items[0];
+  const pending=items.filter(s=>!s.done);
+  const taken=items.filter(s=>s.log?.outcome==='taken');
+  const skipped=items.length-pending.length-taken.length;
+  const actual=unique(taken.map(s=>s.log.actual?.slice(0,5))).sort();
+  const allMeal=items.every(s=>s.p.with_meal);
+  const groups=new Map();
+  for(const s of items){
+    const id=s.p.combo_id||'';
+    if(!groups.has(id))groups.set(id,[]);
+    groups.get(id).push(s)
+  }
+  const box=document.createElement('details');box.className='doseTime';
+  box.dataset.time=day+'T'+slot;
+  const due=pending.length>0&&late>=0;
+  box.dataset.state=due?'due':pending.length?'later':'done';
+  const old=prior.get(box.dataset.time);
+  box.open=old?.dataset.state===box.dataset.state?old.open:due&&day===today;
+  function add(parent,tag,cls,text){
+    const node=document.createElement(tag);node.className=cls;node.textContent=text;parent.append(node);return node
+  }
+  const summary=add(box,'summary','','');
+  add(summary,'time','',slot);
+  const info=add(summary,'span','doseInfo','');
+  const label=items.length===1?items[0].p.name:groups.size===1?items[0].p.combo_name||'Thuốc uống':'Thuốc uống';
+  add(info,'b','',label);
+  const status=[];
+  if(taken.length)status.push('Đã uống'+(actual.length?' '+actual[0]+(actual.length>1?'–'+actual.at(-1):''):''));
+  if(skipped)status.push('Bỏ '+skipped+' liều');
+  if(pending.length)status.push(late<0?'Chưa đến giờ':pending.length+' chưa xác nhận');
+  add(info,'small',due||skipped?'rxLate':pending.length?'':'rxOk',status.join(' · '));
+  add(summary,'span','doseCount',taken.length+'/'+items.length);
+  const body=add(box,'div','doseBody','');
+  if(allMeal)add(body,'small','mealTag','Kèm bữa ăn');
+  for(const group of groups.values()){
+    const p=group[0].p;
+    if(groups.size>1||items.length===1&&p.combo_name)add(body,'b','comboTitle',p.combo_name||'Thuốc lẻ');
+    for(const s of group){
+      const {p,log,done}=s,row=add(body,'div','rxRow','');
+      const desc=add(row,'div','','');
+      add(desc,'b','',p.name);
+      if(p.dose)desc.append(' · '+p.dose);
+      if(!allMeal&&p.with_meal)desc.append(' · Kèm bữa ăn');
+      if(done&&log.outcome==='skip')add(desc,'small','rxLate','Bỏ liều · '+log.reason);
+      else if(done&&(actual.length>1||pending.length||skipped))add(desc,'small','rxOk','Đã uống '+log.actual.slice(0,5));
+      else if(!done&&late>=0)add(desc,'small',late>=30?'rxWarn':'rxLate',late>=15?'Quá giờ · chưa xác nhận':'Chưa xác nhận');
+      if(admin&&day<=today){
+        if(!done&&today===day&&late>=0)row.append(rxButton('Đã uống',()=>logRx([s],'taken',rxNow().slice(11)),true));
+        row.append(done?actionIcon(rxButton('Sửa',()=>editRx(s)),'edit','Sửa xác nhận '+p.name+' '+slot):rxButton('Giờ…',()=>editRx(s)))
+      }
+    }
+    const remaining=group.filter(s=>!s.done);
+    if(admin&&day===today&&late>=0&&remaining.length>1){
+      const label=p.combo_id?'Đã uống combo':groups.size>1?'Đã uống thuốc lẻ':'Đã uống cả cữ';
+      body.append(rxButton(label+' · '+remaining.length+' thuốc',()=>logRx(remaining,'taken',rxNow().slice(11))))
+    }
+  }
+  return box
+}
 function renderRx(){
   ivChoices();
   renderMealRx();
   const list=$('rxList'),plans=$('rxPlans'),day=$('rxBox').parentElement===$('entryRxSlot')?rxToday():$('day').value,today=rxToday(),admin=cloudRole==='admin';
+  const prior=new Map([...list.querySelectorAll('.doseTime')].map(el=>[el.dataset.time,el]));
   const expandedIV=new Set([...list.querySelectorAll('details[data-iv][open]')].map(d=>d.dataset.iv));
   const openedAudit=new Set([...$('rxHistory').querySelectorAll('details[open]')].map(d=>d.dataset.group));
   $('rxHistory').replaceChildren();$('rxAudit').hidden=true;
@@ -1562,29 +1637,14 @@ function renderRx(){
   if(!slots.length){
     list.append(admin?rxButton('Cài đặt lịch thuốc',()=>{tab('settings');$('rxSettings').open=true;$('rxSettings').scrollIntoView()}):'Không có lịch thuốc.');
   }else $('rxCount').textContent=slots.filter(s=>['taken','infused'].includes(s.log?.outcome)).length+'/'+slots.length+' đã dùng';
+  const byTime=new Map();
   for(const s of slots){
-    const {p,slot,log,done,late}=s,row=document.createElement('div');
-    row.className='rxRow';
-    if(infusion(p)){
-      const group=slots.filter(x=>reminderKey(x)===reminderKey(s));
-      if(group[0]===s)list.append(infusionReminder(group,admin,expandedIV));
-      continue
-    }
-    const same=slots.filter(x=>!infusion(x.p)&&x.slot===slot&&x.p.combo_id===p.combo_id);
-    if(p.combo_id&&same[0]===s){
-      const title=document.createElement('b');title.className='comboTitle';title.textContent=p.combo_name;list.append(title)
-    }
-    const text=done?(log.outcome==='taken'?'Đã uống '+log.actual.slice(0,5):'Bỏ liều · '+log.reason)+' · '+log.actor:
-      late<0?'Chưa đến giờ':late>=15?'Quá giờ · chưa xác nhận':'Chưa xác nhận';
-    row.innerHTML='<time>'+slot+'</time><div><b>'+esc(p.name)+'</b> '+esc(p.dose||'')+(p.with_meal?' · Kèm bữa ăn':'')+'<small class="'+(done?'rxOk':late>=30?'rxWarn':late>=15?'rxLate':'')+'">'+esc(text)+'</small></div>';
-    if(admin&&day<=today){
-      if(!done&&today===day&&late>=0)row.append(rxButton('Đã uống',()=>logRx([s],'taken',rxNow().slice(11)),true));
-      row.append(done?actionIcon(rxButton('Sửa',()=>editRx(s)),'edit','Sửa xác nhận '+p.name+' '+slot):rxButton('Giờ…',()=>editRx(s)))
-    }
-    list.append(row);
-    const group=same.filter(x=>!x.done);
-    if(admin&&today===day&&late>=0&&group.length>1&&group.at(-1)===s)
-      list.append(rxButton((p.combo_id?'Đã uống combo ':'Đã uống cả cữ ')+slot+' · '+group.length+' thuốc',()=>logRx(group,'taken',rxNow().slice(11))))
+    const id=infusion(s.p)?reminderKey(s):s.slot;
+    if(!byTime.has(id))byTime.set(id,[]);
+    byTime.get(id).push(s)
+  }
+  for(const items of byTime.values()){
+    list.append(infusion(items[0].p)?infusionReminder(items,admin,expandedIV):oralTimeRow(items,admin,today,prior))
   }
   rxCheck()
 }

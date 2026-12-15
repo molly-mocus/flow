@@ -1,0 +1,34 @@
+set role authenticated;
+set app.email='admin@test.invalid';
+do $$
+declare
+  d date:=(now() at time zone 'Asia/Ho_Chi_Minh')::date;
+  id uuid:=gen_random_uuid();
+  v bigint;
+begin
+  insert into flow_medication(plan,day,name,times,enabled,remind)
+    values(id,d,'A',array['07:00'],true,true) returning seq into v;
+  insert into flow_medication(plan,day,revision,slot,outcome,actual) values(id,d,v,'07:00','taken','00:00');
+  begin
+    insert into flow_medication(plan,day,revision,slot,outcome,actual) values(id,d,v,'07:00','taken','00:00');
+    raise exception 'duplicate accepted';
+  exception when raise_exception then if sqlerrm<>'invalid or stale dose' then raise; end if;
+  end;
+  begin
+    insert into flow_medication(plan,day,previous,name,times,enabled,remind)
+      values(id,d,v,'B',array['08:00'],true,true);
+    raise exception 'history overwritten';
+  exception when raise_exception then if sqlerrm<>'invalid or stale plan' then raise; end if;
+  end;
+  insert into flow_medication(plan,day,previous,name,times,enabled,remind)
+    values(id,d+1,v,'B',array['08:00'],true,true);
+  perform set_config('app.email','viewer@test.invalid',true);
+  assert (select count(*) from flow_medication where plan=id)=3;
+  begin
+    insert into flow_medication(plan,day,name,times,enabled,remind)
+      values(gen_random_uuid(),d,'C',array['07:00'],true,true);
+    raise exception 'viewer wrote medication';
+  exception when insufficient_privilege then null;
+  end;
+end$$;
+reset role;

@@ -32,3 +32,18 @@ begin
   end;
 end$$;
 reset role;
+
+set role authenticated;
+set app.email='admin@test.invalid';
+do $$
+declare
+  c uuid:=gen_random_uuid();
+  d date:=(now() at time zone 'Asia/Ho_Chi_Minh')::date;
+begin
+  insert into flow_medication(plan,day,name,category,drug,strength,combo_id,combo_name,times,enabled,remind,detached)
+    select gen_random_uuid(),d,n,'Test',n,'',c,'Morning',array['07:00'],true,true,false
+    from unnest(array['X','Y']) n;
+  assert (select count(*) from flow_medication where combo_id=c)=2;
+  assert (select count(*) from flow_medication where combo_id is null)>=3;
+end$$;
+reset role;

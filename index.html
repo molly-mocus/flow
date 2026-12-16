@@ -1098,13 +1098,25 @@ function isHizyme(name,strength){
   return name==='HIZYME'&&strength==='3 g/gói'
 }
 function packetDose(name,strength,dose){
+  const product=oralProduct(name,strength);
+  if(product&&/^[0-9]+(?:[.,][0-9]+)?$/.test(dose))return dose+' '+product[0];
   return isHizyme(name,strength)&&/^[0-9]+(?:[.,][0-9]+)?$/.test(dose)?dose+' gói':dose
 }
 function packetDetails(parent,anchor){
   const info=document.createElement('details');info.className='packetInfo';info.hidden=true;
   info.innerHTML='<summary>Hộp 30 gói × 3 g · Thành phần</summary><div>Thực phẩm bảo vệ sức khỏe · Bột pha uống</div><b>Trong mỗi gói 3 g</b><div>Lactobacillus và Bifidobacterium, mỗi loại 100 triệu CFU.</div><div>Amylase 1.100 IU, protease 300 IU, lactase 210 IU, lipase 50 IU, cellulase 11 IU.</div><div>FOS 1.500 mg, kẽm gluconat 4 mg, vitamin B6 0,50 mg, B1 0,45 mg, B12 0,6 µg.</div><a href="https://trungtamthuoc.com/hizyme" target="_blank" rel="noopener noreferrer">Nguồn thông số · Trung Tâm Thuốc</a>';
   parent.insertBefore(info,anchor);
-  return (name,strength)=>{info.hidden=!isHizyme(name,strength);if(info.hidden)info.open=false}
+  const link=document.createElement('a');
+  link.target='_blank';link.rel='noopener noreferrer';link.hidden=true;
+  parent.insertBefore(link,anchor);
+  return (name,strength)=>{
+    const product=oralProduct(name,strength);
+    link.hidden=!product;
+    if(product){
+      link.textContent=(name==='Tavanic'?'Levofloxacin':'Amoxicillin + acid clavulanic')+' · Đường uống · Long Châu';
+      link.href='https://nhathuoclongchau.com.vn/thuoc/'+product[1]+'.html'
+    }
+    info.hidden=!isHizyme(name,strength);if(info.hidden)info.open=false}
 }
 function rxCatalog(){
   const items=[];
@@ -1165,7 +1177,8 @@ function addRxItem(p){
   function refreshDose(previous=''){
     const ready=!!(g.value&&name()&&value());
     info(name(),value());
-    dose.parentElement.firstChild.textContent=isHizyme(name(),value())?'Số gói mỗi lần':'Liều mỗi lần';
+    const product=oralProduct(name(),value());
+    dose.parentElement.firstChild.textContent=product?'Liều mỗi lần ('+product[0]+')':isHizyme(name(),value())?'Số gói mỗi lần':'Liều mỗi lần';
     show(dose,ready);show(meal,ready,false);meal.checked=false;
     const old=previous.match(/^([1-9][0-9]*)(\s*(?:viên|ống|gói|ml|mg|giọt|lần|nhát|mui|mũi|đơn vị))?$/i);
     unit=old?.[2]||'';
@@ -2290,7 +2303,22 @@ async function writeVital(r,stamp,remove=false,mealSave=false){
 let legacyRecords=[];try{legacyRecords=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(legacyRecords))legacyRecords=[]}catch{};const local=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16), n=id=>Number($(id).value||0), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), fmt=x=>Number(x.toFixed(2)).toLocaleString('vi-VN');$('day').value=local(new Date()).slice(0,10);$('when').value=local(new Date());function dateVI(x){let d=new Date(x);return d.getDate()+' th '+(d.getMonth()+1)+', '+d.getFullYear()+' · '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}let drainFormDay='';function tick(){$('clock').textContent=dateVI(new Date());if(!manualTime)updateTime()}tick();setInterval(tick,1000);$('now').onclick=()=>{manualTime=false;$('timeFields').hidden=true;$('when').value=local(new Date());updateTime()};function updateEntryTotal(){updateMedSummary();previewNutrition();let d=ivDensity({ivName:$('ivName').value,ivKcalPer100:$('ivKcalPer100').value===''?null:Number($('ivKcalPer100').value)});$('ivKcalHint').textContent=d==null?'Chưa xác định năng lượng; nhập theo nhãn nếu có.':fmt(d)+' kcal/100 ml · '+($('actual').value===''||$('accuracy').value==='Chưa đo'?'Chưa đo thể tích':fmt(n('actual')*d/100)+' kcal theo lượng thực truyền');let kind=$('kind').value;$('entryTotal').hidden=kind==='stool';$('stoolAlert').hidden=!['Đen','Đỏ / có máu','Trắng / bạc màu'].includes($('stoolColor').value);let v=kind==='meal'?['porridge','milk','water','flush','medWater'].reduce((a,k)=>a+n(k),0):kind==='iv'?n('actual')+n('ivFlush'):n('outVol');$('entryTotal').replaceChildren(document.createTextNode(kind==='out'?'Tổng dịch ra':'Tổng dịch vào'));let strong=document.createElement('strong');strong.textContent=$('accuracy').value==='Chưa đo'?'Chưa đo':fmt(v)+' ml';$('entryTotal').append(strong);$('mealExtraSummary').textContent=$('route').value;$('commonExtraSummary').textContent=$('accuracy').value+($('note').value?' · Có ghi chú':'');$('ivExtraSummary').textContent=($('planned').value?'Dự kiến '+$('planned').value+' ml · ':'')+'Tráng '+fmt(n('ivFlush'))+' ml';$('outExtraSummary').textContent=$('appearance').value||'Không ghi'} $('form').addEventListener('input',updateEntryTotal);
 $('form').addEventListener('invalid',e=>{const box=e.target.closest('details');if(box)box.open=true},true);
 $('form').addEventListener('change',updateEntryTotal);function show(){ivChoices();renderMealRx();mealSuggestions();$('dailyMeds').hidden=!!edit;
-$('editTitle').textContent=edit?'Sửa bản ghi':'Ghi nhận';updateMedSummary();previewNutrition();for(let k of ['meal','iv','out','stool']){$(k).hidden=$('kind').value!==k;$(k).querySelectorAll('input,select,textarea').forEach(el=>el.disabled=$(k).hidden)}document.querySelectorAll('[data-kind]').forEach(b=>b.classList.toggle('active',b.dataset.kind===$('kind').value));updateTime();updateEntryTotal()} $('kind').onchange=show;$('outType').onchange=syncDrainAccount;const manufacturer={'Domitazol':'Domesco','Midasol':'Thành Nam','Kali clorid':'Nadyphar'};const catalog={
+$('editTitle').textContent=edit?'Sửa bản ghi':'Ghi nhận';updateMedSummary();previewNutrition();for(let k of ['meal','iv','out','stool']){$(k).hidden=$('kind').value!==k;$(k).querySelectorAll('input,select,textarea').forEach(el=>el.disabled=$(k).hidden)}document.querySelectorAll('[data-kind]').forEach(b=>b.classList.toggle('active',b.dataset.kind===$('kind').value));updateTime();updateEntryTotal()} $('kind').onchange=show;$('outType').onchange=syncDrainAccount;const manufacturer={'Domitazol':'Domesco','Midasol':'Thành Nam','Kali clorid':'Nadyphar'};const oralAntibiotics={
+  'Augmentin':{
+    '625 mg (500 mg + 125 mg)/viên':['viên','augmentin-625mg-4632'],
+    '1 g (875 mg + 125 mg)/viên':['viên','augmentin-1g-4635'],
+    '250 mg + 31,25 mg/gói':['gói','augmentin-250mg-4634'],
+    '500 mg + 62,5 mg/gói':['gói','augmentin-500mg-4633']
+  },
+  'Augmentin SR':{'1000 mg + 62,5 mg/viên giải phóng kéo dài':['viên','augmentin-sr-1000625mg-4631']},
+  'Augmentin ES':{'600 mg + 42,9 mg/5 ml hỗn dịch uống':['ml','augmentin-es-gsk-100-ml']},
+  'Tavanic':{'Levofloxacin 500 mg/viên':['viên','tavanic-500mg-2059']}
+};
+function oralProduct(name,strength){
+  return Object.hasOwn(oralAntibiotics,name)&&Object.hasOwn(oralAntibiotics[name],strength)?oralAntibiotics[name][strength]:null
+}
+const catalog={
+'Kháng sinh':Object.fromEntries(Object.entries(oralAntibiotics).map(([name,products])=>[name,Object.keys(products)])),
 // Sát trùng đường tiểu · Thành phần mỗi viên theo Long Châu
 'Tiết niệu':{
   // https://nhathuoclongchau.com.vn/thuoc/domitazol-3965.html
@@ -2330,7 +2358,7 @@ function syncProduct(){
 e.addEventListener('input',syncProduct);e.addEventListener('change',syncProduct);
 function refreshStrength(current=''){q('.maker').textContent=manufacturer[name.value]?'Nhà sản xuất: '+manufacturer[name.value]:'';q('.maker').hidden=!manufacturer[name.value];let values=unique([...(catalog[group.value]?.[name.value]||[]),...history().filter(x=>x.name===name.value).map(x=>x.strength)]);options(q('.strengthSelect'),values,current);strength.value=current;strength.hidden=q('.strengthSelect').value!=='__other__';}q('.strengthSelect').onchange=()=>{let v=q('.strengthSelect').value;strength.hidden=v!=='__other__';strength.value=v==='__other__'?'':v;if(!strength.hidden)strength.focus()};name.oninput=()=>refreshStrength();function refresh(current=''){let values=unique([...Object.keys(catalog[group.value]||{}),...history().map(x=>x.name)]);options(choice,values,current);name.value=current;q('.custom').hidden=choice.value!=='__other__'}
 group.onchange=()=>{refresh();refreshStrength();dose.value=''};
-choice.onchange=()=>{let v=choice.value;name.value=v==='__other__'?'':v;q('.custom').hidden=v!=='__other__';refreshStrength(catalog[group.value]?.[v]?.[0]||history().find(x=>x.name===v)?.strength||'');dose.value='';if(v==='__other__')name.focus()};
+choice.onchange=()=>{let v=choice.value;name.value=v==='__other__'?'':v;q('.custom').hidden=v!=='__other__';refreshStrength(v==='Augmentin'?'':catalog[group.value]?.[v]?.[0]||history().find(x=>x.name===v)?.strength||'');dose.value='';if(v==='__other__')name.focus()};
 actionIcon(q('button'),'remove','Bỏ thuốc').onclick=()=>{e.remove();updateEntryTotal()};$('meds').append(e);refresh(m.name||'');refreshStrength(m.strength||'');dose.value=m.dose||'';syncProduct();updateMedSummary();
 }
 function recentMeal(type){return records.filter(r=>r.kind==='meal'&&r.accuracy!=='Chưa đo'&&(type==='porridge'?Number(r.porridge)>0&&!(r.milk>0):type==='milk'?Number(r.milk)>0&&!(r.porridge>0):!(r.porridge>0)&&!(r.milk>0)&&r.meds?.length)).sort((a,b)=>String(b.when).localeCompare(String(a.when)))[0]}

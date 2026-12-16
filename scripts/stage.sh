@@ -13,12 +13,12 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 # This static site has no build step. retrieve only tested files.
 mkdir "$tmp/site"
-for file in index.html vercel.json rx-worker.js flow.png manifest.webmanifest; do
+for file in index.html vercel.json rx-worker.js flow.png pill.png meal.png manifest.webmanifest; do
   gh api "repos/$repo/contents/$file?ref=$sha" -H 'Accept: application/vnd.github.raw+json' > "$tmp/site/$file"
   git show "$sha:$file" | cmp - "$tmp/site/$file"
 done
 cd "$tmp/site"
-sha256sum index.html vercel.json rx-worker.js flow.png manifest.webmanifest
+sha256sum index.html vercel.json rx-worker.js flow.png pill.png meal.png manifest.webmanifest
 if [[ ${2:-} == --verify-only ]]; then exit 0; fi
 export VERCEL_ORG_ID=team_iPbVgi4JpjS2hVUyCjxjpTC3
 export VERCEL_PROJECT_ID=prj_WAlefPfUwayVkqQnLvP1COspIVm1

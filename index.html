@@ -863,7 +863,12 @@ $('metricsSettings').insertAdjacentHTML('beforebegin',`
 </div></form>
 <div id="rxPlans"></div>
 <button type="button" id="rxNotify">Bật thông báo trên máy này</button>
-<button type="button" id="rxTest" hidden>Gửi thông báo thử</button><small role="status" id="rxPermission">Nhắc khi mở ứng dụng, lúc đến giờ và sau 15, 30 phút. Kiểm tra lịch trước khi dùng thêm.</small>
+<button type="button" id="rxTest" hidden>💊 Thử nhắc thuốc</button>
+<div id="mealPushPanel" hidden>
+<label style="display:flex;align-items:center;gap:8px;min-height:44px"><input type="checkbox" id="mealPush" style="width:20px;min-height:20px">🍽️ Nhắc giờ ăn trên iPhone này</label>
+<small id="mealPushStatus" role="status">Đặt giờ trong Cài đặt → Cữ ăn hằng ngày.</small>
+<button type="button" id="mealTest">🍽️ Thử nhắc ăn</button>
+</div><small role="status" id="rxPermission">Nhắc khi mở ứng dụng, lúc đến giờ và sau 15, 30 phút. Kiểm tra lịch trước khi dùng thêm.</small>
 </div></details>`);
 function clearRx(){
   $('rxHistory').replaceChildren();$('rxAudit').hidden=true;$('rxAudit').querySelector('summary').textContent='Nhật ký xác nhận';
@@ -1655,16 +1660,19 @@ function closeRxNotice(){
   rxNotice?.close();rxNotice=null;
   if('serviceWorker' in navigator)navigator.serviceWorker.getRegistration().then(reg=>reg?.getNotifications({tag:'flow-rx'})).then(ns=>ns?.forEach(n=>n.close())).catch(()=>{})
 }
-async function rxNotify(msg){
+async function rxNotify(msg,meal=false,test=false){
+  const title=(meal?'🍽️ Giờ ăn':'💊 Lịch thuốc')+(test?' · Thử':'');
+  const options={body:msg,tag:(meal?'flow-meal':'flow-rx')+(test?'-test':''),icon:meal?'/meal.png':'/pill.png',renotify:true};
   if('serviceWorker' in navigator){
     await navigator.serviceWorker.register('/rx-worker.js');
     const reg=await navigator.serviceWorker.ready;
-    return reg.showNotification('Flow',{body:msg,tag:'flow-rx',renotify:true})
+    return reg.showNotification(title,options)
   }
-  rxNotice=new Notification('Flow',{body:msg,tag:'flow-rx'});
+  rxNotice=new Notification(title,options);
   rxNotice.onclick=()=>{window.focus();$('rxOpen').click();rxNotice.close()}
 }
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{
+  if(e.data==='open-meal'&&cloudRole){selectReportDay(rxToday());tab('report');$('nutrition').scrollIntoView()}
   if(e.data==='open-rx'&&cloudRole)$('rxOpen').click()
 });
 const iosDevice=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -1677,6 +1685,8 @@ function rxToggleLabel(){
   const on=rxOptedIn()&&(!iosDevice||applePush());
   $('rxNotify').textContent=(on?'Tắt':'Bật')+' thông báo trên máy này';
   $('rxTest').hidden=!on;
+  $('mealPushPanel').hidden=!on||!iosDevice;
+  if(on&&iosDevice&&pushReady)syncMealPush();
   if(!iosDevice)return;
   $('rxNotify').hidden=!homeApp;
   $('rxPermission').textContent=!homeApp?
@@ -1717,7 +1727,22 @@ async function stopPush(){
   }
   localStorage.removeItem('flow-rx-push')
 }
-$('rxTest').onclick=()=>rxNotify('Thông báo thử từ Flow').catch(()=>{
+async function syncMealPush(enabled){
+  const input=$('mealPush'),status=$('mealPushStatus');
+  input.disabled=true;
+  try{
+    const sub=await pushReady.reg.pushManager.getSubscription();
+    const endpoint=sub.toJSON().endpoint;
+    input.checked=await db('rpc/flow_meal_push',{method:'POST',body:{endpoint,enabled}});
+    status.textContent=input.checked?'Nhắc một lần theo Cữ ăn hằng ngày (giờ Việt Nam).':'Đặt giờ trong Cài đặt → Cữ ăn hằng ngày.'
+  }catch{
+    if(enabled!==undefined)input.checked=!enabled;
+    status.textContent='Chưa đồng bộ được nhắc ăn. Hãy mở lại mục này để kiểm tra.'
+  }finally{input.disabled=false}
+}
+$('mealPush').onchange=e=>syncMealPush(e.target.checked);
+$('mealTest').onclick=()=>rxNotify('Thông báo thử từ Flow',true,true).catch(()=>{$('mealPushStatus').textContent='Kiểm tra quyền thông báo của Flow.'});
+$('rxTest').onclick=()=>rxNotify('Thông báo thử từ Flow',false,true).catch(()=>{
   $('rxPermission').textContent='Kiểm tra Cài đặt → Thông báo → Flow trên thiết bị.'
 });
 $('rxNotify').onclick=async()=>{

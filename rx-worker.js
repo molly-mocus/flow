@@ -6,13 +6,14 @@ self.addEventListener('notificationclick',event=>{
     const page=windows.find(w=>new URL(w.url).pathname==='/'&&!new URL(w.url).hash);
     if(!page)return self.clients.openWindow('/');
     await page.focus();
-    page.postMessage('open-rx');
+    page.postMessage(event.notification.tag?.startsWith('flow-meal')?'open-meal':'open-rx');
   })());
 });
 
 self.addEventListener('push',event=>{
-  event.waitUntil(self.registration.showNotification('Flow',{
-    body:'Bạn có lịch cần kiểm tra. Mở Flow để xem.',
-    tag:'flow-rx',icon:'/flow.png'
+  const meal=event.data?.text()==='meal';
+  event.waitUntil(self.registration.showNotification(meal?'🍽️ Giờ ăn':'💊 Lịch thuốc',{
+    body:meal?'Mở Flow để kiểm tra cữ ăn.':'Mở Flow để kiểm tra lịch trước khi dùng.',
+    tag:meal?'flow-meal':'flow-rx',icon:meal?'/meal.png':'/pill.png'
   }));
 });

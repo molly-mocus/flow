@@ -22,23 +22,27 @@ with sync_playwright() as pw:
       const reg={pushManager:{getSubscription:async()=>sub,subscribe:async opts=>{
         if(opts.applicationServerKey.length!==65||!opts.userVisibleOnly)throw Error();
         return sub
-      }},showNotification:async()=>window.testShown=true,getNotifications:async()=>[]};
+      }},showNotification:async(title,opts)=>window.testShown=[title,opts.icon],getNotifications:async()=>[]};
       Object.defineProperty(navigator,'serviceWorker',{value:{ready:Promise.resolve(reg),
         register:async()=>reg,getRegistration:async()=>reg,addEventListener(){}}});
     })()""")
     page.goto("https://preview.invalid/")
     page.evaluate("""()=>{
       cloudRole='admin';cloudUser={email:'test@example.invalid'};showRole();tab('settings');
-      window.ops=[];db=async(path,opt)=>{ops.push(opt.body);return 'A'.repeat(87)};
+      window.ops=[];db=async(path,opt)=>{ops.push(opt.body);if(path.endsWith('flow_meal_push'))return !!opt.body.enabled;return 'A'.repeat(87)};
       $('rxSettings').open=true
     }""")
     page.wait_for_function('()=>!!pushReady')
     page.click('#rxNotify')
     assert page.evaluate('applePush() && ops[1].subscription.endpoint==="test"')
     page.click('#rxTest')
-    assert page.evaluate('window.testShown')
+    assert page.evaluate('window.testShown')==['💊 Lịch thuốc · Thử','/pill.png']
+    page.check('#mealPush')
+    page.click('#mealTest')
+    assert page.evaluate('window.testShown')==['🍽️ Giờ ăn · Thử','/meal.png']
+    assert page.evaluate('ops.some(op=>op.enabled===true)')
     page.click('#rxNotify')
-    assert page.evaluate('!applePush() && ops[2].remove_device')
+    assert page.evaluate('!applePush() && ops.at(-1).remove_device')
     assert not errors,errors
     browser.close()
 print("OK: simulated iPhone setup, local test and unsubscribe")

@@ -21,9 +21,9 @@ jobs:
       - name: Package tested static files
         run: |
           mkdir dist
-          cp index.html vercel.json rx-worker.js flow.png manifest.webmanifest dist/
+          cp index.html vercel.json rx-worker.js flow.png pill.png meal.png manifest.webmanifest dist/
           cd dist
-          sha256sum index.html vercel.json rx-worker.js flow.png manifest.webmanifest > SHA256SUMS
+          sha256sum index.html vercel.json rx-worker.js flow.png pill.png meal.png manifest.webmanifest > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: flow-${{ github.sha }}

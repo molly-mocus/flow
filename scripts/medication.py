@@ -24,6 +24,10 @@ with sync_playwright() as pw:
       records=[{when:'2026-01-01T09:00',meds:[med,med,{...med,dose:'2'}]}]
     }""")
     page.click('#rxAdd')
+    page.select_option('.rxGroup','Tiết niệu')
+    for drug, amount in [('Domitazol','25 mg'), ('Midasol','20 mg')]:
+        page.select_option('.rxDrug',drug)
+        assert 'Xanh methylen '+amount in page.inner_text('.rxStrength')
     page.select_option('.rxGroup','Tim mạch')
     assert 'Betaloc ZOK' in page.inner_text('.rxDrug') and 'Creon' not in page.inner_text('.rxDrug')
     page.select_option('.rxDrug','Betaloc ZOK')

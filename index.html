@@ -2245,36 +2245,45 @@ function journalFood(r){
   return r.kind==='meal'&&(r.porridge>0||r.milk>0||r.otherKcal>0)
 }
 // Presentation only. Apply after filtering so each dose keeps its actual time.
-function compactJournalDoses(rows){
-  const meals=rows.filter(journalFood),groups=new Map(),hidden=new Set();
+function compactJournalDoses(rows,mealMatches=new Map(),timeline=rows){
+  const included=new Set(rows),meals=timeline.filter(journalFood),groups=new Map(),hidden=new Set(),standalone=new Map();
+  function matchMeal(dose){
+    const day=dose.when.slice(0,10),actual=+new Date(dose.when),scheduled=+new Date(day+'T'+dose.slot);
+    const candidates=[];
+    const title=(dose.comboName||'').toLowerCase();
+    for(const meal of meals){
+      if(meal.when.slice(0,10)!==day)continue;
+      if(title.includes('cháo')&&!title.includes('sữa')&&!(meal.porridge>0))continue;
+      if(title.includes('sữa')&&!title.includes('cháo')&&!(meal.milk>0))continue;
+      const time=+new Date(meal.when),slot=mealMatches.get(meal);
+      const bySchedule=Math.abs(time-scheduled),byActual=Math.abs(time-actual);
+      if(slot===dose.slot&&slot)candidates.push({meal,rank:0,diff:bySchedule});
+      else if(!slot&&bySchedule<=3600000)candidates.push({meal,rank:1,diff:bySchedule});
+      else if(byActual<=600000||(!slot&&byActual<=3600000))candidates.push({meal,rank:2,diff:byActual});
+    }
+    candidates.sort((a,b)=>a.rank-b.rank||a.diff-b.diff);
+    const [first,second]=candidates;
+    if(!first||(second&&first.rank===second.rank&&first.diff===second.diff))return null;
+    return included.has(first.meal)?first.meal:null
+  }
   for(const dose of rows){
     if(dose.kind!=='dose')continue;
-    let nearest=null,best=Infinity;
-    if(dose.withMeal)for(const meal of meals){
-      if(meal.when.slice(0,10)!==dose.when.slice(0,10))continue;
-      const diff=Math.abs(new Date(meal.when)-new Date(dose.when));
-      if(diff>600000)continue;
-      if(diff===best)nearest=null;
-      if(diff<best){best=diff;nearest=meal}
+    let parent=dose.withMeal?matchMeal(dose):null;
+    if(!parent){
+      if(!dose.withMeal&&!dose.combo)continue;
+      const key=JSON.stringify(dose.withMeal?['meal',dose.when,dose.comboName||'']:['combo',dose.when.slice(0,10),dose.combo,dose.slot]);
+      if(!standalone.has(key)){standalone.set(key,dose);continue}
+      parent=standalone.get(key)
     }
-    if(!nearest){
-      if(dose.combo){
-        nearest=rows.find(r=>r.kind==='dose'&&!hidden.has(r)&&r.combo===dose.combo&&
-          r.slot===dose.slot&&r.when.slice(0,10)===dose.when.slice(0,10))
-      }else if(dose.withMeal){
-        nearest=rows.find(r=>r.kind==='dose'&&!r.combo&&r.withMeal&&r.slot===dose.slot&&r.when===dose.when)
-      }else continue;
-      if(nearest===dose)continue
-    }
-    if(!groups.has(nearest))groups.set(nearest,[]);
-    groups.get(nearest).push(dose);
+    if(!groups.has(parent))groups.set(parent,[]);
+    groups.get(parent).push(dose);
     hidden.add(dose)
   }
   return {visible:rows.filter(r=>!hidden.has(r)),groups}
 }
 function mealDoseDetails(doses){
   return doses.map(d=>'<div class="history-med"><b>'+esc(d.name)+'</b><span>'+
-    esc([d.dose,'Đã uống '+d.when.slice(11,16),'Hẹn '+d.slot].filter(Boolean).join(' · '))+
+    esc([d.comboName,d.dose,'Đã uống '+d.when.slice(11,16),'Hẹn '+d.slot].filter(Boolean).join(' · '))+
     '</span></div>').join('')
 }
 function journalDoses(a,b){
@@ -2584,7 +2593,7 @@ $('stoolOverview').hidden=!lastStool;
 $('stoolOverview').textContent=lastStool?['Đại tiện gần nhất '+lastStool.when.slice(11,16),lastStool.stoolForm,lastStool.stoolColor,lastStool.stoolQuantity].filter(x=>x&&x!=='Chưa đánh giá').join(' · '):'';
 let mode=$('journalWindow').value,from=$('journalFrom').value,to=$('journalTo').value;$('journalCustom').hidden=mode!=='custom';const mealMatches=mealProgress(rows,a);
 const timeline=[...rows,...events.filter(r=>!r.confirmationOnly)].sort((x,y)=>x.when.localeCompare(y.when));
-let journalRows=timeline.filter(r=>{if(mode==='all')return true;if(mode==='custom'){let t=r.when.slice(11,16);return !from||!to?true:from<=to?t>=from&&t<=to:t>=from||t<=to}let h=(new Date(r.when)-a)/3600000;return h>=Number(mode)-6&&h<Number(mode)});$('journalCount').textContent=journalRows.length+(journalRows.length!==timeline.length?'/'+timeline.length:'')+' bản ghi';if($('journalOrder').value==='new')journalRows.reverse();$('entries').innerHTML='';let prevDay='';const {visible,groups}=compactJournalDoses(journalRows);
+let journalRows=timeline.filter(r=>{if(mode==='all')return true;if(mode==='custom'){let t=r.when.slice(11,16);return !from||!to?true:from<=to?t>=from&&t<=to:t>=from||t<=to}let h=(new Date(r.when)-a)/3600000;return h>=Number(mode)-6&&h<Number(mode)});$('journalCount').textContent=journalRows.length+(journalRows.length!==timeline.length?'/'+timeline.length:'')+' bản ghi';if($('journalOrder').value==='new')journalRows.reverse();$('entries').innerHTML='';let prevDay='';const {visible,groups}=compactJournalDoses(journalRows,mealMatches,timeline);
 for(let r of visible){let day=r.when.slice(0,10);if(day!==prevDay){let h=document.createElement('div');h.className='history-day';let d=new Date(day+'T00:00');h.textContent=d.toLocaleDateString('vi-VN',{weekday:'long',day:'numeric',month:'numeric',year:'numeric'});$('entries').append(h);prevDay=day}let e=document.createElement('div');e.className='entry timeline-entry '+(r.kind==='out'?'out':'in');if(r.confirmationOnly){
   const kcal=ivNutrition(r);
   const detail=r.actual==null?'Thiếu ml trong lịch':'Ước tính theo lịch · '+fmt(r.actual)+' ml · '+(kcal==null?'Chưa rõ kcal':fmt(kcal)+' kcal');
@@ -2595,10 +2604,12 @@ if(r.kind==='dose'){
   if(groups.has(r)){
     const doses=[r,...groups.get(r)];
     const heading=r.combo?esc(r.comboName||'Combo thuốc'):doses.length+' thuốc kèm bữa';
-    const status=r.combo?'Đã uống '+doses.length+' thuốc':'Đã uống';
-    e.innerHTML='<details class="compact-record"><summary><span class="compact-time">'+esc(r.when.slice(11,16))+'</span><span class="compact-name"><b>'+heading+'</b></span><strong class="compact-value">'+status+'</strong><span class="compact-chevron" aria-hidden="true">›</span></summary><div class="compact-expanded">'+mealDoseDetails(doses)+'</div></details>';
+    const slots=[...new Set(doses.map(d=>d.slot))].sort();
+    const status=slots.length>1?doses.length+' lượt thuốc':r.combo?'Đã uống '+doses.length+' thuốc':'Đã uống';
+    const hint=r.withMeal?'<small>Hẹn '+esc(slots.join(' · '))+' · Chưa ghép được bữa</small>':'';
+    e.innerHTML='<details class="compact-record"><summary><span class="compact-time">'+esc(r.when.slice(11,16))+'</span><span class="compact-name"><b>'+heading+'</b>'+hint+'</span><strong class="compact-value">'+status+'</strong><span class="compact-chevron" aria-hidden="true">›</span></summary><div class="compact-expanded">'+mealDoseDetails(doses)+'</div></details>';
   }else
-  e.innerHTML='<div class="doseEntry"><span class="compact-time">'+esc(r.when.slice(11,16))+'</span><span class="compact-name"><b>'+esc(r.name)+'</b><small>'+esc([r.dose,'Hẹn '+r.slot].filter(Boolean).join(' · '))+'</small></span><strong>Đã uống</strong></div>';
+  e.innerHTML='<div class="doseEntry"><span class="compact-time">'+esc(r.when.slice(11,16))+'</span><span class="compact-name"><b>'+esc(r.name)+'</b><small>'+esc([r.dose,'Hẹn '+r.slot,r.withMeal?'Kèm bữa · Chưa ghép được bữa':''].filter(Boolean).join(' · '))+'</small></span><strong>Đã uống</strong></div>';
   e.querySelector('.compact-time').after(journalBadges(r));$('entries').append(e);continue
 }
 let v=amount(r), label=r.kind==='stool'?'Đại tiện':r.kind==='iv'?(r.ivName||r.ivType):r.kind==='out'?r.outType:r.porridge&&r.milk?'Cháo và sữa':r.porridge?'Cháo':r.milk?'Sữa':'Ăn / thuốc';let parts=r.kind==='meal'?[['Cháo',r.porridge],['Sữa',r.milk],['Nước khác',r.water],['Tráng sonde',r.flush],['Pha thuốc',r.medWater]].filter(x=>x[1]>0).map(([k,n])=>k+' '+fmt(n)+' ml'):r.kind==='iv'?[r.planned!=null?'Dự kiến '+fmt(r.planned)+' ml':'', 'Thực truyền '+fmt(r.actual)+' ml',r.ivFlush?'Tráng '+fmt(r.ivFlush)+' ml':''].filter(Boolean):[r.appearance].filter(Boolean);let meds=r.kind==='meal'?(r.meds||[]):[];let subtitle=r.kind==='stool'?[r.stoolForm,r.stoolColor,r.stoolQuantity,r.stoolPhoto?'Có ảnh':''].filter(x=>x&&x!=='Chưa đánh giá').join(' · '):r.kind==='meal'?[r.porridge&&r.milk?'Cháo '+fmt(r.porridge)+' · Sữa '+fmt(r.milk)+' ml':'',...(journalFood(r)?[]:meds.map(m=>[m.name,m.strength,m.dose].filter(Boolean).join(' '))),r.medWater?'Pha thuốc '+fmt(r.medWater)+' ml':'',r.water?'Nước '+fmt(r.water)+' ml':'',r.flush?'Tráng '+fmt(r.flush)+' ml':''].filter(Boolean).join(' · '):r.kind==='iv'?[ivNutrition(r)==null?'Chưa rõ kcal':fmt(ivNutrition(r))+' kcal',r.ivFlush?'Tráng '+fmt(r.ivFlush)+' ml':'',r.planned!=null&&r.planned!==r.actual?'Dự kiến '+fmt(r.planned)+' ml':''].filter(Boolean).join(' · '): [r.appearance,isSubhepatic(r)&&r.drainAccountDate?'Tính ngày '+r.drainAccountDate.split('-').reverse().join('/'):'',isSubhepatic(r)&&r.drainAccountDate&&r.drainAccountDate!==r.when.slice(0,10)?'Đổ ngày '+r.when.slice(0,10).split('-').reverse().join('/'):''].filter(Boolean).join(' · ');if(mealMatches.has(r))subtitle=['Cữ '+mealMatches.get(r),subtitle].filter(Boolean).join(' · ');

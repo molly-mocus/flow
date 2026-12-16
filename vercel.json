@@ -1,6 +1,6 @@
 {
   "git": {"deploymentEnabled": true},
-  "buildCommand": "mkdir -p dist && cp index.html rx-worker.js dist/",
+  "buildCommand": "mkdir -p dist && cp index.html rx-worker.js flow.png manifest.webmanifest dist/",
   "outputDirectory": "dist",
   "headers": [
     {

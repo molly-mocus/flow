@@ -754,7 +754,14 @@ $('overview').insertAdjacentHTML('beforeend',`
 #rxList .doseBody .rxRow{padding:1px 0;gap:5px;border:none}
 #rxList .doseBody .comboTitle{margin:8px 0 2px}
 #rxList .doseBody .mealTag{color:#bdbdbd}
-#appMain #rxList .doseBody>button{width:100%;margin:5px 0}
+.comboActions{display:flex;gap:6px;margin:6px 0}
+#appMain #rxList .comboActions button,#skipComboDialog button{flex:1;min-width:0;min-height:40px;white-space:normal}
+#appMain #rxList .comboActions button:last-child:not(:only-child),#skipComboDialog button[type=submit]{color:#ffbe95;border-color:#805237}
+#skipComboDialog{width:min(390px,92vw);padding:18px;background:#202020;color:#eee;border:1px solid #484848;border-radius:16px;overflow-wrap:anywhere}
+#skipComboDialog::backdrop{background:#000a}
+#skipComboDialog h3{margin:0 0 10px}
+#skipComboDialog ul{padding-left:20px;font-size:14px;line-height:1.6}
+#skipComboDialog small{display:block;color:#ffbe95;margin:8px 0}
 #rxAudit #rxHistory{font-size:14px;line-height:1.4;overflow-wrap:anywhere}
 #rxHistory .auditCard{padding:12px 0 0;border-top:1px solid #ffffff24;margin-top:5px}
 #rxHistory .auditHead,#rxHistory .auditDrug{display:flex;align-items:baseline;justify-content:space-between;gap:6px 10px;flex-wrap:wrap}
@@ -871,6 +878,7 @@ $('metricsSettings').insertAdjacentHTML('beforebegin',`
 </div><small role="status" id="rxPermission">Nhắc khi mở ứng dụng, lúc đến giờ và sau 15, 30 phút. Kiểm tra lịch trước khi dùng thêm.</small>
 </div></details>`);
 function clearRx(){
+  $('skipComboDialog')?.close();
   $('rxHistory').replaceChildren();$('rxAudit').hidden=true;$('rxAudit').querySelector('summary').textContent='Nhật ký xác nhận';
   recentRx=null;
   $('rxPlans').querySelectorAll('.justSaved').forEach(c=>{c.querySelector('[role=status]')?.remove();c.classList.remove('justSaved')});
@@ -1515,6 +1523,34 @@ function renderMealRx(){
     list.append(row)
   }
 }
+function skipCombo(pending){
+  const {day,slot,p}=pending[0];
+  const dialog=document.createElement('dialog');
+  dialog.id='skipComboDialog';
+  dialog.setAttribute('aria-labelledby','skipComboTitle');
+  dialog.innerHTML='<form><h3 id="skipComboTitle">Bỏ qua combo</h3><b></b><ul></ul><label>Lý do bỏ qua<input required maxlength="300" autocomplete="off" placeholder="Nhập lý do cho cữ này"></label><small role="alert"></small><div class="comboActions"><button type="button">Hủy</button><button type="submit">Xác nhận bỏ qua</button></div></form>';
+  dialog.querySelector('b').textContent=p.combo_name+' · '+slot+' · '+day.split('-').reverse().join('/');
+  for(const {p} of pending){
+    const li=document.createElement('li');
+    li.textContent=[p.name,p.dose].filter(Boolean).join(' · ');
+    dialog.querySelector('ul').append(li)
+  }
+  dialog.onclose=()=>dialog.remove();
+  dialog.querySelector('button').onclick=()=>dialog.close();
+  dialog.querySelector('form').onsubmit=e=>{
+    e.preventDefault();
+    const reason=dialog.querySelector('input').value.trim(),msg=dialog.querySelector('small');
+    if(!reason)return msg.textContent='Nhập lý do bỏ qua.';
+    if(cloudBusy)return msg.textContent='Đang đồng bộ. Vui lòng thử lại.';
+    const current=rxSlots(day).filter(s=>s.slot===slot&&s.p.combo_id===p.combo_id&&!s.done);
+    if(!rxLoaded||cloudRole!=='admin'||current.length!==pending.length||
+      !current.every(s=>s.late>=0&&pending.some(old=>old.p.seq===s.p.seq&&old.log?.seq===s.log?.seq)))
+      return msg.textContent='Cữ thuốc đã thay đổi. Hãy đóng và kiểm tra lại.';
+    dialog.close();
+    logRx(current,'skip',null,reason)
+  };
+  document.body.append(dialog);dialog.showModal()
+}
 function oralTimeRow(items,admin,today,prior){
   const {day,slot,late}=items[0];
   const pending=items.filter(s=>!s.done);
@@ -1568,9 +1604,14 @@ function oralTimeRow(items,admin,today,prior){
       }
     }
     const remaining=group.filter(s=>!s.done);
-    if(admin&&day===today&&late>=0&&remaining.length>1){
+    if(admin&&day<=today&&late>=0&&remaining.length){
       const label=p.combo_id?'Đã uống combo':groups.size>1?'Đã uống thuốc lẻ':'Đã uống cả cữ';
-      body.append(rxButton(label+' · '+remaining.length+' thuốc',()=>logRx(remaining,'taken',rxNow().slice(11))))
+      const actions=document.createElement('div');actions.className='comboActions';
+      if(day===today&&remaining.length>1)
+        actions.append(rxButton(label+' · '+remaining.length+' thuốc',()=>logRx(remaining,'taken',rxNow().slice(11))));
+      if(p.combo_id&&group.length>1)
+        actions.append(rxButton(remaining.length===group.length?'Bỏ qua combo':'Bỏ qua '+remaining.length+' thuốc còn lại',()=>skipCombo(remaining)));
+      if(actions.childElementCount)body.append(actions)
     }
   }
   return box

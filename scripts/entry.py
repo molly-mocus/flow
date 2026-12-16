@@ -55,6 +55,11 @@ with sync_playwright() as pw:
     assert page.is_visible('#cancel')
     page.click('#cancel')
     page.click('[data-kind=iv]')
+    for drug in ('Muối Kabi','Ringer Kabi'):
+        page.select_option('#ivChoice',label=drug)
+        assert page.input_value('#ivName')==drug
+        assert page.input_value('#ivSize')==''
+        assert page.locator('#ivSize option[value="500"]').count()==1
     page.select_option('#ivChoice',label='Ringer Lactate')
     page.fill('#actual','50')
     page.click('#ivExtra summary')
@@ -67,5 +72,15 @@ with sync_playwright() as pw:
     assert '70 ml' in page.inner_text('#entryTotal')
     page.click('[data-kind=stool]')
     assert page.is_hidden('#entryTotal') and page.is_visible('.entry-save .primary')
+    page.evaluate("tab('settings')")
+    page.click('#rxSettings summary')
+    page.click('#rxInfuse')
+    fields=page.locator('#rxItems .rxCard select')
+    fields.nth(0).select_option('Dịch duy trì / điện giải')
+    for drug in ('Muối Kabi','Ringer Kabi'):
+        fields.nth(1).select_option(drug)
+        assert fields.nth(2).input_value()==''
+        fields.nth(2).select_option('500')
+        assert page.evaluate("$('rxItems').firstChild.read().drug")==drug
     assert not errors,errors
     print('OK: mobile entry, separate medication log, time, totals and edit')

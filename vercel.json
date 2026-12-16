@@ -5,9 +5,7 @@
   "headers": [
     {
       "source": "/(.*)",
-      "buildCommand": "mkdir -p dist && cp index.html rx-worker.js dist/",
-  "outputDirectory": "dist",
-  "headers": [
+      "headers": [
         {"key":"Cache-Control","value":"private, no-store"},
         {"key":"X-Content-Type-Options","value":"nosniff"},
         {"key":"Referrer-Policy","value":"no-referrer"},

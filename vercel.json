@@ -1,9 +1,13 @@
 {
-  "git": {"deploymentEnabled": false},
+  "git": {"deploymentEnabled": true},
+  "buildCommand": "mkdir -p dist && cp index.html rx-worker.js dist/",
+  "outputDirectory": "dist",
   "headers": [
     {
       "source": "/(.*)",
-      "headers": [
+      "buildCommand": "mkdir -p dist && cp index.html rx-worker.js dist/",
+  "outputDirectory": "dist",
+  "headers": [
         {"key":"Cache-Control","value":"private, no-store"},
         {"key":"X-Content-Type-Options","value":"nosniff"},
         {"key":"Referrer-Policy","value":"no-referrer"},

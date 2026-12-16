@@ -1560,7 +1560,10 @@ function renderMealRx(){
   const due=times.filter(t=>groups.get(t).some(s=>!s.done&&s.late>=0));
   const finished=times.filter(t=>groups.get(t).every(s=>s.done));
   const state=day+'|'+due.join(',')+'|'+finished.join(',');
-  const all=finished.length===times.length;
+  const taken=times.filter(t=>groups.get(t).every(s=>s.log?.outcome==='taken'));
+  const skipped=times.filter(t=>groups.get(t).some(s=>s.log?.outcome==='skip'));
+  const all=taken.length===times.length;
+  const skipLabel=t=>groups.get(t).every(s=>s.log?.outcome==='skip')?'Bỏ cả cữ':'Có bỏ liều';
   if(changed||!box.dataset.state||state!==box.dataset.state){
     panel.open=due.length>0;
     box.dataset.selected=due.at(-1)||times.find(t=>!finished.includes(t))||times.at(-1);
@@ -1569,19 +1572,26 @@ function renderMealRx(){
   }
   const selected=groups.has(box.dataset.selected)?box.dataset.selected:times[0];
   const count=$('mealRxCount');
-  count.textContent=all?'✓ '+finished.length+'/'+times.length+' cữ':due.length?due.length+' cữ chờ':'Tiếp theo '+times.find(t=>!finished.includes(t));
-  count.className=all?'rxOk':due.length?'rxLate':'';
+  const next=times.find(t=>!finished.includes(t));
+  const progress=[taken.length+'/'+times.length+' cữ uống đủ'];
+  if(skipped.length)progress.push(skipped.length+' cữ có bỏ liều');
+  if(due.length)progress.push(due.length+' cữ chờ');
+  else if(next)progress.push('Tiếp theo '+next);
+  count.textContent=all?'✓ '+taken.length+'/'+times.length+' cữ':skipped.length?progress.join(' · '):progress.at(-1);
+  count.className=all?'rxOk':due.length||skipped.length?'rxLate':'';
+  count.classList.toggle('hasSkip',skipped.length>0);
   $('mealRxDay').textContent=day.split('-').reverse().join('/');
   $('mealSlot').textContent='Cữ '+selected;
   hours.replaceChildren();list.replaceChildren();
   if(times.length>1)for(const t of times){
-    const label=finished.includes(t)?'Đã xử lý':due.includes(t)?'Chờ xác nhận':'Chưa đến giờ';
-    const btn=rxButton(t+(finished.includes(t)?' ✓':''),()=>{
+    const label=taken.includes(t)?'Đã uống đủ':skipped.includes(t)?skipLabel(t)+(due.includes(t)?' · Chờ xác nhận':''):due.includes(t)?'Chờ xác nhận':'Chưa đến giờ';
+    const btn=rxButton(t+(taken.includes(t)?' ✓':skipped.includes(t)?' · '+skipLabel(t):''),()=>{
       box.dataset.selected=t;$('mealRxMsg').textContent='';renderMealRx();
       hours.querySelector('[aria-pressed=true]')?.focus({preventScroll:true})
     });
     btn.setAttribute('aria-pressed',String(t===selected));btn.setAttribute('aria-label',t+' · '+label);
     if(due.includes(t))btn.className='waiting';
+    if(skipped.includes(t))btn.classList.add('skipped');
     hours.append(btn)
   }
   let previous;
@@ -1775,7 +1785,9 @@ function renderRx(){
   const slots=rxSlots(day),todaySlots=day===today?slots:rxSlots(today);
   const pending=reminderCount(todaySlots.filter(s=>!s.done&&s.late>=0));
   $('entryRxCount').textContent=pending?pending+' chờ xác nhận':todaySlots.length?todaySlots.filter(s=>s.done).length+'/'+todaySlots.length+' đã ghi':'Chưa có lịch';
-  $('entryRxCount').classList.toggle('rxLate',pending>0);
+  const skipCount=todaySlots.filter(s=>s.log?.outcome==='skip').length;
+  if(skipCount)$('entryRxCount').textContent+=' · Bỏ '+skipCount+' liều';
+  $('entryRxCount').classList.toggle('rxLate',pending>0||skipCount>0);
   renderAudit(day,slots,openedAudit);
   if(!slots.length){
     list.append(admin?rxButton('Cài đặt lịch thuốc',()=>{tab('settings');$('rxSettings').open=true;$('rxSettings').scrollIntoView()}):'Không có lịch thuốc.');
@@ -3172,4 +3184,7 @@ input::placeholder,textarea::placeholder{color:#aaa}
  #fluidDetail #sources{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
  #dailyCounts b{display:inline;margin-left:3px;font-size:14px}
 }
+#editor #mealRxCount.hasSkip{float:none;display:block;line-height:1.5;margin-top:4px;color:#ffd19a}
+#editor #mealHours button.skipped{background:#392d23;border-color:#a77b48;color:#ffd19a;white-space:normal}
+#editor #mealHours button.skipped[aria-pressed=true]{background:#ffd19a;color:#39240f;border-color:#ffd19a}
 </style></html>

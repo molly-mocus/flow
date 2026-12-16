@@ -55,6 +55,20 @@ with sync_playwright() as pw:
     assert page.inner_text('#inTotal')=='200'
     page.evaluate("""()=>{records=[];render()}""")
     assert '3 thuốc kèm bữa' in page.inner_text('#entries')
+    page.evaluate("""()=>{
+      const plan={...rxRows[0],combo_id:'abc',combo_name:'Tim mạch sáng',with_meal:false};
+      const log=rxRows[1];
+      rxRows=[plan,{...plan,seq:2,plan:'q',name:'Thuốc B'},
+        {...log,seq:3},{...log,seq:4,plan:'q',revision:2,actual:'08:13'}];
+      render()
+    }""")
+    assert page.locator('#entries .timeline-entry').count()==1
+    assert 'Tim mạch sáng' in page.inner_text('#entries')
+    assert 'Đã uống 2 thuốc' in page.inner_text('#entries')
+    page.click('#entries summary')
+    assert all(t in page.inner_text('#entries') for t in ['08:11','08:13','Thuốc B'])
+    page.evaluate("rxRows[3].slot='08:00';render()")
+    assert page.locator('#entries .timeline-entry').count()==2
     assert not errors, errors
     browser.close()
 print('OK: meal schedule, medication timeline, filters, undo and volume')

@@ -1985,12 +1985,12 @@ function journalFood(r){
   return r.kind==='meal'&&(r.porridge>0||r.milk>0||r.otherKcal>0)
 }
 // Presentation only. Apply after filtering so each dose keeps its actual time.
-function compactMealDoses(rows){
+function compactJournalDoses(rows){
   const meals=rows.filter(journalFood),groups=new Map(),hidden=new Set();
   for(const dose of rows){
-    if(dose.kind!=='dose'||!dose.withMeal)continue;
+    if(dose.kind!=='dose')continue;
     let nearest=null,best=Infinity;
-    for(const meal of meals){
+    if(dose.withMeal)for(const meal of meals){
       if(meal.when.slice(0,10)!==dose.when.slice(0,10))continue;
       const diff=Math.abs(new Date(meal.when)-new Date(dose.when));
       if(diff>600000)continue;
@@ -1998,7 +1998,12 @@ function compactMealDoses(rows){
       if(diff<best){best=diff;nearest=meal}
     }
     if(!nearest){
-      nearest=rows.find(r=>r.kind==='dose'&&r.withMeal&&r.slot===dose.slot&&r.when===dose.when);
+      if(dose.combo){
+        nearest=rows.find(r=>r.kind==='dose'&&!hidden.has(r)&&r.combo===dose.combo&&
+          r.slot===dose.slot&&r.when.slice(0,10)===dose.when.slice(0,10))
+      }else if(dose.withMeal){
+        nearest=rows.find(r=>r.kind==='dose'&&!r.combo&&r.withMeal&&r.slot===dose.slot&&r.when===dose.when)
+      }else continue;
       if(nearest===dose)continue
     }
     if(!groups.has(nearest))groups.set(nearest,[]);
@@ -2023,7 +2028,7 @@ function journalDoses(a,b){
     if(r.outcome!=='taken'||!r.actual)continue;
     const p=plans.get(r.revision),when=r.day+'T'+r.actual.slice(0,5),at=new Date(when);
     if(infusion(p)||!(at>=a&&at<b))continue;
-    result.push({kind:'dose',withMeal:p?.with_meal,when,slot:r.slot,name:p?.name||'Thuốc',dose:p?.dose})
+    result.push({kind:'dose',withMeal:p?.with_meal,combo:p?.combo_id,comboName:p?.combo_name,when,slot:r.slot,name:p?.name||'Thuốc',dose:p?.dose})
   }
   return result
 }
@@ -2245,11 +2250,13 @@ $('sources').innerHTML=sourceLines(ins,I,'in','↓ Dịch vào')+sourceLines(out
 let stools=rows.filter(r=>r.kind==='stool'),lastStool=stools.at(-1);$('stoolOverview').innerHTML='<div class="clinical-stool"><div class="clinical-title"><b>Đại tiện</b><strong>'+fmt(stools.reduce((n,r)=>n+r.stoolCount,0))+' lần</strong></div>'+(lastStool?'<small>Gần nhất '+esc(lastStool.when.slice(11,16))+' · '+esc([lastStool.stoolForm,lastStool.stoolColor,lastStool.stoolQuantity].filter(x=>x&&x!=='Chưa đánh giá').join(' · '))+'</small>':'<small>Chưa ghi nhận trong kỳ</small>')+'</div>';
 let mode=$('journalWindow').value,from=$('journalFrom').value,to=$('journalTo').value;$('journalCustom').hidden=mode!=='custom';const mealMatches=mealProgress(rows,a);
 const timeline=[...rows,...journalDoses(a,b)].sort((x,y)=>x.when.localeCompare(y.when));
-let journalRows=timeline.filter(r=>{if(mode==='all')return true;if(mode==='custom'){let t=r.when.slice(11,16);return !from||!to?true:from<=to?t>=from&&t<=to:t>=from||t<=to}let h=(new Date(r.when)-a)/3600000;return h>=Number(mode)-6&&h<Number(mode)});$('journalCount').textContent=journalRows.length+(journalRows.length!==timeline.length?'/'+timeline.length:'')+' bản ghi';if($('journalOrder').value==='new')journalRows.reverse();$('entries').innerHTML='';let prevDay='';const {visible,groups}=compactMealDoses(journalRows);
+let journalRows=timeline.filter(r=>{if(mode==='all')return true;if(mode==='custom'){let t=r.when.slice(11,16);return !from||!to?true:from<=to?t>=from&&t<=to:t>=from||t<=to}let h=(new Date(r.when)-a)/3600000;return h>=Number(mode)-6&&h<Number(mode)});$('journalCount').textContent=journalRows.length+(journalRows.length!==timeline.length?'/'+timeline.length:'')+' bản ghi';if($('journalOrder').value==='new')journalRows.reverse();$('entries').innerHTML='';let prevDay='';const {visible,groups}=compactJournalDoses(journalRows);
 for(let r of visible){let day=r.when.slice(0,10);if(day!==prevDay){let h=document.createElement('div');h.className='history-day';let d=new Date(day+'T00:00');h.textContent=d.toLocaleDateString('vi-VN',{weekday:'long',day:'numeric',month:'numeric',year:'numeric'});$('entries').append(h);prevDay=day}let e=document.createElement('div');e.className='entry timeline-entry '+(r.kind==='out'?'out':'in');if(r.kind==='dose'){
   if(groups.has(r)){
     const doses=[r,...groups.get(r)];
-    e.innerHTML='<details class="compact-record"><summary><span class="compact-time">'+esc(r.when.slice(11,16))+'</span><span class="compact-name"><b>'+doses.length+' thuốc kèm bữa</b></span><strong class="compact-value">Đã uống</strong><span class="compact-chevron" aria-hidden="true">›</span></summary><div class="compact-expanded">'+mealDoseDetails(doses)+'</div></details>';
+    const heading=r.combo?esc(r.comboName||'Combo thuốc'):doses.length+' thuốc kèm bữa';
+    const status=r.combo?'Đã uống '+doses.length+' thuốc':'Đã uống';
+    e.innerHTML='<details class="compact-record"><summary><span class="compact-time">'+esc(r.when.slice(11,16))+'</span><span class="compact-name"><b>'+heading+'</b></span><strong class="compact-value">'+status+'</strong><span class="compact-chevron" aria-hidden="true">›</span></summary><div class="compact-expanded">'+mealDoseDetails(doses)+'</div></details>';
   }else
   e.innerHTML='<div class="doseEntry"><span class="compact-time">'+esc(r.when.slice(11,16))+'</span><span class="compact-name"><b>'+esc(r.name)+'</b><small>'+esc([r.dose,'Hẹn '+r.slot].filter(Boolean).join(' · '))+'</small></span><strong>Đã uống</strong></div>';
   e.querySelector('.compact-time').after(journalBadges(r));$('entries').append(e);continue

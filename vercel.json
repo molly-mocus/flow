@@ -1,5 +1,7 @@
 {
-  "git": {"deploymentEnabled": false},
+  "git": {"deploymentEnabled": true},
+  "buildCommand": "mkdir -p dist && cp index.html rx-worker.js dist/",
+  "outputDirectory": "dist",
   "headers": [
     {
       "source": "/(.*)",

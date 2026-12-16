@@ -9,7 +9,13 @@ with sync_playwright() as pw:
     page.set_default_timeout(2400)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.on("dialog", lambda d: (errors.append(d.message), d.dismiss()))
+    confirmations=[]
+    def handle_dialog(d):
+        if d.type=='confirm' and d.message.startswith('Xóa lịch ') and confirmations:
+            return d.accept() if confirmations.pop(0) else d.dismiss()
+        errors.append(d.message)
+        d.dismiss()
+    page.on("dialog",handle_dialog)
     page.route("**/*",lambda r: r.fulfill(content_type="text/html",body=Path("index.html").read_bytes())
                if r.request.url=="https://preview.invalid/" else r.abort())
     page.goto("https://preview.invalid/",timeout=15000)
@@ -103,6 +109,23 @@ with sync_playwright() as pw:
     page.click('#rxForm .primary')
     assert page.evaluate("rxSlots(rxToday()).filter(s=>s.p.combo_name==='Buổi sáng').length")==2
     assert page.evaluate("rxSlots(shiftDay(rxToday(),1)).filter(s=>s.p.combo_name==='Combo mới').length")==1
+    confirmations.extend([False,True,True])
+    delete_combo=page.get_by_role('button',name='Xóa lịch Combo mới',exact=True)
+    delete_combo.click()
+    assert delete_combo.count()==1
+    delete_combo.click()
+    assert delete_combo.count()==0
+    assert page.evaluate("rxSlots(rxToday()).filter(s=>s.p.combo_name==='Buổi sáng'&&s.done).length")==2
+    assert not page.evaluate("rxSlots(shiftDay(rxToday(),1)).some(s=>s.p.combo_name)")
+    page.evaluate('''()=>{
+      for(const id of ['iv1','iv2'])rxRows.push({seq:rxRows.length+1,plan:id,day:rxToday(),name:id,drug:id,
+        category:'Truyền · Test',enabled:true,recorded_at:'2025-01-01T00:00:00Z',times:['06:00']});
+      renderRx()
+    }''')
+    page.get_by_role('button',name='Xóa lịch truyền',exact=True).click()
+    assert not page.evaluate('rxSlots(rxToday()).some(s=>infusion(s.p))')
+    assert page.evaluate('rxRows.slice(-2).every(r=>r.detached&&!r.enabled&&!r.remind)')
+    assert not confirmations
     page.evaluate("cloudRole='viewer';showRole()")
     assert not page.locator('#rxList button').count()
     assert page.inner_text('#inTotal')=='0'

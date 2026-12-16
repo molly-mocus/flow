@@ -953,7 +953,7 @@ function infusionCard(p){
     size.disabled=!drug();extra.value=volume.value='';toggle(extra,false)
   }
   function fillName(value=''){
-    options(name,unique([...(ivCatalog[type.value]||[]),...history.filter(r=>r.ivType===type.value).map(r=>r.ivName),...plans.filter(r=>r.category==='Truyền · '+type.value).map(r=>r.drug),value]),value);
+    infusionOptions(name,type.value,[...(ivCatalog[type.value]||[]),...history.filter(r=>r.ivType===type.value).map(r=>r.ivName),...plans.filter(r=>r.category==='Truyền · '+type.value).map(r=>r.drug),value],value);
     name.disabled=!type.value;custom.value='';toggle(custom,false);fillSize()
   }
   type.onchange=()=>fillName();
@@ -1359,8 +1359,30 @@ $('rxForm').onsubmit=e=>{
     append(p,{category:p.category,drug:p.drug,strength:p.strength,name:p.name,dose:p.dose},true);
   saveRx(batch,true)
 };
-async function saveRx(body,plan=false){
-  const msg=$(plan?'rxFeedback':'rxError');
+function deleteSchedule(rows){
+  const msg=$('rxDone');
+  if(cloudRole!=='admin'||!rxLoaded||cloudBusy){
+    msg.textContent='Chưa thể xóa. Chờ đồng bộ rồi thử lại.';return
+  }
+  const today=rxToday(),ids=new Set(rows.map(r=>r.plan));
+  const logged=[...rxRows,...infusionEvents(today)].some(r=>r.slot&&r.day===today&&ids.has(r.plan));
+  const day=rows.reduce((date,p)=>p.day>date?p.day:date,logged?shiftDay(today,1):today);
+  const names=rows.map(p=>p.name).join(', ');
+  const title=rows[0].combo_name?rows[0].combo_name+' ('+names+')':names;
+  const label=day.split('-').reverse().join('/');
+  if(!confirm('Xóa lịch '+title+'?\nGiờ: '+rows[0].times.join(', ')+'\nNgừng từ '+label+
+    '. Các cữ trước ngày này và lịch sử đã ghi được giữ nguyên.'))return;
+  // Append a disabled revision for every member in one atomic request.
+  const batch=rows.map(p=>({
+    plan:p.plan,previous:p.seq,day,times:p.times,name:p.name,dose:p.dose,
+    category:p.category??null,drug:p.drug??null,strength:p.strength??null,with_meal:false,
+    enabled:false,remind:false,detached:true
+  }));
+  return saveRx(batch,true,'Đã xóa lịch. Ngừng từ '+label+'.')
+}
+async function saveRx(body,plan=false,deleted=''){
+
+  const msg=$(deleted?'rxDone':plan?'rxFeedback':'rxError');
   if(!rxLoaded||cloudRole!=='admin'||cloudBusy){msg.textContent='Chưa thể lưu. Chờ đồng bộ rồi thử lại.';if(plan)rxProblem(msg.textContent);return}
   const g=cloudGeneration;cloudBusy=true;if(plan){rxPending(true);msg.textContent=''}else msg.textContent='Đang lưu…';
   try{
@@ -1368,6 +1390,10 @@ async function saveRx(body,plan=false){
     if(g!==cloudGeneration)return;
     if(!Array.isArray(saved)||!saved.length||saved.length!==body.length)throw Error();
     rxRows.push(...saved);rxRows.sort((a,b)=>a.seq-b.seq);
+    if(deleted){
+      recentRx=null;renderRx();msg.textContent=deleted;
+      msg.focus({preventScroll:true});msg.scrollIntoView({block:'nearest'});return
+    }
     if(plan){
       recentRx=new Set(body.filter(r=>!r.detached).map(r=>r.combo_id||r.plan));
       rxReturn()
@@ -1383,7 +1409,8 @@ async function saveRx(body,plan=false){
   }catch{
     if(g===cloudGeneration){
       msg.textContent='Chưa xác minh được lần lưu. Kiểm tra giờ, lịch và xác nhận của người khác trước khi thử lại.';
-      if(plan){
+      if(deleted)msg.textContent='Chưa xác minh được việc xóa. Kiểm tra lại lịch sau khi đồng bộ.';
+      else if(plan){
         rxPending(false);
         if($('rxForm').hidden)$('rxDone').textContent+='\nChưa cập nhật được danh sách. Hãy tải lại trang.';
         else rxProblem(msg.textContent)
@@ -1681,6 +1708,7 @@ function renderRx(){
       }else if(p.dose)part(line,'span',infusion(p)?'Dự kiến '+p.dose+' · Quy cách '+p.strength:'Liều mỗi lần '+p.dose);
       actions.append(actionIcon(rxButton('Sửa lịch',()=>beginRx(rows,!!p.combo_id)),'edit','Sửa lịch '+(batchIV?'truyền':label)));
       if(p.combo_id||infusion(p))actions.append(actionIcon(rxButton('Sao chép',()=>beginRx(rows,!!p.combo_id,true)),'copy','Sao chép '+label));
+      actions.append(actionIcon(rxButton('Xóa lịch',()=>deleteSchedule(rows)),'remove','Xóa lịch '+(batchIV?'truyền':label)));
       if(justSaved)plans.prepend(card);else plans.append(card)
     }
   }
@@ -2238,10 +2266,21 @@ $('editTitle').textContent=edit?'Sửa bản ghi':'Ghi nhận';updateMedSummary(
   // https://nhathuoclongchau.com.vn/thuoc/midasol-thanh-nam-10x10-29955.html
   'Midasol':['Xanh methylen 20 mg + Camphor 20 mg']
 },'Men tiêu hóa':{'HIZYME':['3 g/gói']},'Bổ sung điện giải':{'Kali clorid':['500 mg']},'Tim mạch':{'Betaloc ZOK':['25 mg','50 mg','100 mg'],'Procoralan':['7,5 mg','5 mg']},'An thần':{'Olanzapine':['5 mg','2,5 mg','7,5 mg','10 mg','15 mg','20 mg']},'Hô hấp':{'Ventolin khí dung':['2,5 mg/2,5 ml','5 mg/2,5 ml']},'Men tụy':{'Creon':['10.000 đơn vị lipase','25.000 đơn vị lipase','40.000 đơn vị lipase']}};
-const ivCatalog={'Dịch duy trì / điện giải':['Ringer Lactate','NaCl 0,9%','Muối Kabi','Ringer Kabi'],'Glucose':['Glucose G20'],'Đạm':['Morihepamin'],'Lipid':['Lipovenoes 10% PLR','SMOFlipid'],'Kháng sinh':['Levofloxacin IMP']};
+// Keep a legacy label on its existing record or linked infusion only.
+// The old shorthand alone cannot establish formulation or concentration.
+function infusionOptions(el,type,values,current){
+  const legacy=v=>type==='Dịch duy trì / điện giải'&&/^(muối|ringer)\s+kabi$/iu.test(v.trim());
+  const choices=unique(values).filter(v=>!legacy(v));
+  options(el,choices,current);
+  if(current&&legacy(current)){
+    const previous=new Option(current,current);
+    previous.hidden=true;el.add(previous);el.value=current
+  }
+}
+const ivCatalog={'Dịch duy trì / điện giải':['Ringer Lactate','NaCl 0,9%'],'Glucose':['Glucose G20'],'Đạm':['Morihepamin'],'Lipid':['Lipovenoes 10% PLR','SMOFlipid'],'Kháng sinh':['Levofloxacin IMP']};
 const unique=a=>[...new Set(a.map(v=>String(v??'').trim()).filter(Boolean))];
 function options(el,values,current){el.replaceChildren(new Option(el.classList.contains('strengthSelect')?'Chọn hàm lượng':'Chọn tên',''));for(const v of unique(values))el.add(new Option(v,v));el.add(new Option(el.classList.contains('strengthSelect')?'+ Hàm lượng khác':el.id==='ivSize'?'+ Quy cách khác':'+ Tên khác','__other__'));el.value=current?(values.includes(current)?current:'__other__'):''}
-const sizes={'Muối Kabi':['100','250','500','1000'],'Ringer Kabi':['250','500','1000'],'Ringer Lactate':['250','500','1000'],'NaCl 0,9%':['100','250','500','1000'],'Glucose G20':['100','250','500'],'Morihepamin':['200','500'],'SMOFlipid':['100','250','500'],'Lipovenoes 10% PLR':['250'],'Levofloxacin IMP':['150']};function syncSize(current=''){let name=$('ivName').value;let vals=unique([...rxPlans('9999-12-31').filter(p=>infusion(p)&&p.drug===name).map(p=>String(parseFloat(p.strength))),...(sizes[name]||[]),...records.filter(r=>r.kind==='iv'&&r.ivName===name).map(r=>r.ivSize)]);options($('ivSize'),vals,current);$('ivSize').options[0].textContent='Chọn ml';for(let o of $('ivSize').options)if(o.value&&o.value!=='__other__')o.textContent=o.value+' ml';$('ivInfo').textContent=({'Morihepamin':'Dung dịch acid amin 7,58%','SMOFlipid':'Lipid 20%','Lipovenoes 10% PLR':'Lipid 10% · 108 kcal/100 ml','Glucose G20':'Glucose 20%','NaCl 0,9%':'NaCl 0,9%','Levofloxacin IMP':'750 mg/150 ml · 5 mg/ml'})[name]||'';}let ivAuto=false;$('actual').addEventListener('input',()=>ivAuto=false);$('ivSize').onchange=()=>{let v=$('ivSize').value;if(v==='__other__'){$('planned').value='';$('actual').value='';ivAuto=false;$('ivExtra').open=true;$('planned').focus()}else if(v){$('planned').value=v;$('actual').value=$('ivSchedule').value?'':v;ivAuto=!$('ivSchedule').value}else{$('planned').value='';$('actual').value='';ivAuto=false}updateEntryTotal()};function syncIV(current=''){let values=unique([...rxPlans('9999-12-31').filter(p=>p.category==='Truyền · '+$('ivType').value).map(p=>p.drug),...(ivCatalog[$('ivType').value]||[]),...records.filter(r=>r.kind==='iv'&&r.ivType===$('ivType').value).map(r=>r.ivName)]);options($('ivChoice'),values,current);$('ivName').value=current;$('ivCustom').hidden=$('ivChoice').value!=='__other__';syncSize()}
+const sizes={'Ringer Lactate':['250','500','1000'],'NaCl 0,9%':['100','250','500','1000'],'Glucose G20':['100','250','500'],'Morihepamin':['200','500'],'SMOFlipid':['100','250','500'],'Lipovenoes 10% PLR':['250'],'Levofloxacin IMP':['150']};function syncSize(current=''){let name=$('ivName').value;let vals=unique([...rxPlans('9999-12-31').filter(p=>infusion(p)&&p.drug===name).map(p=>String(parseFloat(p.strength))),...(sizes[name]||[]),...records.filter(r=>r.kind==='iv'&&r.ivName===name).map(r=>r.ivSize)]);options($('ivSize'),vals,current);$('ivSize').options[0].textContent='Chọn ml';for(let o of $('ivSize').options)if(o.value&&o.value!=='__other__')o.textContent=o.value+' ml';$('ivInfo').textContent=({'Morihepamin':'Dung dịch acid amin 7,58%','SMOFlipid':'Lipid 20%','Lipovenoes 10% PLR':'Lipid 10% · 108 kcal/100 ml','Glucose G20':'Glucose 20%','NaCl 0,9%':'NaCl 0,9%','Levofloxacin IMP':'750 mg/150 ml · 5 mg/ml'})[name]||'';}let ivAuto=false;$('actual').addEventListener('input',()=>ivAuto=false);$('ivSize').onchange=()=>{let v=$('ivSize').value;if(v==='__other__'){$('planned').value='';$('actual').value='';ivAuto=false;$('ivExtra').open=true;$('planned').focus()}else if(v){$('planned').value=v;$('actual').value=$('ivSchedule').value?'':v;ivAuto=!$('ivSchedule').value}else{$('planned').value='';$('actual').value='';ivAuto=false}updateEntryTotal()};function syncIV(current=''){let values=unique([...rxPlans('9999-12-31').filter(p=>p.category==='Truyền · '+$('ivType').value).map(p=>p.drug),...(ivCatalog[$('ivType').value]||[]),...records.filter(r=>r.kind==='iv'&&r.ivType===$('ivType').value).map(r=>r.ivName)]);infusionOptions($('ivChoice'),$('ivType').value,values,current);$('ivName').value=current;$('ivCustom').hidden=$('ivChoice').value!=='__other__';syncSize()}
 $('ivType').onchange=()=>{ivAuto=false;$('planned').value='';$('actual').value='';syncIV();updateEntryTotal()};$('ivChoice').onchange=()=>{let v=$('ivChoice').value;ivAuto=false;$('planned').value='';$('actual').value='';$('ivCustom').hidden=v!=='__other__';$('ivName').value=v==='__other__'?'':v;syncSize();if(v==='Levofloxacin IMP'&&!$('ivSchedule').value){$('ivSize').value='150';$('ivSize').onchange()}updateEntryTotal();if(v==='__other__')$('ivName').focus()};
 function heartPreset(period){if(cloudRole!=='admin'||cloudBusy||$('kind').value!=='meal')return;let existing=[...$('meds').children].filter(e=>['Betaloc ZOK','Procoralan'].includes(e.querySelector('.name').value.trim()));if(existing.length&&!confirm('Thay Betaloc ZOK và Procoralan đang nhập bằng mẫu '+(period==='am'?'sáng':'tối')+'?'))return;existing.forEach(e=>e.remove());med({group:'Tim mạch',name:'Betaloc ZOK',strength:'25 mg',dose:period==='am'?'2 viên':'1 viên'});med({group:'Tim mạch',name:'Procoralan',strength:'7,5 mg',dose:'1 viên'});$('medDetails').open=true;updateEntryTotal();}
 function updateMedSummary(){let rows=[...$('meds').children],names=rows.map(e=>[e.querySelector('.name').value,e.querySelector('.strength').value,packetDose(e.querySelector('.name').value,e.querySelector('.strength').value,e.querySelector('.dose').value.trim())].filter(Boolean).join(' ')).filter(Boolean);$('medCount').textContent=rows.length?rows.length+' thuốc':'Thêm thuốc';$('medOverview').textContent=names.join(' · ');$('medOverview').hidden=!names.length||$('medDetails').open;$('medSummary').textContent='Thuốc đã xác nhận theo lịch không cần nhập lại.';}

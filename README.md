@@ -56,3 +56,8 @@ Khi thiết lập Supabase mới, triển khai Edge Function flow-reminder với
 Chọn Thuốc lẻ hoặc Tạo combo trong Cài đặt → Thuốc định kỳ. Chọn nhóm, tên, hàm lượng rồi điền liều hoặc chọn liều từng ghi. Với combo, đặt tên và thêm từng thuốc trước khi lưu giờ chung. Sao chép tạo lịch mới, cần đặt tên và giờ. Khi ngừng cả combo, bỏ chọn Dùng theo lịch. Bỏ một thuốc trong combo giữ lại lịch sử của thuốc đó.
 
 Mỗi thuốc vẫn có xác nhận riêng. Nút xác nhận combo chỉ ghi những thuốc còn chờ trong cùng combo và giờ đó. Khi triển khai, áp dụng migration medication_combos trước bản web. Nếu rollback, giữ nguyên các cột mới và tránh sửa combo bằng phiên bản cũ.
+
+### Xóa lịch và tên dịch truyền
+Trong Cài đặt → Thuốc định kỳ, quản trị viên chọn thùng rác rồi kiểm tra tên và ngày ngừng. Thao tác áp dụng cho toàn bộ thẻ lịch. Flow lưu phiên bản ngừng có hiệu lực sớm nhất hôm nay, từ ngày mai nếu hôm nay đã ghi nhận, và không sớm hơn ngày bắt đầu phiên bản mới nhất. Lịch sử vẫn giữ nguyên.
+
+Danh mục dùng tên chung. Đối chiếu nhãn chai với Long Châu cho [Natri Clorid 0,9% Kabi 100 ml](https://nhathuoclongchau.com.vn/thuoc/natri-clorid-09-kabi-100ml-37170.html), [500 ml](https://nhathuoclongchau.com.vn/thuoc/natri-clorid-09-kabi-500ml-36101.html) và [Ringer Lactate Fresenius Kabi 500 ml](https://nhathuoclongchau.com.vn/thuoc/ringerlactate-bidiphar-500ml-16915.html). Các tên viết tắt cũ được giữ trên bản ghi gốc. Không suy ra nồng độ hay thành phần chỉ từ tên hãng.

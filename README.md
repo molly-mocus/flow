@@ -12,7 +12,7 @@ Cài Python, Chrome hoặc Chromium và `python3 -m pip install playwright==1.56
 
 1. Làm việc trên nhánh riêng và mở PR. Chỉ hợp nhất khi job `check` thành công và đã xem diff. Kiểm tra thay đổi schema tương thích với cả phiên bản trước, sao lưu và thử phục hồi trên môi trường tách biệt trước mọi migration. JSON nhật ký không thay thế backup database.
 2. Kết nối dự án Vercel `fluid-tracker` với GitHub `molly-mocus/flow`, chọn nhánh production `main`. Khi kết nối hoạt động, mỗi lần push lên nhánh khác tạo preview, mỗi lần cập nhật main triển khai production. Không cần tạo tag để triển khai.
-3. Vercel chạy lệnh build trong `vercel.json`. Thư mục dist chứa index.html, rx-worker.js, flow.png và manifest.webmanifest. Kiểm tra trạng thái READY và phiên bản trên tên miền production.
+3. Vercel chạy lệnh build trong `vercel.json`. Thư mục dist chứa index.html, rx-worker.js, flow.png, meal.png, pill.png và manifest.webmanifest. Kiểm tra trạng thái READY và phiên bản trên tên miền production.
 4. Khi có lỗi, dùng Instant Rollback về deployment đã ghi, kiểm tra lại alias và đăng nhập. Rollback ứng dụng không hoàn tác database. Không phục hồi đè dữ liệu mới. Nếu cần sửa schema, áp dụng migration bù đã được kiểm thử.
 
 Xem [danh sách công việc](BACKLOG.md).
@@ -50,7 +50,7 @@ Trong Tổng quan, chọn Đã uống để ghi giờ hiện tại, hoặc Giờ
 
 Flow nhắc vào giờ dự kiến và sau 15, 30 phút nếu chưa xác nhận. Trên iPhone từ iOS 16.4, mở Flow trong Safari, chọn Chia sẻ → Thêm vào MH chính, mở từ biểu tượng mới, đăng nhập tài khoản quản trị, vào Cài đặt → Thuốc định kỳ → Bật thông báo trên máy này. Nút gửi thử kiểm tra hiển thị cục bộ. Chế độ Tập trung và kết nối mạng có thể ảnh hưởng đến việc nhận thông báo. Kiểm tra lịch trước khi dùng thuốc. Trên thiết bị khác chỉ nhắc khi Flow đang chạy.
 
-Khi thiết lập Supabase mới, triển khai Edge Function flow-reminder với xác thực bằng vé dùng một lần trong hàm, sau đó áp dụng iphone_push.sql và iphone_schedule.sql trong thư mục supabase. Không chạy lại trên dự án đã cấu hình. Bộ lập lịch sử dụng giờ Việt Nam. Thiết bị đăng ký qua Web Push chỉ nhận thông báo chung. Tắt thông báo trong Flow để hủy đăng ký. Giữ nguyên bảng flow_medication khi quay lại bản cũ.
+Khi thiết lập Supabase mới, triển khai Edge Function flow-reminder với xác thực bằng vé dùng một lần trong hàm, sau đó áp dụng iphone_push.sql, iphone_schedule.sql và meal_push.sql trong thư mục supabase. Không chạy lại trên dự án đã cấu hình. Bộ lập lịch sử dụng giờ Việt Nam. Thông báo hiển thị loại lịch, không ghi tên thuốc. Nhắc ăn mặc định tắt, có thể bật theo từng iPhone trong Thuốc định kỳ. Tắt thông báo trong Flow để hủy đăng ký. Giữ nguyên bảng flow_medication khi quay lại bản cũ.
 
 ### Combo thuốc
 Chọn Thuốc lẻ hoặc Tạo combo trong Cài đặt → Thuốc định kỳ. Chọn nhóm, tên, hàm lượng rồi điền liều hoặc chọn liều từng ghi. Với combo, đặt tên và thêm từng thuốc trước khi lưu giờ chung. Sao chép tạo lịch mới, cần đặt tên và giờ. Khi ngừng cả combo, bỏ chọn Dùng theo lịch. Bỏ một thuốc trong combo giữ lại lịch sử của thuốc đó.

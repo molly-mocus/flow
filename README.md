@@ -12,7 +12,7 @@ Cài Python, Chrome hoặc Chromium và `python3 -m pip install playwright==1.56
 
 1. Làm việc trên nhánh riêng và mở PR. Chỉ hợp nhất khi job `check` thành công và đã xem diff. Kiểm tra thay đổi schema tương thích với cả phiên bản trước, sao lưu và thử phục hồi trên môi trường tách biệt trước mọi migration. JSON nhật ký không thay thế backup database.
 2. Kết nối dự án Vercel `fluid-tracker` với GitHub `molly-mocus/flow`, chọn nhánh production `main`. Khi kết nối hoạt động, mỗi lần push lên nhánh khác tạo preview, mỗi lần cập nhật main triển khai production. Không cần tạo tag để triển khai.
-3. Vercel chạy lệnh build trong `vercel.json`. Thư mục dist chỉ chứa index.html và rx-worker.js. Kiểm tra trạng thái READY và phiên bản trên tên miền production.
+3. Vercel chạy lệnh build trong `vercel.json`. Thư mục dist chứa index.html, rx-worker.js, flow.png và manifest.webmanifest. Kiểm tra trạng thái READY và phiên bản trên tên miền production.
 4. Khi có lỗi, dùng Instant Rollback về deployment đã ghi, kiểm tra lại alias và đăng nhập. Rollback ứng dụng không hoàn tác database. Không phục hồi đè dữ liệu mới. Nếu cần sửa schema, áp dụng migration bù đã được kiểm thử.
 
 Xem [danh sách công việc](BACKLOG.md).
@@ -48,9 +48,9 @@ Trong Cài đặt, quản trị viên nhập tên, liều mỗi lần, các gi�
 
 Trong Tổng quan, chọn Đã uống để ghi giờ hiện tại, hoặc Giờ… để nhập bù hoặc bỏ liều kèm lý do. Xác nhận cả cữ chỉ dành cho các thuốc chưa xác nhận ở giờ đó. Nhật ký lưu cả lần sửa và hủy. Lịch không tự xác nhận và không cộng nước pha thuốc. Ghi nước pha một lần trong phần nhập dịch. Thuốc đã ghi trong bữa ăn vẫn ở nhật ký cũ.
 
-Khi Flow mở và đồng bộ, ứng dụng nhắc vào giờ dự kiến, sau 15 và 30 phút nếu chưa xác nhận. Có thể bật thông báo theo thiết bị. Khi trình duyệt ngủ hoặc đóng, thông báo có thể trễ hoặc không xuất hiện. Kiểm tra thực tế trước khi cho uống thêm.
+Flow nhắc vào giờ dự kiến và sau 15, 30 phút nếu chưa xác nhận. Trên iPhone từ iOS 16.4, mở Flow trong Safari, chọn Chia sẻ → Thêm vào MH chính, mở từ biểu tượng mới, đăng nhập tài khoản quản trị, vào Cài đặt → Thuốc định kỳ → Bật thông báo trên máy này. Nút gửi thử kiểm tra hiển thị cục bộ. Chế độ Tập trung và kết nối mạng có thể ảnh hưởng đến việc nhận thông báo. Kiểm tra lịch trước khi dùng thuốc. Trên thiết bị khác chỉ nhắc khi Flow đang chạy.
 
-Migration flow_medication thêm bảng riêng với RLS và nhật ký chỉ ghi nối tiếp. Có thể quay lại bản web trước và giữ nguyên bảng. Đóng gói cả rx-worker.js cùng index.html và vercel.json. Worker chỉ xử lý thao tác chạm thông báo.
+Khi thiết lập Supabase mới, triển khai Edge Function flow-reminder với xác thực bằng vé dùng một lần trong hàm, sau đó áp dụng iphone_push.sql và iphone_schedule.sql trong thư mục supabase. Không chạy lại trên dự án đã cấu hình. Bộ lập lịch sử dụng giờ Việt Nam. Thiết bị đăng ký qua Web Push chỉ nhận thông báo chung. Tắt thông báo trong Flow để hủy đăng ký. Giữ nguyên bảng flow_medication khi quay lại bản cũ.
 
 ### Combo thuốc
 Chọn Thuốc lẻ hoặc Tạo combo trong Cài đặt → Thuốc định kỳ. Chọn nhóm, tên, hàm lượng rồi điền liều hoặc chọn liều từng ghi. Với combo, đặt tên và thêm từng thuốc trước khi lưu giờ chung. Sao chép tạo lịch mới, cần đặt tên và giờ. Khi ngừng cả combo, bỏ chọn Dùng theo lịch. Bỏ một thuốc trong combo giữ lại lịch sử của thuốc đó.

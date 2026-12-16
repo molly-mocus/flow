@@ -9,3 +9,10 @@ self.addEventListener('notificationclick',event=>{
     page.postMessage('open-rx');
   })());
 });
+
+self.addEventListener('push',event=>{
+  event.waitUntil(self.registration.showNotification('Flow',{
+    body:'Bạn có lịch cần kiểm tra. Mở Flow để xem.',
+    tag:'flow-rx',icon:'/flow.png'
+  }));
+});

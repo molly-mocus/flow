@@ -17,12 +17,13 @@ jobs:
       - run: python3 scripts/vitals.py
       - run: python3 scripts/medication.py
       - run: python3 scripts/entry.py
+      - run: python3 scripts/iphone.py
       - name: Package tested static files
         run: |
           mkdir dist
-          cp index.html vercel.json rx-worker.js dist/
+          cp index.html vercel.json rx-worker.js flow.png manifest.webmanifest dist/
           cd dist
-          sha256sum index.html vercel.json rx-worker.js > SHA256SUMS
+          sha256sum index.html vercel.json rx-worker.js flow.png manifest.webmanifest > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: flow-${{ github.sha }}

@@ -950,10 +950,13 @@ function infusionCard(p){
   const plans=rxPlans('9999-12-31').filter(infusion);
   type.add(new Option('Chọn nhóm',''));
   for(const opt of $('ivType').options)type.add(new Option(opt.text,opt.value));
+  const facts=document.createElement('small');card.insertBefore(facts,volume.parentElement);
+  const showIVFacts=()=>showFacts(facts,drug(),size.value,true);
   function fillSize(value=''){
+
     options(size,unique([...(sizes[drug()]||[]),...history.filter(r=>r.ivName===drug()).map(r=>r.ivSize),...plans.filter(r=>r.drug===drug()).map(r=>parseFloat(r.strength)),value]),value);
     size.options[0].textContent='Chọn quy cách';size.options[size.length-1].textContent='+ Quy cách khác';
-    size.disabled=!drug();extra.value=volume.value='';toggle(extra,false)
+    size.disabled=!drug();extra.value=volume.value='';toggle(extra,false);showIVFacts()
   }
   function fillName(value=''){
     infusionOptions(name,type.value,[...(ivCatalog[type.value]||[]),...history.filter(r=>r.ivType===type.value).map(r=>r.ivName),...plans.filter(r=>r.category==='Truyền · '+type.value).map(r=>r.drug),value],value);
@@ -962,7 +965,7 @@ function infusionCard(p){
   type.onchange=()=>fillName();
   name.onchange=()=>{custom.value='';toggle(custom,name.value===other);fillSize()};
   custom.oninput=()=>fillSize();
-  size.onchange=()=>{toggle(extra,size.value===other);extra.value=volume.value=''};
+  size.onchange=()=>{showIVFacts();toggle(extra,size.value===other);extra.value=volume.value=''};
   type.value='';
   if(p)type.value=p.category.replace('Truyền · ','');
   fillName(p?.drug);if(p){fillSize(String(parseFloat(p.strength)));volume.value=parseFloat(p.dose)===parseFloat(p.strength)?'':parseFloat(p.dose)}
@@ -1102,6 +1105,45 @@ function packetDose(name,strength,dose){
   if(product&&/^[0-9]+(?:[.,][0-9]+)?$/.test(dose))return dose+' '+product[0];
   return isHizyme(name,strength)&&/^[0-9]+(?:[.,][0-9]+)?$/.test(dose)?dose+' gói':dose
 }
+const medicineFacts=new Map([
+ ['Domitazol',['Viên uống · Xanh methylen, camphor và Malva · Hộp 5 vỉ × 10 viên',['domitazol-3965']]],
+ ['Midasol',['Viên nén uống · Xanh methylen và camphor · Hộp 10 vỉ × 10 viên',['midasol-thanh-nam-10x10-29955']]],
+ ['Kali clorid',['Viên nén uống · Kali clorid 500 mg/viên · Hộp 10 vỉ × 10 viên',['kali-clorid-10x10-nadyphar-14789']]],
+ ['Betaloc ZOK',['Viên uống phóng thích kéo dài · Metoprolol succinat',{'25 mg':'betaloc-zok-25-4532','50 mg':'betaloc-zok-50-4531'}]],
+ ['Procoralan',['Viên uống · Ivabradine · Hộp 4 vỉ × 14 viên',{'5 mg':'procoralan-5-2521','7,5 mg':'procoralan-75-2520'}]],
+ ['Olanzapine',['Olanzapine đường uống · Đối chiếu dạng viên và hãng trên hộp',{'5 mg':'olanzapine-5-1226','10 mg':'olanzapine-10mg-an-thien-10x10-29343'}]],
+ ['Ventolin khí dung',['Salbutamol · Dung dịch khí dung · 2,5 ml/ống',{'2,5 mg/2,5 ml':'ventolin-nebules-2-5-mg-gsk-4-x5-ong','5 mg/2,5 ml':'ventolin-nebules-5-mg-gsk-4-x5-ong'}]],
+ ['Creon',['Pancreatin · Viên nang uống · Hàm lượng tính theo hoạt tính lipase',{'25.000 đơn vị lipase':'creon-25000-20capsules-15633'}]]
+]);
+const infusionFacts=new Map([
+ ['Ringer Lactate',['Điện giải · Natri clorid, natri lactat, kali clorid và calci clorid',{'500':'ringer-lactate-intravenous-infusion-500ml-dd-tiem-truyen-20119'}]],
+ ['NaCl 0,9%',['Natri clorid 0,9 g/100 ml',{'100':'natri-clorid-09-kabi-100ml-37170','500':'natri-clorid-09-kabi-500ml-36101'}]],
+ ['Glucose G20',['Glucose 20% · 20 g/100 ml',{'500':'glucose-20-500ml-dich-truyen-tinh-mach-bbraun-18536'}]],
+ ['Morihepamin',['Dung dịch acid amin 7,58%',{'500':'morihepamin-500ml-15526'}]],
+ ['Lipovenoes 10% PLR',['Nhũ tương lipid 10% · Dầu đậu nành, glycerin và phospholipid · 108 kcal/100 ml',{'250':'lipovenoes-10-plr-kabi-250ml-31061'}]],
+ ['SMOFlipid',['Nhũ tương lipid 20% · Dầu đậu nành, triglycerid chuỗi trung bình, dầu ô liu và dầu cá',{}]],
+ ['Levofloxacin IMP',['Levofloxacin 5 mg/ml · 750 mg/150 ml',{}]]
+]);
+function showFacts(box,name,value,iv=false){
+  box.replaceChildren();box.hidden=true;
+  const facts=(iv?infusionFacts:medicineFacts).get(name);
+  if(!facts)return;
+  const [summary,sources]=facts;
+  const known=iv?sizes[name]?.includes(value):Object.values(catalog).some(group=>group[name]?.includes?.(value));
+  const slug=known?(Array.isArray(sources)?sources[0]:Object.hasOwn(sources,value)?sources[value]:null):null;
+  if(!iv&&!known)return;
+  box.hidden=false;
+  box.textContent=(iv?'Truyền tĩnh mạch · ':'')+(iv&&value&&!known?'Kiểm tra thành phần trên nhãn':summary);
+  if(name==='Betaloc ZOK'&&slug)box.append(value==='25 mg'?' 23,75 mg/viên':' 47,5 mg/viên');
+  if(name==='Creon'&&slug)box.append(' · 300 mg pancreatin/viên');
+  if(slug){
+    const source=document.createElement('a');
+    source.href='https://nhathuoclongchau.com.vn/thuoc/'+slug+'.html';
+    source.target='_blank';source.rel='noopener noreferrer';
+    source.textContent='Long Châu'+(iv?' · '+value+' ml':'');
+    box.append(' · ',source)
+  }else if(known||!Object.keys(sources).length)box.append(' · Chưa xác minh đúng quy cách trên Long Châu, kiểm tra nhãn')
+}
 function packetDetails(parent,anchor){
   const info=document.createElement('details');info.className='packetInfo';info.hidden=true;
   info.innerHTML='<summary>Hộp 30 gói × 3 g · Thành phần</summary><div>Thực phẩm bảo vệ sức khỏe · Bột pha uống</div><b>Trong mỗi gói 3 g</b><div>Lactobacillus và Bifidobacterium, mỗi loại 100 triệu CFU.</div><div>Amylase 1.100 IU, protease 300 IU, lactase 210 IU, lipase 50 IU, cellulase 11 IU.</div><div>FOS 1.500 mg, kẽm gluconat 4 mg, vitamin B6 0,50 mg, B1 0,45 mg, B12 0,6 µg.</div><a href="https://trungtamthuoc.com/hizyme" target="_blank" rel="noopener noreferrer">Nguồn thông số · Trung Tâm Thuốc</a>';
@@ -1109,8 +1151,10 @@ function packetDetails(parent,anchor){
   const link=document.createElement('a');
   link.target='_blank';link.rel='noopener noreferrer';link.hidden=true;
   parent.insertBefore(link,anchor);
+  const facts=document.createElement('small');facts.hidden=true;parent.insertBefore(facts,anchor);
   return (name,strength)=>{
     const product=oralProduct(name,strength);
+    showFacts(facts,name,strength);
     link.hidden=!product;
     if(product){
       link.textContent=(name==='Tavanic'?'Levofloxacin':'Amoxicillin + acid clavulanic')+' · Đường uống · Long Châu';
@@ -2340,7 +2384,7 @@ function infusionOptions(el,type,values,current){
 const ivCatalog={'Dịch duy trì / điện giải':['Ringer Lactate','NaCl 0,9%'],'Glucose':['Glucose G20'],'Đạm':['Morihepamin'],'Lipid':['Lipovenoes 10% PLR','SMOFlipid'],'Kháng sinh':['Levofloxacin IMP']};
 const unique=a=>[...new Set(a.map(v=>String(v??'').trim()).filter(Boolean))];
 function options(el,values,current){el.replaceChildren(new Option(el.classList.contains('strengthSelect')?'Chọn hàm lượng':'Chọn tên',''));for(const v of unique(values))el.add(new Option(v,v));el.add(new Option(el.classList.contains('strengthSelect')?'+ Hàm lượng khác':el.id==='ivSize'?'+ Quy cách khác':'+ Tên khác','__other__'));el.value=current?(values.includes(current)?current:'__other__'):''}
-const sizes={'Ringer Lactate':['250','500','1000'],'NaCl 0,9%':['100','250','500','1000'],'Glucose G20':['100','250','500'],'Morihepamin':['200','500'],'SMOFlipid':['100','250','500'],'Lipovenoes 10% PLR':['250'],'Levofloxacin IMP':['150']};function syncSize(current=''){let name=$('ivName').value;let vals=unique([...rxPlans('9999-12-31').filter(p=>infusion(p)&&p.drug===name).map(p=>String(parseFloat(p.strength))),...(sizes[name]||[]),...records.filter(r=>r.kind==='iv'&&r.ivName===name).map(r=>r.ivSize)]);options($('ivSize'),vals,current);$('ivSize').options[0].textContent='Chọn ml';for(let o of $('ivSize').options)if(o.value&&o.value!=='__other__')o.textContent=o.value+' ml';$('ivInfo').textContent=({'Morihepamin':'Dung dịch acid amin 7,58%','SMOFlipid':'Lipid 20%','Lipovenoes 10% PLR':'Lipid 10% · 108 kcal/100 ml','Glucose G20':'Glucose 20%','NaCl 0,9%':'NaCl 0,9%','Levofloxacin IMP':'750 mg/150 ml · 5 mg/ml'})[name]||'';}let ivAuto=false;$('actual').addEventListener('input',()=>ivAuto=false);$('ivSize').onchange=()=>{let v=$('ivSize').value;if(v==='__other__'){$('planned').value='';$('actual').value='';ivAuto=false;$('ivExtra').open=true;$('planned').focus()}else if(v){$('planned').value=v;$('actual').value=$('ivSchedule').value?'':v;ivAuto=!$('ivSchedule').value}else{$('planned').value='';$('actual').value='';ivAuto=false}updateEntryTotal()};function syncIV(current=''){let values=unique([...rxPlans('9999-12-31').filter(p=>p.category==='Truyền · '+$('ivType').value).map(p=>p.drug),...(ivCatalog[$('ivType').value]||[]),...records.filter(r=>r.kind==='iv'&&r.ivType===$('ivType').value).map(r=>r.ivName)]);infusionOptions($('ivChoice'),$('ivType').value,values,current);$('ivName').value=current;$('ivCustom').hidden=$('ivChoice').value!=='__other__';syncSize()}
+const sizes={'Ringer Lactate':['250','500','1000'],'NaCl 0,9%':['100','250','500','1000'],'Glucose G20':['100','250','500'],'Morihepamin':['200','500'],'SMOFlipid':['100','250','500'],'Lipovenoes 10% PLR':['250'],'Levofloxacin IMP':['150']};function syncSize(current=''){let name=$('ivName').value;let vals=unique([...rxPlans('9999-12-31').filter(p=>infusion(p)&&p.drug===name).map(p=>String(parseFloat(p.strength))),...(sizes[name]||[]),...records.filter(r=>r.kind==='iv'&&r.ivName===name).map(r=>r.ivSize)]);options($('ivSize'),vals,current);$('ivSize').options[0].textContent='Chọn ml';for(let o of $('ivSize').options)if(o.value&&o.value!=='__other__')o.textContent=o.value+' ml';refreshIVFacts();}function refreshIVFacts(){showFacts($('ivInfo'),$('ivName').value,$('ivSize').value,true)}$('ivName').addEventListener('input',refreshIVFacts);let ivAuto=false;$('actual').addEventListener('input',()=>ivAuto=false);$('ivSize').onchange=()=>{refreshIVFacts();let v=$('ivSize').value;if(v==='__other__'){$('planned').value='';$('actual').value='';ivAuto=false;$('ivExtra').open=true;$('planned').focus()}else if(v){$('planned').value=v;$('actual').value=$('ivSchedule').value?'':v;ivAuto=!$('ivSchedule').value}else{$('planned').value='';$('actual').value='';ivAuto=false}updateEntryTotal()};function syncIV(current=''){let values=unique([...rxPlans('9999-12-31').filter(p=>p.category==='Truyền · '+$('ivType').value).map(p=>p.drug),...(ivCatalog[$('ivType').value]||[]),...records.filter(r=>r.kind==='iv'&&r.ivType===$('ivType').value).map(r=>r.ivName)]);infusionOptions($('ivChoice'),$('ivType').value,values,current);$('ivName').value=current;$('ivCustom').hidden=$('ivChoice').value!=='__other__';syncSize()}
 $('ivType').onchange=()=>{$('ivKcalPer100').value='';ivAuto=false;$('planned').value='';$('actual').value='';syncIV();updateEntryTotal()};$('ivChoice').onchange=()=>{$('ivKcalPer100').value='';let v=$('ivChoice').value;ivAuto=false;$('planned').value='';$('actual').value='';$('ivCustom').hidden=v!=='__other__';$('ivName').value=v==='__other__'?'':v;syncSize();if(v==='Levofloxacin IMP'&&!$('ivSchedule').value){$('ivSize').value='150';$('ivSize').onchange()}updateEntryTotal();if(v==='__other__')$('ivName').focus()};
 function heartPreset(period){if(cloudRole!=='admin'||cloudBusy||$('kind').value!=='meal')return;let existing=[...$('meds').children].filter(e=>['Betaloc ZOK','Procoralan'].includes(e.querySelector('.name').value.trim()));if(existing.length&&!confirm('Thay Betaloc ZOK và Procoralan đang nhập bằng mẫu '+(period==='am'?'sáng':'tối')+'?'))return;existing.forEach(e=>e.remove());med({group:'Tim mạch',name:'Betaloc ZOK',strength:'25 mg',dose:period==='am'?'2 viên':'1 viên'});med({group:'Tim mạch',name:'Procoralan',strength:'7,5 mg',dose:'1 viên'});$('medDetails').open=true;updateEntryTotal();}
 function updateMedSummary(){let rows=[...$('meds').children],names=rows.map(e=>[e.querySelector('.name').value,e.querySelector('.strength').value,packetDose(e.querySelector('.name').value,e.querySelector('.strength').value,e.querySelector('.dose').value.trim())].filter(Boolean).join(' ')).filter(Boolean);$('medCount').textContent=rows.length?rows.length+' thuốc':'Thêm thuốc';$('medOverview').textContent=names.join(' · ');$('medOverview').hidden=!names.length||$('medDetails').open;$('medSummary').textContent='Thuốc đã xác nhận theo lịch không cần nhập lại.';}

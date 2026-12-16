@@ -1,0 +1,47 @@
+"""Browser regression with synthetic data and no live endpoints."""
+from pathlib import Path
+from shutil import which
+from playwright.sync_api import sync_playwright
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=which("chromium") or which("google-chrome"))
+    page = browser.new_page(viewport={"width": 375, "height": 812})
+    page.set_default_timeout(2400)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("dialog", lambda d: (errors.append(d.message), d.dismiss()))
+    page.route("**/*",lambda r: r.fulfill(content_type="text/html",body=Path("index.html").read_bytes())
+               if r.request.url=="https://preview.invalid/" else r.abort())
+    page.goto("https://preview.invalid/")
+    page.evaluate("""() => {
+      cloudRole='admin';cloudUser={email:'test@example.invalid'};showRole();
+      window.ops=[];
+      db=async (path,opt={})=>{
+        ops.push({path,opt});
+        if(!opt.method)return [];
+        return [{...opt.body,updated_at:'2026-01-01T01:00:00+00:00'}]
+      }
+    }""")
+    page.evaluate("tab('settings')")
+    page.click("#mealSettings summary")
+    page.fill("#mealTimes input","08:00")
+    page.click("#saveMealTimes")
+    page.evaluate("""()=>{
+      tab('report');$('day').value='2026-02-01';$('start').value='00:00';
+      records=[{kind:'meal',when:'2026-02-01T08:12',porridge:200,meds:[],accuracy:'Đo thực tế'}];
+      rxLoaded=true;
+      rxRows=[{seq:1,plan:'p',name:'Thuốc thử',day:'2026-01-01',times:[],enabled:false},
+        {seq:2,plan:'p',day:'2026-02-01',slot:'07:00',actual:'07:32',revision:1,outcome:'taken'}];
+      render()
+    }""")
+    assert '1/1' in page.inner_text('#mealProgress')
+    assert 'Cữ 08:00' in page.inner_text('#entries')
+    assert '07:32' in page.inner_text('.doseEntry')
+    assert page.inner_text('#inTotal')=='200'
+    page.evaluate("""()=>{$('journalWindow').value='custom';$('journalFrom').value='08:00';$('journalTo').value='09:00';render()}""")
+    assert not page.locator('.doseEntry').count()
+    page.evaluate("""()=>{$('journalWindow').value='all';rxRows.push({...rxRows[1],seq:3,outcome:'undo'});render()}""")
+    assert not page.locator('.doseEntry').count()
+    assert not errors, errors
+    browser.close()
+print('OK: meal schedule, medication timeline, filters, undo and volume')

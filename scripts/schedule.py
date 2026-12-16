@@ -42,6 +42,19 @@ with sync_playwright() as pw:
     assert not page.locator('.doseEntry').count()
     page.evaluate("""()=>{$('journalWindow').value='all';rxRows.push({...rxRows[1],seq:3,outcome:'undo'});render()}""")
     assert not page.locator('.doseEntry').count()
+    page.evaluate("""()=>{
+      rxRows[0].with_meal=true;
+      rxRows[1].actual='08:11';
+      rxRows=[rxRows[0],rxRows[1],...['b','c'].map((plan,i)=>({...rxRows[1],plan,seq:i+4}))];
+      render()
+    }""")
+    assert page.inner_text('.meal-dose-count')=='+3 thuốc'
+    assert page.locator('#entries .timeline-entry').count()==1
+    page.click('#entries summary')
+    assert page.inner_text('#entries').count('Đã uống 08:11')==3
+    assert page.inner_text('#inTotal')=='200'
+    page.evaluate("""()=>{records=[];render()}""")
+    assert '3 thuốc kèm bữa' in page.inner_text('#entries')
     assert not errors, errors
     browser.close()
 print('OK: meal schedule, medication timeline, filters, undo and volume')

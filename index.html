@@ -757,11 +757,20 @@ $('overview').insertAdjacentHTML('beforeend',`
 .comboActions{display:flex;gap:6px;margin:6px 0}
 #appMain #rxList .comboActions button,#skipComboDialog button{flex:1;min-width:0;min-height:40px;white-space:normal}
 #appMain #rxList .comboActions button:last-child:not(:only-child),#skipComboDialog button[type=submit]{color:#ffbe95;border-color:#805237}
-#skipComboDialog{width:min(390px,92vw);padding:18px;background:#202020;color:#eee;border:1px solid #484848;border-radius:16px;overflow-wrap:anywhere}
+#skipComboDialog{width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:clamp(18px,5vw,26px);background:#202020;color:#eee;border:1px solid #484848;border-radius:18px;overflow-wrap:anywhere}
 #skipComboDialog::backdrop{background:#000a}
-#skipComboDialog h3{margin:0 0 10px}
-#skipComboDialog ul{padding-left:20px;font-size:14px;line-height:1.6}
-#skipComboDialog small{display:block;color:#ffbe95;margin:8px 0}
+#skipComboDialog form{display:block;margin:0;padding:0}
+#skipComboDialog h3{font-size:20px;line-height:1.35;margin:0 0 8px}
+#skipComboDialog form>b{display:block;font-size:14px;line-height:1.5;color:#c7cecc}
+#skipComboDialog ul{display:grid;gap:8px;margin:16px 0 20px;padding:14px 0 14px 20px;border-block:1px solid #393939;font-size:14px;line-height:1.5}
+#skipComboDialog li::marker{color:#8fc8bf}
+#skipComboDialog label{display:grid;gap:10px;margin:0;color:#eee;font-size:14px;font-weight:600;line-height:1.4}
+#skipComboDialog input{width:100%;min-width:0;margin:0;padding:12px;font-size:16px;font-weight:400;min-height:46px}
+#skipComboDialog small{display:block;color:#ffbe95;margin:10px 0 0}
+#skipComboDialog small:empty{display:none}
+#skipComboDialog .comboActions{display:grid;grid-template-columns:2fr 3fr;gap:12px;margin:22px 0 0}
+#skipComboDialog button{margin:0;min-height:46px;padding:10px 6px;font-size:14px}
+#skipComboDialog button[type=submit]{background:#392d24}
 #rxAudit #rxHistory{font-size:14px;line-height:1.4;overflow-wrap:anywhere}
 #rxHistory .auditCard{padding:12px 0 0;border-top:1px solid #ffffff24;margin-top:5px}
 #rxHistory .auditHead,#rxHistory .auditDrug{display:flex;align-items:baseline;justify-content:space-between;gap:6px 10px;flex-wrap:wrap}

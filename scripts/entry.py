@@ -54,8 +54,17 @@ with sync_playwright() as pw:
     assert page.input_value('#medWater')=='5'
     assert page.is_visible('#cancel')
     page.click('#cancel')
+    page.evaluate('''()=>{
+      records.push({kind:'iv',ivType:'Dịch duy trì / điện giải',ivName:'Muối Kabi',ivSize:'500'});
+      rxRows.push({seq:12,plan:'iv0',category:'Truyền · Dịch duy trì / điện giải',drug:'Ringer Kabi',
+        day:rxToday(),times:['06:00'],strength:'500 ml',dose:'500 ml',enabled:false});
+      syncIV('Muối Kabi')
+    }''')
+    assert page.input_value('#ivName')=='Muối Kabi'
+    page.evaluate('syncIV()')
     page.click('[data-kind=iv]')
-    for drug in ('Muối Kabi','Ringer Kabi'):
+    assert 'Kabi' not in page.text_content('#ivChoice')
+    for drug in ('NaCl 0,9%','Ringer Lactate'):
         page.select_option('#ivChoice',label=drug)
         assert page.input_value('#ivName')==drug
         assert page.input_value('#ivSize')==''
@@ -77,7 +86,8 @@ with sync_playwright() as pw:
     page.click('#rxInfuse')
     fields=page.locator('#rxItems .rxCard select')
     fields.nth(0).select_option('Dịch duy trì / điện giải')
-    for drug in ('Muối Kabi','Ringer Kabi'):
+    assert 'Kabi' not in fields.nth(1).text_content()
+    for drug in ('NaCl 0,9%','Ringer Lactate'):
         fields.nth(1).select_option(drug)
         assert fields.nth(2).input_value()==''
         fields.nth(2).select_option('500')

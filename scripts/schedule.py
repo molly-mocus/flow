@@ -34,6 +34,14 @@ with sync_playwright() as pw:
         {seq:2,plan:'p',day:'2026-02-01',slot:'07:00',actual:'07:32',revision:1,outcome:'taken'}];
       render()
     }""")
+    assert not page.locator('#entries .journal-note').count()
+    page.evaluate("records[0].note='  <b>Ghi chú</b>\\nDòng hai  ';render()")
+    note=page.locator('#entries summary .journal-note')
+    assert note.is_visible() and note.inner_text()=='<b>Ghi chú</b>\nDòng hai'
+    page.click('#entries summary')
+    assert page.inner_text('#entries').count('Dòng hai')==1
+    page.evaluate("records[0].note='   ';render()")
+    assert not note.count()
     assert '1/1' in page.inner_text('#mealProgress')
     assert 'Cữ 08:00' in page.inner_text('#entries')
     assert '07:32' in page.inner_text('.doseEntry')

@@ -22,6 +22,7 @@ jobs:
       - run: python3 scripts/schedule.py
       - run: python3 scripts/counts.py
       - run: python3 scripts/iphone.py
+      - run: python3 scripts/chrome.py
       - run: node scripts/push.js
       - name: Package tested static files
         run: |
@@ -55,4 +56,4 @@ jobs:
         env:
           PGPASSWORD: ephemeral-test
         run: |
-          cat scripts/staging.sql supabase/migrations/*.sql scripts/policies.sql scripts/medication.sql | psql -h localhost -U postgres -v ON_ERROR_STOP=1
+          cat scripts/staging.sql supabase/migrations/*.sql scripts/policies.sql scripts/medication.sql scripts/push.sql | psql -h localhost -U postgres -v ON_ERROR_STOP=1

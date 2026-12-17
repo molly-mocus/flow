@@ -23,7 +23,7 @@ Deno.serve(async req=>{
       await rpc({ticket,setup:pair})
     }else{
       const results=await Promise.all(job.targets.map(async ({id,sub})=>{
-        if(!/^https:\/\/web\.push\.apple\.com\/[a-zA-Z0-9_=-]+$/.test(sub.endpoint))return {id,status:400}
+        if(!/^https:\/\/(?:web\.push\.apple\.com\/[a-zA-Z0-9_=-]+|fcm\.googleapis\.com\/(?:fcm\/send|wp)\/[A-Za-z0-9_:=+-]+)$/.test(sub.endpoint))return {id,status:400}
         try{
           const msg=webpush.generateRequestDetails(sub,job.notice?JSON.stringify(job.notice):(job.meal?'meal':'remind'),{TTL:120,urgency:'high',topic:job.notice?.kind==='finish'?'flow-finish':job.meal?'flow-meal':'flow-rx',
             vapidDetails:{...job.pair,subject:'https://fluid-tracker-xi.vercel.app'}})

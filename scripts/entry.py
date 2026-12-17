@@ -23,6 +23,7 @@ with sync_playwright() as pw:
       cloudWrite=async r=>{window.saved=r;return true};
       showRole();selectReportDay('2024-01-01');tab('entry')
     }""")
+    assert not page.locator('#newMeal,#newMilk').count()
     page.fill('#water','30')
     page.fill('#flush','10')
     page.fill('#medWater','5')

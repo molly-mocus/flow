@@ -12,3 +12,7 @@ grant select on public.fluid_members to authenticated;
 create function public.fluid_stamp_record() returns trigger language plpgsql as $$begin new.updated_at=now();new.updated_by=auth.uid();return new;end$$;
 create function fluid_private.log_change() returns trigger language plpgsql as $$begin return null;end$$;
 create function fluid_private.bump_sync_signal() returns trigger language plpgsql as $$begin return null;end$$;
+
+-- Minimal objects normally installed by iphone_push.sql and meal_push.sql.
+create schema flow_private;
+create table flow_private.tickets(token uuid primary key default gen_random_uuid(), ids uuid[], created timestamptz default now(), claimed boolean default false, meal boolean default false);

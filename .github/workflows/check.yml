@@ -18,8 +18,11 @@ jobs:
       - run: python3 scripts/medication.py
       - run: python3 scripts/early.py
       - run: python3 scripts/entry.py
+      - run: python3 scripts/drain.py
+      - run: python3 scripts/schedule.py
       - run: python3 scripts/counts.py
       - run: python3 scripts/iphone.py
+      - run: node scripts/push.js
       - name: Package tested static files
         run: |
           mkdir dist

@@ -1,3 +1,11 @@
+function reminderTitle(body,meal,finish){
+  const lines=body.split('\n');
+  if(meal)return '🍽️ Giờ ăn'+(body.match(/\d\d:\d\d/)?.[0]?' · '+body.match(/\d\d:\d\d/)[0]:'');
+  if(finish&&lines[0].endsWith('Kiểm tra túi truyền.'))lines.shift();
+  const first=lines[0]?.replace(/^(Chưa xác nhận|Kiểm tra túi truyền) · /,'');
+  const detail=first&&(finish||/^\d\d:\d\d/.test(first))?first:'';
+  return (finish?'💧 ':'💊 ')+(detail||(finish?'Kiểm tra dịch truyền':'Lịch thuốc'))+(lines.length>1?' +'+(lines.length-1):'')
+}
 // No fetch handler or storage of patient data.
 self.addEventListener('notificationclick',event=>{
   event.notification.close();
@@ -16,7 +24,7 @@ self.addEventListener('push',event=>{
   let notice;
   try{notice=JSON.parse(raw)}catch{}
   const meal=notice?.kind==='meal'||raw==='meal',finish=notice?.kind==='finish';
-  const title=finish?'💧 Kiểm tra dịch truyền':meal?'🍽️ Giờ ăn':'💊 Lịch thuốc';
+  const title=reminderTitle(typeof notice?.body==='string'?notice.body:'',meal,finish);
   event.waitUntil(self.registration.showNotification(title,{
     body:notice?.body||(meal?'Đến cữ ăn. Ghi lượng thực dùng.':'Có lịch thuốc chưa xác nhận. Kiểm tra trước khi dùng.'),
     tag:finish?'flow-finish':meal?'flow-meal':'flow-rx',icon:meal?'/meal.png':'/pill.png',renotify:true

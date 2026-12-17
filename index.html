@@ -964,11 +964,15 @@ function dripSettings(card,p){
   card.append(panel);
   const [rate,factor]=panel.querySelectorAll('input');
   rate.value=p?.drip_rate??'';factor.value=p?.drop_factor??'';
+  const preset=rxButton('60 giọt/phút · dây 20 giọt/ml',()=>{rate.value=60;factor.value=20;updateInfusionCards()});
+  const clear=rxButton('Tắt ước tính',()=>{rate.value=factor.value='';updateInfusionCards()});
+  panel.prepend(preset,clear);
+  if(!p){rate.value=60;factor.value=20}
   card.drip=()=>({drip_rate:rate.value?+rate.value:null,drop_factor:factor.value?+factor.value:null});
   card.previewDrip=data=>{
     rate.required=!!factor.value;factor.required=!!rate.value;
     const duration=dripDuration(data);
-    panel.querySelector('small').textContent=duration?'Dự kiến '+duration+' cho '+data.dose+' · Tính từ khi bấm Xác nhận truyền. Nhắc kiểm tra khi Flow đang mở. Không dựa vào nhắc nền.':'Nhập cả hai để nhắc kiểm tra dịch. Để trống cả hai nếu không cần.'
+    panel.querySelector('small').textContent=duration?'Dự kiến '+duration+' cho '+data.dose+' · '+fmt(data.drip_rate/data.drop_factor)+' ml/phút. Kiểm tra tốc độ và hệ số dây trước khi lưu. Tính từ khi xác nhận truyền. Nhắc trước 10 phút, 5 phút và lúc dự kiến hết.':'Nhập cả hai để nhắc kiểm tra dịch. Để trống cả hai nếu không cần.'
   }
 }
 const finishSeen=new Set();
@@ -985,8 +989,9 @@ function checkDripEnds(){
     const p=plans.get(log.revision);
     if(!p)continue;
     const end=dripEnd(p,log),elapsed=Date.now()-end;
-    if(!end||elapsed<0||elapsed>=3600000||records.some(r=>r.kind==='iv'&&r.infusion?.plan===log.plan&&r.infusion.day===log.day&&r.infusion.slot===log.slot))continue;
-    const id='flow-iv-end-'+log.seq;
+    if(!end||elapsed< -600000||elapsed>=3600000||records.some(r=>r.kind==='iv'&&r.infusion?.plan===log.plan&&r.infusion.day===log.day&&r.infusion.slot===log.slot))continue;
+    const phase=elapsed< -300000?10:elapsed<0?5:0;
+    const id='flow-iv-end-'+log.seq+'-'+phase;
     try{if(sessionStorage.getItem(id)==='closed')continue}catch{}
     due.push({id,text:p.drug+' · '+p.dose+' · dự kiến hết '+endClock(end).slice(11)})
   }
@@ -997,7 +1002,7 @@ function checkDripEnds(){
   const fresh=due.filter(x=>!finishSeen.has(x.id));
   if(!fresh.length)return;
   fresh.forEach(x=>finishSeen.add(x.id));
-  if(rxOptedIn()&&window.Notification?.permission==='granted')rxNotify(msg,false,false,true).catch(()=>{})
+  if(!applePush()&&rxOptedIn()&&window.Notification?.permission==='granted')rxNotify(msg,false,false,true).catch(()=>{})
 }
 function updateInfusionCards(){
   const cards=[...$('rxItems').children];
@@ -1095,7 +1100,7 @@ function confirmInfusions(items,undo=false){
   if(items.some(s=>!current.some(x=>x.p.seq===s.p.seq&&x.slot===s.slot&&x.log?.seq===s.log?.seq&&!x.log?.entry&&!!x.done===undo))){
     renderRx();return
   }
-  const names=items.map(s=>s.p.drug+' · '+s.p.dose+(!undo&&dripMinutes(s.p)?' · Bắt đầu tính từ bây giờ, dự kiến '+dripDuration(s.p):'')).join('\n');
+  const names=items.map(s=>s.p.drug+' · '+s.p.dose+(!undo&&dripMinutes(s.p)?' · '+s.p.drip_rate+' giọt/phút · dây '+s.p.drop_factor+' giọt/ml · dự kiến '+dripDuration(s.p):'')).join('\n');
   if(!confirm((undo?'Hủy xác nhận truyền':'Xác nhận truyền')+' · '+items[0].slot+' · '+items[0].day.split('-').reverse().join('/')+'\n'+names+'\nKhi đã xác nhận, app tính ml và kcal theo lượng dự kiến cho đến khi có số thực truyền.'))return;
   const actual=undo?null:rxNow().slice(11,16);
   saveRx(items.map(({p,day,slot,log})=>({plan:p.plan,revision:p.seq,day,slot,previous:log?.seq||null,outcome:undo?'undo':'taken',actual,reason:null})))

@@ -17,6 +17,7 @@ jobs:
       - run: python3 scripts/vitals.py
       - run: python3 scripts/medication.py
       - run: python3 scripts/early.py
+      - run: python3 scripts/iv_glucose.py
       - run: python3 scripts/entry.py
       - run: python3 scripts/drain.py
       - run: python3 scripts/schedule.py
@@ -56,4 +57,4 @@ jobs:
         env:
           PGPASSWORD: ephemeral-test
         run: |
-          cat scripts/staging.sql supabase/migrations/*.sql scripts/policies.sql scripts/medication.sql scripts/push.sql | psql -h localhost -U postgres -v ON_ERROR_STOP=1
+          cat scripts/staging.sql supabase/migrations/*.sql scripts/glucose.sql scripts/policies.sql scripts/medication.sql scripts/push.sql | psql -h localhost -U postgres -v ON_ERROR_STOP=1

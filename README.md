@@ -70,3 +70,9 @@ Mở cữ hôm nay và chọn Đã uống cho thuốc hoặc nhóm thuốc thự
 Ghi giờ đổ và số ml thực đo. Chọn **Chờ phân bổ** để lưu riêng, chưa cộng vào cân bằng. Trong Tổng quan, mở **Phân bổ** để chọn ngày hoặc **Ước tính theo giờ**. Kiểm tra thời điểm đổ hết lần trước. Flow giả định tốc độ đều và chia theo thời gian trong từng ngày 06:00–06:00. Nếu chưa rõ giờ bắt đầu, có thể giữ trạng thái chờ. Lần đổ tiếp theo ghi riêng lượng mới. Chỉnh sửa hoặc xóa sẽ áp dụng cho cả lần đo gốc.
 
 Thông báo có thể hiện tên thuốc và liều ngay trong tiêu đề trên màn hình khóa. Mở lại Flow để thiết bị cập nhật. Nút thử dùng lịch trong ngày và không ghi nhận đã uống.
+
+### Ghi nhận truyền sớm và đường huyết
+
+Trong Tổng quan, mở **Xác nhận truyền sớm** trên dòng lịch truyền hôm nay. Với nhiều chai, chọn đúng chai đã bắt đầu theo y lệnh và kiểm tra giờ trước khi xác nhận. Giờ hẹn vẫn giữ nguyên. Lượng dự kiến được thay bằng số thực truyền khi liên kết bản ghi trong **Truyền → Lịch truyền trong ngày**.
+
+Sau khi áp dụng migration flow_glucose, chọn **Ghi nhận → Đường huyết** hoặc **+ Đo** cạnh đường huyết trên Tổng quan. Chọn đúng đơn vị trên máy đo. Flow lưu giá trị gốc và đơn vị, không quy đổi hay tự suy ra ngưỡng điều trị. Số đo có trong báo cáo ngày và khoảng ngày, kể cả PDF chia sẻ. Quản trị viên sửa và xóa, thành viên được xem.

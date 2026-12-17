@@ -821,7 +821,7 @@ $('overview').insertAdjacentHTML('beforeend',`
 <button type="button" id="rxUndo">Hủy xác nhận</button></form>
 <details id="rxAudit"><summary>Nhật ký xác nhận</summary><div id="rxHistory"></div></details>
 <small id="rxError" role="status"></small></div>`);
-$('appMain').insertAdjacentHTML('beforeend','<div id="rxAlert" hidden><button id="rxOpen"></button><button id="rxDismiss" aria-label="Ẩn nhắc">×</button></div>');
+$('appMain').insertAdjacentHTML('beforeend','<div id="dripDue" role="alert" hidden><span></span><button type="button">Đã xem</button></div><div id="rxAlert" hidden><button id="rxOpen"></button><button id="rxDismiss" aria-label="Ẩn nhắc">×</button></div>');
 $('metricsSettings').insertAdjacentHTML('beforebegin',`
 <details class="settings-group settings-stack" id="rxSettings">
 <summary><span class="stack-icon">◷</span><span class="stack-heading"><b>Thuốc định kỳ</b><small>Lịch uống, truyền và nhắc xác nhận</small></span><span class="stack-arrow">›</span></summary>
@@ -885,7 +885,7 @@ $('metricsSettings').insertAdjacentHTML('beforebegin',`
 <div id="rxFeedback" role="alert" tabindex="-1"></div><div class="rxActions"><button type="button" id="rxClose">Hủy</button><button id="rxSubmit" type="submit" class="primary">Lưu lịch</button></div>
 </div></form>
 <div id="rxPlans"></div>
-<button type="button" id="rxNotify">Bật thông báo trên máy này</button>
+<small>Thông báo có thể hiện tên thuốc, liều và giờ trên màn hình khóa. Giờ hết dịch là ước tính, cần kiểm tra thực tế.</small><button type="button" id="rxNotify">Bật thông báo trên máy này</button>
 <button type="button" id="rxTest" hidden>💊 Thử nhắc thuốc</button>
 <div id="mealPushPanel" hidden>
 <label style="display:flex;align-items:center;gap:8px;min-height:44px"><input type="checkbox" id="mealPush" style="width:20px;min-height:20px">🍽️ Nhắc giờ ăn trên iPhone này</label>
@@ -899,7 +899,7 @@ function clearRx(){
   recentRx=null;
   $('rxPlans').querySelectorAll('.justSaved').forEach(c=>{c.querySelector('[role=status]')?.remove();c.classList.remove('justSaved')});
   rxRows=[];rxDraft=rxEditing=null;rxLoaded=false;rxSent.clear();rxDismissed='';closeRxNotice();
-  $('rxAlert').hidden=$('rxForm').hidden=$('rxEdit').hidden=true;
+  $('dripDue').hidden=$('rxAlert').hidden=$('rxForm').hidden=$('rxEdit').hidden=true;
   rxPending(false);$('rxDone').textContent='';$('rxCreate').hidden=false;$('rxPlans').hidden=false;$('rxItems').replaceChildren();$('rxForm').reset();$('rxEdit').reset();$('rxSettings').open=false;
   for(const id of ['rxPlans','rxList','rxError','rxFeedback','rxTitle'])$(id).replaceChildren()
 }
@@ -929,11 +929,80 @@ function infusionEvents(day){
     actual:r.when.slice(11,16),ml:r.actual,recorded_at:r.updated,entry:r
   }))
 }
+function dripMinutes(p){
+  const ml=parseFloat(p?.dose);
+  if(!(ml>0&&p.drip_rate>0&&p.drop_factor>0))return null;
+  return ml*p.drop_factor/p.drip_rate
+}
+function dripDuration(p){
+  const minutes=Math.ceil(dripMinutes(p));
+  if(!minutes)return '';
+  return [Math.floor(minutes/60)?Math.floor(minutes/60)+' giờ':'',minutes%60?minutes%60+' phút':''].filter(Boolean).join(' ')
+}
+function dripEnd(p,log){
+  const minutes=dripMinutes(p);
+  if(!minutes||log?.outcome!=='taken')return null;
+  const start=Date.parse(log.recorded_at);
+  if(!Number.isFinite(start))return null;
+  const end=Math.ceil(start/60000+minutes)*60000;
+  return Number.isFinite(+new Date(end))?end:null
+}
+function endClock(t){
+  return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh',dateStyle:'short',timeStyle:'short'}).format(new Date(t))
+}
+function dripLabel(s){
+  const end=dripEnd(s.p,s.log);
+  if(!end)return s.done?'Đã truyền':dripDuration(s.p)?'Ước tính '+dripDuration(s.p):'';
+  const clock=endClock(end);
+  return 'Bắt đầu '+s.log.actual.slice(0,5)+' · '+(end>Date.now()?'Dự kiến hết ':'Kiểm tra dịch · dự kiến hết ')+clock.slice(11)+(clock.slice(0,10)===s.day?'':' ngày '+clock.slice(0,10).split('-').reverse().join('/'))
+}
+function dripSettings(card,p){
+  const panel=document.createElement('div');panel.className='dripSettings';
+  panel.innerHTML='<label>Tốc độ (giọt/phút)<input class="dripRate" type="number" min="1" step="1" inputmode="numeric" placeholder="Theo y lệnh"></label><label>Hệ số dây (giọt/ml)<input class="dropFactor" type="number" min="1" step="1" inputmode="numeric" placeholder="Xem trên dây"></label><small role="status"></small>';
+  card.append(panel);
+  const [rate,factor]=panel.querySelectorAll('input');
+  rate.value=p?.drip_rate??'';factor.value=p?.drop_factor??'';
+  card.drip=()=>({drip_rate:rate.value?+rate.value:null,drop_factor:factor.value?+factor.value:null});
+  card.previewDrip=data=>{
+    rate.required=!!factor.value;factor.required=!!rate.value;
+    const duration=dripDuration(data);
+    panel.querySelector('small').textContent=duration?'Dự kiến '+duration+' cho '+data.dose+' · Tính từ khi bấm Xác nhận truyền. Nhắc kiểm tra khi Flow đang mở. Không dựa vào nhắc nền.':'Nhập cả hai để nhắc kiểm tra dịch. Để trống cả hai nếu không cần.'
+  }
+}
+const finishSeen=new Set();
+function checkDripEnds(){
+  const box=$('dripDue');
+  box.hidden=true;
+  if(!cloudRole||!rxLoaded)return;
+  const plans=new Map(),latest=new Map(),due=[];
+  for(const r of rxRows){
+    if(!r.slot){if(r.drip_rate)plans.set(r.seq,r);continue}
+    latest.set([r.plan,r.day,r.slot].join('|'),r)
+  }
+  for(const log of latest.values()){
+    const p=plans.get(log.revision);
+    if(!p)continue;
+    const end=dripEnd(p,log),elapsed=Date.now()-end;
+    if(!end||elapsed<0||elapsed>=3600000||records.some(r=>r.kind==='iv'&&r.infusion?.plan===log.plan&&r.infusion.day===log.day&&r.infusion.slot===log.slot))continue;
+    const id='flow-iv-end-'+log.seq;
+    try{if(sessionStorage.getItem(id)==='closed')continue}catch{}
+    due.push({id,text:p.drug+' · '+p.dose+' · dự kiến hết '+endClock(end).slice(11)})
+  }
+  if(!due.length)return;
+  const msg='Kiểm tra túi truyền · '+due.map(x=>x.text).join(' / ');
+  box.hidden=false;box.querySelector('span').textContent=msg;
+  box.querySelector('button').onclick=()=>{box.hidden=true;try{due.forEach(x=>sessionStorage.setItem(x.id,'closed'))}catch{}};
+  const fresh=due.filter(x=>!finishSeen.has(x.id));
+  if(!fresh.length)return;
+  fresh.forEach(x=>finishSeen.add(x.id));
+  if(rxOptedIn()&&window.Notification?.permission==='granted')rxNotify(msg,false,false,true).catch(()=>{})
+}
 function updateInfusionCards(){
   const cards=[...$('rxItems').children];
   cards.forEach((card,i)=>{
     const data=card.read(),remove=card.querySelector('button');
-    card.querySelector('label:last-child input').placeholder=data.strength?'Mặc định '+data.strength:'Theo dung tích chai/túi';
+    card.previewDrip(data);
+    card.querySelector('.plannedMl').placeholder=data.strength?'Mặc định '+data.strength:'Theo dung tích chai/túi';
     card.querySelector('b').textContent=(i+1)+'. '+(data.drug||'Chọn thuốc truyền')+(data.dose?' · '+data.dose:'');
     remove.hidden=cards.length===1||!!card.plan;
     actionIcon(remove,'remove','Bỏ thuốc truyền thứ '+(i+1))
@@ -973,7 +1042,8 @@ function infusionCard(p){
   type.value='';
   if(p)type.value=p.category.replace('Truyền · ','');
   fillName(p?.drug);if(p){fillSize(String(parseFloat(p.strength)));volume.value=parseFloat(p.dose)===parseFloat(p.strength)?'':parseFloat(p.dose)}
-  card.read=()=>({category:'Truyền · '+type.value,drug:drug(),strength:packs()?packs()+' ml':'',dose:volume.validity.valid&&(volume.value||packs())?(volume.value||packs())+' ml':'',name:'Truyền · '+drug()});
+  volume.classList.add("plannedMl");dripSettings(card,p);
+  card.read=()=>({...card.drip(),category:'Truyền · '+type.value,drug:drug(),strength:packs()?packs()+' ml':'',dose:volume.validity.valid&&(volume.value||packs())?(volume.value||packs())+' ml':'',name:'Truyền · '+drug()});
   card.querySelector('button').onclick=e=>{
     e.preventDefault();
     if(card.plan||$('rxItems').childElementCount<2)return;
@@ -1023,8 +1093,8 @@ function confirmInfusions(items,undo=false){
   if(items.some(s=>!current.some(x=>x.p.seq===s.p.seq&&x.slot===s.slot&&x.log?.seq===s.log?.seq&&!x.log?.entry&&!!x.done===undo))){
     renderRx();return
   }
-  const names=items.map(s=>s.p.drug).join(', ');
-  if(!confirm((undo?'Hủy xác nhận truyền':'Xác nhận đã truyền')+' · '+items[0].slot+' · '+items[0].day.split('-').reverse().join('/')+'\n'+names+'\nKhi đã xác nhận, app tính ml và kcal theo lượng dự kiến cho đến khi có số thực truyền.'))return;
+  const names=items.map(s=>s.p.drug+' · '+s.p.dose+(!undo&&dripMinutes(s.p)?' · Bắt đầu tính từ bây giờ, dự kiến '+dripDuration(s.p):'')).join('\n');
+  if(!confirm((undo?'Hủy xác nhận truyền':'Xác nhận truyền')+' · '+items[0].slot+' · '+items[0].day.split('-').reverse().join('/')+'\n'+names+'\nKhi đã xác nhận, app tính ml và kcal theo lượng dự kiến cho đến khi có số thực truyền.'))return;
   const actual=undo?null:rxNow().slice(11,16);
   saveRx(items.map(({p,day,slot,log})=>({plan:p.plan,revision:p.seq,day,slot,previous:log?.seq||null,outcome:undo?'undo':'taken',actual,reason:null})))
 }
@@ -1041,18 +1111,21 @@ function infusionReminder(group,admin,expanded){
   const status=document.createElement('small');
   status.textContent=!remaining.length?'Đã truyền':first.late<0?'Chưa đến giờ':remaining.length===group.length?'Chưa xác nhận':remaining.length+' thuốc chưa xác nhận';
   status.className=!remaining.length?'rxOk':first.late>=0?'rxLate':'';
+  if(!multi&&dripMinutes(first.p))status.textContent=first.done?dripLabel(first):status.textContent+' · '+dripLabel(first);
+  if(multi&&group.some(s=>dripEnd(s.p,s.log)))status.textContent=group.filter(s=>dripEnd(s.p,s.log)).map(s=>s.p.drug+' · '+dripLabel(s)).join(' / ')+(remaining.length?' · '+remaining.length+' chưa xác nhận':'');
+  if(group.some(s=>dripEnd(s.p,s.log)))status.className='rxLate';
   info.append(status);row.append(clock,info);
   if(multi){
     wrap.dataset.iv=reminderKey(first);wrap.open=expanded.has(wrap.dataset.iv);
     for(const s of group){
       const line=document.createElement('div');line.className='ivPart';
-      line.textContent=s.p.drug+(s.done?' · Đã truyền':'');
-      if(admin&&s.late>=0&&!s.log?.entry)line.append(rxButton(s.done?'Hủy xác nhận':'Đã truyền',()=>confirmInfusions([s],!!s.done)));
+      line.textContent=s.p.drug+(dripLabel(s)?' · '+dripLabel(s):'');
+      if(admin&&s.late>=0&&!s.log?.entry)line.append(rxButton(s.done?'Hủy xác nhận':'Xác nhận truyền',()=>confirmInfusions([s],!!s.done)));
       wrap.append(line)
     }
   }
   if(admin&&first.late>=0){
-    if(remaining.length)row.append(rxButton('Đã truyền',()=>confirmInfusions(remaining),true));
+    if(remaining.length)row.append(rxButton('Xác nhận truyền',()=>confirmInfusions(remaining),true));
     else if(!multi&&!first.log?.entry)row.append(rxButton('Hủy xác nhận',()=>confirmInfusions(group,true)))
   }
   return row
@@ -1413,6 +1486,7 @@ $('rxForm').onsubmit=e=>{
   }
   for(const card of $('rxItems').children){
     const fields=card.read(),k=key(fields.name);
+    if(rxDraft.iv&&!!fields.drip_rate!==!!fields.drop_factor)return fail('Nhập tốc độ và hệ số dây hoặc để trống cả hai.');
     if(rxDraft.iv&&(!fields.strength||!fields.dose))return fail('Nhập quy cách và thể tích dự kiến.');
     if(!fields.strength||!fields.dose){card.open=true;return fail('Chọn hàm lượng và liều mỗi lần.')}
     if(!fields.drug||fields.name.length>100)return fail('Kiểm tra tên và hàm lượng (tối đa 100 ký tự).');
@@ -1540,7 +1614,7 @@ function renderAudit(day,slots,opened){
   const add=(parent,tag,cls,text='')=>{
     const el=document.createElement(tag);el.className=cls;el.textContent=text;parent.append(el);return el
   };
-  const action=r=>r?.outcome==='taken'&&infusion(versions.get(r.revision))?'Đã truyền':r?.outcome==='infused'?'Đã truyền '+r.ml+' ml · '+r.actual:!r?'Chưa xác nhận':r.outcome==='undo'?'Đã hủy xác nhận':r.outcome==='skip'?'Bỏ liều':r.outcome==='taken'?'Đã uống '+(r.actual||'').slice(0,5):'Chưa rõ';
+  const action=r=>r?.outcome==='taken'&&infusion(versions.get(r.revision))?(dripEnd(versions.get(r.revision),r)?'Đã bắt đầu '+r.actual.slice(0,5):'Đã truyền'):r?.outcome==='infused'?'Đã truyền '+r.ml+' ml · '+r.actual:!r?'Chưa xác nhận':r.outcome==='undo'?'Đã hủy xác nhận':r.outcome==='skip'?'Bỏ liều':r.outcome==='taken'?'Đã uống '+(r.actual||'').slice(0,5):'Chưa rõ';
   const stamp=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',second:'2-digit',day:'2-digit',month:'2-digit',year:'numeric'});
   $('rxAudit').hidden=false;
   $('rxAudit').querySelector('summary').textContent='Nhật ký xác nhận · '+day.split('-').reverse().join('/');
@@ -1705,16 +1779,48 @@ function oralTimeRow(items,admin,today,prior){
   function add(parent,tag,cls,text){
     const node=document.createElement(tag);node.className=cls;node.textContent=text;parent.append(node);return node
   }
+  const single=items.length===1;
+  if(single&&!items[0].done){
+    const s=items[0],p=s.p;
+    const row=document.createElement('div');row.className='rxRow singleDose';
+    add(row,'time','',slot);
+    const desc=add(row,'div','doseInfo','');
+    add(desc,'b','',p.name);
+    if(p.dose)desc.append(' · '+p.dose);
+    const status=late<0?'Chưa đến giờ':late>=15?'Quá giờ · chưa xác nhận':'Chưa xác nhận';
+    add(desc,'small',late<0?'':late>=30?'rxWarn':'rxLate',[p.combo_name,p.with_meal?'Kèm bữa ăn':'',status].filter(Boolean).join(' · '));
+    if(admin&&day<=today){
+      const actions=add(row,'span','singleActions','');
+      if(day===today)actions.append(rxButton('Đã uống',()=>takeNow([s]),true));
+      actions.append(rxButton('Giờ…',()=>editRx(s)))
+    }
+    return row
+  }
   const summary=add(box,'summary','','');
   add(summary,'time','',slot);
   const info=add(summary,'span','doseInfo','');
   const label=items.length===1?items[0].p.name:groups.size===1?items[0].p.combo_name||'Thuốc uống':'Thuốc uống';
   add(info,'b','',label);
+  if(single&&items[0].p.dose)info.append(' · '+items[0].p.dose);
   const status=[];
   if(taken.length)status.push('Đã uống'+(actual.length?' '+actual[0]+(actual.length>1?'–'+actual.at(-1):''):''));
   if(skipped)status.push('Bỏ '+skipped+' liều');
   if(pending.length)status.push(late<0?'Chưa đến giờ':pending.length+' chưa xác nhận');
   add(info,'small',due||skipped?'rxLate':pending.length?'':'rxOk',status.join(' · '));
+  if(single){
+    box.classList.add('singleDone');
+    const s=items[0];
+    const extra=[s.p.combo_name,s.p.with_meal?'Kèm bữa ăn':'',skipped?s.log?.reason:''].filter(Boolean);
+    if(extra.length)add(info,'small','',extra.join(' · '));
+    if(admin&&day<=today){
+      const actions=add(box,'div','singleEdit','');
+      actions.append(actionIcon(rxButton('Sửa',()=>editRx(s)),'edit','Sửa xác nhận '+s.p.name+' '+slot))
+    }else{
+      const row=document.createElement('div');row.className='rxRow singleDose';
+      row.append(summary.querySelector('time'),info);return row
+    }
+    return box
+  }
   add(summary,'span','doseCount',taken.length+'/'+items.length);
   const body=add(box,'div','doseBody','');
   if(allMeal)add(body,'small','mealTag','Kèm bữa ăn');
@@ -1800,8 +1906,8 @@ function renderRx(){
       if(grouped){
         meta.dataset.plan=id;meta.open=expandedPlans.has(id);
         part(line,'em',rows.length+' thuốc');
-        for(const r of rows)part(meta,'div',batchIV?r.drug+' · Dự kiến '+r.dose+' · Chai/túi '+r.strength:r.name+(r.dose?' · Liều mỗi lần '+r.dose:'')+(r.with_meal?' · Kèm bữa ăn':''))
-      }else if(p.dose)part(line,'span',infusion(p)?'Dự kiến '+p.dose+' · Quy cách '+p.strength:'Liều mỗi lần '+p.dose);
+        for(const r of rows)part(meta,'div',batchIV?r.drug+' · Dự kiến '+r.dose+' · Chai/túi '+r.strength+(dripMinutes(r)?' · '+r.drip_rate+' giọt/phút · '+dripDuration(r):''):r.name+(r.dose?' · Liều mỗi lần '+r.dose:'')+(r.with_meal?' · Kèm bữa ăn':''))
+      }else if(p.dose)part(line,'span',infusion(p)?'Dự kiến '+p.dose+' · Quy cách '+p.strength+(dripMinutes(p)?' · '+p.drip_rate+' giọt/phút · '+dripDuration(p):''):'Liều mỗi lần '+p.dose);
       actions.append(actionIcon(rxButton('Sửa lịch',()=>beginRx(rows,!!p.combo_id)),'edit','Sửa lịch '+(batchIV?'truyền':label)));
       if(p.combo_id||infusion(p))actions.append(actionIcon(rxButton('Sao chép',()=>beginRx(rows,!!p.combo_id,true)),'copy','Sao chép '+label));
       actions.append(actionIcon(rxButton('Xóa lịch',()=>deleteSchedule(rows)),'remove','Xóa lịch '+(batchIV?'truyền':label)));
@@ -1836,14 +1942,15 @@ function closeRxNotice(){
   rxNotice?.close();rxNotice=null;
   if('serviceWorker' in navigator)navigator.serviceWorker.getRegistration().then(reg=>reg?.getNotifications({tag:'flow-rx'})).then(ns=>ns?.forEach(n=>n.close())).catch(()=>{})
 }
-async function rxNotify(msg,meal=false,test=false){
-  const title=(meal?'🍽️ Giờ ăn':'💊 Lịch thuốc')+(test?' · Thử':'');
-  const options={body:msg,tag:(meal?'flow-meal':'flow-rx')+(test?'-test':''),icon:meal?'/meal.png':'/pill.png',renotify:true};
+async function rxNotify(msg,meal=false,test=false,finish=false){
+  const title=(finish?'💧 Kiểm tra dịch truyền':meal?'🍽️ Giờ ăn':'💊 Lịch thuốc')+(test?' · Thử':'');
+  const options={body:msg,tag:(finish?'flow-finish':meal?'flow-meal':'flow-rx')+(test?'-test':''),icon:meal?'/meal.png':'/pill.png',renotify:true};
   if('serviceWorker' in navigator){
     await navigator.serviceWorker.register('/rx-worker.js');
     const reg=await navigator.serviceWorker.ready;
     return reg.showNotification(title,options)
   }
+  if(finish){new Notification(title,options);return}
   rxNotice=new Notification(title,options);
   rxNotice.onclick=()=>{window.focus();$('rxOpen').click();rxNotice.close()}
 }
@@ -1917,8 +2024,8 @@ async function syncMealPush(enabled){
   }finally{input.disabled=false}
 }
 $('mealPush').onchange=e=>syncMealPush(e.target.checked);
-$('mealTest').onclick=()=>rxNotify('Thông báo thử từ Flow',true,true).catch(()=>{$('mealPushStatus').textContent='Kiểm tra quyền thông báo của Flow.'});
-$('rxTest').onclick=()=>rxNotify('Thông báo thử từ Flow',false,true).catch(()=>{
+$('mealTest').onclick=()=>rxNotify('Thử nhắc cữ ăn · Kiểm tra và ghi lượng thực dùng.',true,true).catch(()=>{$('mealPushStatus').textContent='Kiểm tra quyền thông báo của Flow.'});
+$('rxTest').onclick=()=>rxNotify('Thử nhắc thuốc · Khi tới giờ, Flow sẽ hiện tên thuốc và liều.',false,true).catch(()=>{
   $('rxPermission').textContent='Kiểm tra Cài đặt → Thông báo → Flow trên thiết bị.'
 });
 $('rxNotify').onclick=async()=>{
@@ -1951,6 +2058,7 @@ $('rxNotify').onclick=async()=>{
 $('rxOpen').onclick=()=>{selectReportDay($('rxAlert').dataset.day||rxToday());tab('report');$('rxBox').scrollIntoView();$('rxAlert').hidden=true};
 $('rxDismiss').onclick=()=>{rxDismissed=$('rxAlert').dataset.key;$('rxAlert').hidden=true};
 function rxCheck(){
+  checkDripEnds();
   const banner=$('rxAlert');banner.hidden=true;
   if(!cloudRole||!rxLoaded)return;
   const today=rxToday();
@@ -1961,7 +2069,7 @@ function rxCheck(){
     return
   }
   const keys=due.map(s=>[s.day,s.slot,s.p.seq,s.log?.seq,s.late>=30?30:s.late>=15?15:0].join('/'));
-  const msg=reminderCount(due)+' lượt chưa xác nhận · Kiểm tra lịch trước khi dùng thêm';
+  const msg='Chưa xác nhận · '+due.map(s=>[s.slot,s.p.name,s.p.dose].filter(Boolean).join(' · ')).join(' / ');
   banner.dataset.day=due[0].day;banner.dataset.key=keys.join();$('rxOpen').textContent=msg;
   banner.hidden=rxDismissed===banner.dataset.key||((!$('overview').hidden&&$('day').value===due[0].day)||($('dailyMeds').open&&due[0].day===today))&&$('rxBox').getBoundingClientRect().bottom>0&&$('rxBox').getBoundingClientRect().top<innerHeight;
   if(keys.every(k=>rxSent.has(k)))return;
@@ -2331,7 +2439,7 @@ function journalDoses(a,b){
         const dose=String(p.dose||'').trim().match(/^(\d+(?:[.,]\d+)?)\s*ml$/i);
         const planned=dose?Number(dose[1].replace(',','.')):null;
         const estimated=Number.isFinite(planned)&&planned>0;
-        result.push({kind:'iv',confirmationOnly:true,when,slot:r.slot,ivName:p.drug||p.name,ivType:p.category.slice('Truyền · '.length),planned,actual:estimated?planned:null,ivFlush:0,accuracy:estimated?'Ước tính':'Chưa đo'})
+        result.push({kind:'iv',confirmationOnly:true,drip:dripEnd(p,r)?dripLabel({p,log:r,day:r.day}):null,when,slot:r.slot,ivName:p.drug||p.name,ivType:p.category.slice('Truyền · '.length),planned,actual:estimated?planned:null,ivFlush:0,accuracy:estimated?'Ước tính':'Chưa đo'})
       }
       continue
     }
@@ -2626,7 +2734,7 @@ $('journalCount').textContent=visible.length+(visible.length!==totalVisible?'/'+
 for(let r of visible){let day=r.when.slice(0,10);if(day!==prevDay){let h=document.createElement('div');h.className='history-day';let d=new Date(day+'T00:00');h.textContent=d.toLocaleDateString('vi-VN',{weekday:'long',day:'numeric',month:'numeric',year:'numeric'});$('entries').append(h);prevDay=day}let e=document.createElement('div');e.className='entry timeline-entry '+(r.kind==='out'?'out':'in');if(r.confirmationOnly){
   const kcal=ivNutrition(r);
   const detail=r.actual==null?'Thiếu ml trong lịch':'Ước tính theo lịch · '+fmt(r.actual)+' ml · '+(kcal==null?'Chưa rõ kcal':fmt(kcal)+' kcal');
-  e.innerHTML='<div class="doseEntry"><span class="compact-time">'+esc(r.when.slice(11,16))+'</span><span class="compact-name"><b>'+esc(r.ivName)+'</b><small>Hẹn '+esc(r.slot)+' · '+esc(detail)+'</small></span><strong>Đã truyền</strong></div>';
+  e.innerHTML='<div class="doseEntry"><span class="compact-time">'+esc(r.when.slice(11,16))+'</span><span class="compact-name"><b>'+esc(r.ivName)+'</b><small>Hẹn '+esc(r.slot)+' · '+esc(detail)+(r.drip?' · '+esc(r.drip):'')+'</small></span><strong>'+(r.drip?'Đã bắt đầu':'Đã truyền')+'</strong></div>';
   e.querySelector('.compact-time').after(journalBadges(r));$('entries').append(e);continue
 }
 if(r.kind==='dose'){
@@ -3278,4 +3386,25 @@ input::placeholder,textarea::placeholder{color:#aaa}
  #appMain #overview .metrics .flowSide strong{margin-left:auto}
 }
 @media print{#overview .flowSide strong:after{content:" ml"}}
+#rxList .singleDose{gap:6px;padding:7px 0;font-size:14px;line-height:1.35}
+#rxList .singleDose .singleActions{display:flex;gap:6px}
+#rxList .singleDose time{flex:none;color:#92d8fa;font-weight:600}
+#rxList .singleDose .doseInfo{flex:1;min-width:0}
+#appMain #rxList .singleDose button{flex:none;padding:6px 8px;white-space:nowrap}
+#rxList .singleDone>summary{grid-template-columns:46px minmax(0,1fr) 10px;padding:7px 0}
+#rxList .singleEdit{text-align:right;padding-bottom:5px}
+@media(max-width:480px){
+ #rxList .singleDose{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;font-size:13px}
+ #rxList .singleDose time{grid-area:1/1;align-self:end}
+ #rxList .singleDose .doseInfo{grid-area:2/1;align-self:start}
+ #appMain #rxList .singleDose .singleActions{grid-area:1/2/3/3;display:grid;gap:4px}
+ #appMain #rxList .singleDose button{min-height:36px}
+}
+#rxSettings .dripSettings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+#rxSettings .dripSettings small{grid-column:1/-1;color:#91ead5}
+#rxSettings .dripSettings input{width:100%;min-width:0}
+#dripDue:not([hidden]){position:fixed;bottom:88px;left:50%;transform:translateX(-50%);width:min(94vw,520px);z-index:51;background:#ffe0ae;color:#302110;border-radius:12px;padding:10px;display:flex;gap:10px;align-items:center;max-height:32vh;overflow:auto}
+#appMain #dripDue button{width:auto;flex:none;margin:0}
+#rxAlert{max-height:30vh;overflow:auto}
+#rxOpen{overflow-wrap:anywhere}
 </style></html>

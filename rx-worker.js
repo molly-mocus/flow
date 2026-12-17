@@ -10,10 +10,15 @@ self.addEventListener('notificationclick',event=>{
   })());
 });
 
+self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
 self.addEventListener('push',event=>{
-  const meal=event.data?.text()==='meal';
-  event.waitUntil(self.registration.showNotification(meal?'🍽️ Giờ ăn':'💊 Lịch thuốc',{
-    body:meal?'Mở Flow để kiểm tra cữ ăn.':'Mở Flow để kiểm tra lịch trước khi dùng.',
-    tag:meal?'flow-meal':'flow-rx',icon:meal?'/meal.png':'/pill.png'
+  const raw=event.data?.text();
+  let notice;
+  try{notice=JSON.parse(raw)}catch{}
+  const meal=notice?.kind==='meal'||raw==='meal',finish=notice?.kind==='finish';
+  const title=finish?'💧 Kiểm tra dịch truyền':meal?'🍽️ Giờ ăn':'💊 Lịch thuốc';
+  event.waitUntil(self.registration.showNotification(title,{
+    body:notice?.body||(meal?'Đến cữ ăn. Ghi lượng thực dùng.':'Có lịch thuốc chưa xác nhận. Kiểm tra trước khi dùng.'),
+    tag:finish?'flow-finish':meal?'flow-meal':'flow-rx',icon:meal?'/meal.png':'/pill.png',renotify:true
   }));
 });

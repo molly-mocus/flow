@@ -25,7 +25,7 @@ Deno.serve(async req=>{
       const results=await Promise.all(job.targets.map(async ({id,sub})=>{
         if(!/^https:\/\/web\.push\.apple\.com\/[a-zA-Z0-9_=-]+$/.test(sub.endpoint))return {id,status:400}
         try{
-          const msg=webpush.generateRequestDetails(sub,job.meal?'meal':'remind',{TTL:120,urgency:'high',topic:job.meal?'flow-meal':'flow-rx',
+          const msg=webpush.generateRequestDetails(sub,job.notice?JSON.stringify(job.notice):(job.meal?'meal':'remind'),{TTL:120,urgency:'high',topic:job.notice?.kind==='finish'?'flow-finish':job.meal?'flow-meal':'flow-rx',
             vapidDetails:{...job.pair,subject:'https://fluid-tracker-xi.vercel.app'}})
           const res=await fetch(msg.endpoint,{method:'POST',headers:msg.headers,body:msg.body,redirect:'error',signal:AbortSignal.timeout(8000)})
           await res.body?.cancel()

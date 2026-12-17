@@ -22,7 +22,7 @@ with sync_playwright() as pw:
       const reg={pushManager:{getSubscription:async()=>sub,subscribe:async opts=>{
         if(opts.applicationServerKey.length!==65||!opts.userVisibleOnly)throw Error();
         return sub
-      }},showNotification:async(title,opts)=>window.testShown=[title,opts.icon],getNotifications:async()=>[]};
+      }},showNotification:async(title,opts)=>window.testShown=[title,opts.icon,opts.body],getNotifications:async()=>[]};
       Object.defineProperty(navigator,'serviceWorker',{value:{ready:Promise.resolve(reg),
         register:async()=>reg,getRegistration:async()=>reg,addEventListener(){}}});
     })()""")
@@ -35,11 +35,12 @@ with sync_playwright() as pw:
     page.wait_for_function('()=>!!pushReady')
     page.click('#rxNotify')
     assert page.evaluate('applePush() && ops[1].subscription.endpoint==="test"')
+    page.evaluate("rxRows=[{seq:1,day:rxToday(),plan:'a',name:'Test 5 mg',dose:'1 viên',enabled:true,remind:true,slot:'',times:['09:00']}];vitalRows=[{id:'settings',mealTimes:['08:00']}]")
     page.click('#rxTest')
-    assert page.evaluate('window.testShown')==['💊 Lịch thuốc · Thử','/pill.png']
+    assert page.evaluate('window.testShown')==['Thử · 💊 09:00 · Test 5 mg · 1 viên','/pill.png','Chưa xác nhận · 09:00 · Test 5 mg · 1 viên']
     page.check('#mealPush')
     page.click('#mealTest')
-    assert page.evaluate('window.testShown')==['🍽️ Giờ ăn · Thử','/meal.png']
+    assert page.evaluate('window.testShown')==['Thử · 🍽️ Giờ ăn · 08:00','/meal.png','Đến cữ ăn 08:00. Kiểm tra và ghi lượng thực dùng.']
     assert page.evaluate('ops.some(op=>op.enabled===true)')
     page.click('#rxNotify')
     assert page.evaluate('!applePush() && ops.at(-1).remove_device')

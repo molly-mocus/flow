@@ -64,3 +64,9 @@ Danh mục dùng tên chung. Đối chiếu nhãn chai với Long Châu cho [Nat
 
 ### Ghi nhận thuốc uống trước giờ hẹn
 Mở cữ hôm nay và chọn Đã uống cho thuốc hoặc nhóm thuốc thực tế đã dùng. Nếu giờ thực tế sớm hơn giờ hẹn, kiểm tra danh sách và số phút chênh lệch trước khi xác nhận. Giờ… cho phép nhập bù. Cữ đã ghi không nhắc lại trừ khi hủy xác nhận. Chức năng này chỉ ghi nhật ký, không thay đổi lịch hoặc chỉ định dùng thuốc. Không áp dụng cho truyền dịch.
+
+### Dẫn lưu dưới gan khi lỡ giờ đổ
+
+Ghi giờ đổ và số ml thực đo. Chọn **Chờ phân bổ** để lưu riêng, chưa cộng vào cân bằng. Trong Tổng quan, mở **Phân bổ** để chọn ngày hoặc **Ước tính theo giờ**. Kiểm tra thời điểm đổ hết lần trước. Flow giả định tốc độ đều và chia theo thời gian trong từng ngày 06:00–06:00. Nếu chưa rõ giờ bắt đầu, có thể giữ trạng thái chờ. Lần đổ tiếp theo ghi riêng lượng mới. Chỉnh sửa hoặc xóa sẽ áp dụng cho cả lần đo gốc.
+
+Thông báo có thể hiện tên thuốc và liều ngay trong tiêu đề trên màn hình khóa. Mở lại Flow để thiết bị cập nhật. Nút thử dùng lịch trong ngày và không ghi nhận đã uống.

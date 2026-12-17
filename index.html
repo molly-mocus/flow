@@ -178,6 +178,8 @@ function rangeData(){
   for(let r of periodVitals(a,b)){
     const x=bucket(r.when);if(x){x.last=r;x.count++;x.n++}
   }
+  const sugars=glucosePeriod(a,b);
+  for(const r of sugars){const x=bucket(r.when);if(x)x.n++}
   const days=[...map.values()],active=days.filter(x=>x.n),totals={};
   for(let x of days){
     x.diff=x.input==null||x.output==null||x.unmeasured?null:x.input-x.output;
@@ -188,7 +190,8 @@ function rangeData(){
     x.last?x.last.sys+'/'+x.last.dia:'—',x.last?String(x.last.pulse):'—',vitalUnavailable?'—':String(x.count)]);
   const summary=active.length+'/'+days.length+' ngày có ghi nhận · '+(vitalUnavailable?'Chưa tải được tim mạch':totals.count+' lần đo tim mạch');
   const stats=['Vào '+num(totals.input)+' ml','Ra '+num(totals.output)+' ml','Năng lượng '+num(totals.kcal)+' kcal'];
-  return {a,b,from,to,days,cells,summary,stats,hasData:active.length>0}
+  if(sugars.length)stats.push('Đường huyết '+sugars.length+' lần');
+  return {a,b,from,to,days,cells,summary,stats,sugars,hasData:active.length>0}
 }
 function renderRange(){
   const grid=$('recapGrid');grid.replaceChildren();
@@ -406,6 +409,10 @@ function doctorPages(rows,a,b,now,patient,range){
         if(i%stride===0)text(d.day.slice(5).split('-').reverse().join('/'),x-23,base+31,19,muted)
       })
     }
+    if(range.sugars?.length){
+      end();begin();heading('Đường huyết');
+      for(const r of range.sugars)note([r.when.replace('T',' '),glucoseLabel(r),r.context,r.note].filter(Boolean).join(' · '),ink)
+    }
     end();canvas.width=canvas.height=0;return pages
   }
   let I=0,O=0,ni=0,no=0,unknown=0,estimated=0,enteral=0,iv=0,foodKnown=0,ivKnown=0,missing=0,stools=0,meds=0;
@@ -443,6 +450,7 @@ function doctorPages(rows,a,b,now,patient,range){
     if(r.note)parts.push('Ghi chú: '+r.note);
     details.push({time:new Date(r.when),name:title(r),qty,parts:parts.filter(Boolean)})
   }
+  for(const r of glucosePeriod(a,b))details.push({time:new Date(r.when),name:'Đường huyết',qty:glucoseLabel(r),parts:[r.context,r.note].filter(Boolean)});
   let vitals=periodVitals(a,b);
   for(let r of vitals){
     let slot={am:'Sáng',pm:'Tối',extra:'Bổ sung'}[r.slot];
@@ -711,7 +719,7 @@ function exportCare(multi){
   let [a,b]=range?[range.a,range.b]:bounds();
   if(!Number.isFinite(+a)||!Number.isFinite(+b)||a>now)return alert('Chọn ngày và giờ bắt đầu hợp lệ.');
   let rows=range?[]:selected();
-  if(range?!range.hasData:!rows.length&&!periodVitals(a,b).length)return alert('Chưa có bản ghi trong kỳ này. Hãy chọn ngày khác.');
+  if(range?!range.hasData:!rows.length&&!periodVitals(a,b).length&&!glucosePeriod(a,b).length)return alert('Chưa có bản ghi trong kỳ này. Hãy chọn ngày khác.');
   try{
     const patient=normalizedPatient();
     if(!patient||patientDirty){
@@ -1109,17 +1117,21 @@ function reminderKey(s){
 }
 function reminderCount(slots){return new Set(slots.map(reminderKey)).size}
 function confirmInfusions(items,undo=false){
+  const early=items[0].slot>rxNow().slice(11,16);
+  if(items[0].day>rxToday())return;
   const current=rxSlots(items[0].day);
   if(items.some(s=>!current.some(x=>x.p.seq===s.p.seq&&x.slot===s.slot&&x.log?.seq===s.log?.seq&&!x.log?.entry&&!!x.done===undo))){
     renderRx();return
   }
   const names=items.map(s=>s.p.drug+' · '+s.p.dose+(!undo&&dripMinutes(s.p)?' · '+s.p.drip_rate+' giọt/phút · dây '+s.p.drop_factor+' giọt/ml · dự kiến '+dripDuration(s.p):'')).join('\n');
-  if(!confirm((undo?'Hủy xác nhận truyền':'Xác nhận truyền')+' · '+items[0].slot+' · '+items[0].day.split('-').reverse().join('/')+'\n'+names+'\nKhi đã xác nhận, app tính ml và kcal theo lượng dự kiến cho đến khi có số thực truyền.'))return;
+  if(!confirm((undo?'Hủy xác nhận truyền':early?'Xác nhận truyền sớm · Đã bắt đầu lúc '+rxNow().slice(11,16)+' theo y lệnh?\nGiờ hẹn':'Xác nhận truyền')+' · '+items[0].slot+' · '+items[0].day.split('-').reverse().join('/')+'\n'+names+'\nKhi đã xác nhận, app tính ml và kcal theo lượng dự kiến cho đến khi có số thực truyền.'))return;
   const actual=undo?null:rxNow().slice(11,16);
   saveRx(items.map(({p,day,slot,log})=>({plan:p.plan,revision:p.seq,day,slot,previous:log?.seq||null,outcome:undo?'undo':'taken',actual,reason:null})))
 }
 function infusionReminder(group,admin,expanded){
   const first=group[0],remaining=group.filter(s=>!s.done);
+  const early=first.late<0&&first.day===rxToday();
+  const canLog=admin&&(early||first.late>=0);
   const multi=group.length>1;
   const row=document.createElement(multi?'details':'div');
   row.className=multi?'doseTime ivReminder':'rxRow singleDose ivReminder';
@@ -1142,17 +1154,24 @@ function infusionReminder(group,admin,expanded){
     const count=document.createElement('span');count.className='doseCount';
     count.textContent=(group.length-remaining.length)+'/'+group.length;
     header.append(count);
+    if(canLog&&early&&remaining.length){
+      const open=rxButton('Xác nhận truyền sớm',event=>{
+        event.preventDefault();row.open=true;
+        row.querySelector('.ivPart button')?.focus()
+      },true);
+      open.classList.add('earlyIV');header.append(open)
+    }
     const wrap=document.createElement('div');wrap.className='doseBody';
     row.append(header,wrap);
     for(const s of group){
       const line=document.createElement('div');line.className='ivPart';
       line.textContent=s.p.drug+(dripLabel(s)?' · '+dripLabel(s):'');
-      if(admin&&s.late>=0&&!s.log?.entry)line.append(rxButton(s.done?'Hủy xác nhận':'Xác nhận truyền',()=>confirmInfusions([s],!!s.done)));
+      if(canLog&&!s.log?.entry)line.append(rxButton(s.done?'Hủy xác nhận':early?'Xác nhận truyền sớm':'Xác nhận truyền',()=>confirmInfusions([s],!!s.done)));
       wrap.append(line)
     }
   }
-  if(admin&&first.late>=0){
-    if(remaining.length)row.append(rxButton('Xác nhận truyền',()=>confirmInfusions(remaining),true));
+  if(canLog){
+    if(remaining.length&&!(early&&multi))row.append(rxButton(early?'Xác nhận truyền sớm':'Xác nhận truyền',()=>confirmInfusions(remaining),true));
     else if(!multi&&!first.log?.entry)row.append(rxButton('Hủy xác nhận',()=>confirmInfusions(group,true)))
   }
   return row
@@ -2248,7 +2267,7 @@ $('nutrition').insertAdjacentHTML('beforebegin',`
 #vitals button{width:auto;margin:4px 3px;font-size:14px}
 #vitals svg{width:100%;display:block}
 #vitals summary{padding:10px 0;cursor:pointer}
-#vitalForm{padding:12px;background:#203432;border-radius:12px}
+#glucoseForm,#vitalForm{padding:12px;background:#203432;border-radius:12px}
 #vitals .legend{display:flex;gap:12px;font-size:13px;flex-wrap:wrap}
 @media print{#vitals button,#vitalForm,#vitals select,.noPrint{display:none!important}#vitals{break-inside:avoid}}
 </style>
@@ -2264,9 +2283,20 @@ $('nutrition').insertAdjacentHTML('beforebegin',`
 <button class="primary">Lưu số đo</button><button type="button" id="vCancel">Hủy</button>
 </form>
 <div id="vList"></div>
+<div class="overview-head"><b id="gSummary"></b><button type="button" id="addGlucose" style="width:auto">+ Đo</button></div>
+<form id="glucoseForm" hidden>
+<div class="row"><label>Đường huyết<input id="gValue" inputmode="decimal" pattern="[0-9]{1,4}([.,][0-9]{1,2})?" required></label>
+<label>Đơn vị<select id="gUnit"><option>mmol/L</option><option>mg/dL</option></select></label></div>
+<label>Thời điểm đo<input id="gWhen" type="datetime-local" required></label>
+<label>Liên quan bữa ăn<select id="gContext"><option>Bất kỳ</option><option>Lúc đói</option><option>Trước ăn</option><option>Sau ăn 1 giờ</option><option>Sau ăn 2 giờ</option><option>Trước ngủ</option></select></label>
+<label>Ghi chú<input id="gNote" maxlength="500"></label>
+<div class="row"><button type="button" id="gCancel">Hủy</button><button class="primary">Lưu đường huyết</button></div>
+</form>
+<div id="gList"></div>
+
 <details id="trend"><summary>Biểu đồ 7 / 14 / 30 ngày</summary><div class="row"><label>Xu hướng đến cuối kỳ<select id="vDays"><option>7</option><option>14</option><option>30</option></select></label></div>
 <div class="legend">${measures.map(([,n,c])=>`<b style="color:${c}">● ${n}</b>`).join('')}</div>
-<div id="vChart"></div></details></section>`);
+<div id="vChart"></div><div id="gHistory" style="white-space:pre-line;max-height:220px;overflow:auto;font-size:13px"></div></details></section>`);
 $('reportSettings').insertAdjacentHTML('beforebegin',`
 <details class="settings-group settings-stack" id="mealSettings" hidden>
 <summary><span class="stack-icon">◷</span><span class="stack-heading"><b>Cữ ăn hằng ngày</b><small>Giờ ăn và theo dõi từng cữ</small></span><span class="stack-arrow">›</span></summary>
@@ -2349,7 +2379,7 @@ function sizeReport(){
 }
 wideReport.addEventListener('change',sizeReport);sizeReport();
 $('editor').insertAdjacentHTML('afterbegin',`
-<div class="entryHeading"><h2 id="editTitle">Ghi nhận</h2><button type="button" id="quickVital">＋ Huyết áp & nhịp tim</button></div>
+<div class="entryHeading"><h2 id="editTitle">Ghi nhận</h2><button type="button" id="quickVital">＋ Huyết áp & nhịp tim</button><button type="button" id="quickGlucose">＋ Đường huyết</button></div>
 <details id="dailyMeds"><summary>Thuốc theo lịch <small id="entryRxCount"></small></summary>
 <div id="entryRxSlot"></div></details>`);
 function placeEntryRx(){
@@ -2384,10 +2414,70 @@ $('addAM').onclick=()=>beginVital('am');
 $('addPM').onclick=()=>beginVital('pm');
 $('addExtra').onclick=()=>beginVital('extra');
 $('vCancel').onclick=resetVital;
+let glucoseRows=[],glucoseUnavailable=false,glucoseDraft=null;
+function glucosePeriod(a,b){
+  return glucoseRows.filter(r=>new Date(r.when)>=a&&new Date(r.when)<b).sort((x,y)=>x.when.localeCompare(y.when))
+}
+function glucoseLabel(r){return fmt(r.value)+' '+r.unit}
+function validGlucose(r){
+  return r&&typeof r.id==='string'&&/^[a-f0-9-]{36}$/.test(r.id)&&typeof r.when==='string'&&Number.isFinite(Date.parse(r.when))&&local(new Date(r.when))===r.when&&
+    ['mmol/L','mg/dL'].includes(r.unit)&&Number.isFinite(r.value)&&r.value>0&&r.value<10000&&Number(r.value.toFixed(2))===r.value&&
+    ['Bất kỳ','Lúc đói','Trước ăn','Sau ăn 1 giờ','Sau ăn 2 giờ','Trước ngủ'].includes(r.context)&&typeof r.note==='string'&&r.note.length<=500
+}
+function resetGlucose(){
+  glucoseDraft=null;$('glucoseForm').reset();$('glucoseForm').hidden=true
+}
+function beginGlucose(r){
+  if(cloudRole!=='admin'||glucoseUnavailable)return;
+  if(!$('glucoseForm').hidden&&!confirm('Bỏ số đường huyết đang nhập?'))return;
+  resetGlucose();glucoseDraft=r||null;
+  const now=local(new Date()),day=$('day').value;
+  $('gWhen').value=r?.when||(day===now.slice(0,10)?now:day+'T'+now.slice(11));
+  $('gUnit').value=r?.unit||glucoseRows.slice().sort((a,b)=>b.when.localeCompare(a.when))[0]?.unit||'mmol/L';
+  $('gValue').value=r?.value??'';$('gContext').value=r?.context||'Bất kỳ';$('gNote').value=r?.note||'';
+  $('glucoseForm').hidden=false;$('gValue').focus();$('glucoseForm').scrollIntoView({block:'center'})
+}
+$('quickGlucose').onclick=()=>{reportDay(0);beginGlucose()};
+$('addGlucose').onclick=()=>beginGlucose();
+$('gCancel').onclick=resetGlucose;
+$('glucoseForm').onsubmit=e=>{
+  e.preventDefault();
+  const r={id:glucoseDraft?.id||crypto.randomUUID(),when:$('gWhen').value,value:Number($('gValue').value.trim().replace(',','.')),
+    unit:$('gUnit').value,context:$('gContext').value,note:$('gNote').value.trim()};
+  if(!validGlucose(r))return alert('Kiểm tra giá trị và đơn vị đường huyết.');
+  if(new Date(r.when)>new Date())return alert('Thời điểm đo chưa đến.');
+  writeVital(r,stamps.get(glucoseDraft),false,false,true)
+};
+function renderGlucose(){
+  const [a,b]=bounds(),admin=cloudRole==='admin'&&!glucoseUnavailable;
+  $('quickGlucose').hidden=$('addGlucose').hidden=!admin;
+  if(!admin)resetGlucose();
+  const rows=glucosePeriod(a,b).reverse(),list=$('gList');
+  $('gSummary').textContent=glucoseUnavailable?'Chưa tải được đường huyết':rows.length?
+    'Đường huyết · '+glucoseLabel(rows[0])+' · '+rows[0].when.slice(11)+' · '+rows.length+' lần':'Đường huyết · Chưa đo';
+  list.replaceChildren();
+  for(const r of rows){
+    const line=document.createElement('div');line.className='vline';
+    const value=document.createElement('strong'),info=document.createElement('div');
+    value.textContent=glucoseLabel(r);info.textContent=[r.when.replace('T',' '),r.context,r.note].filter(Boolean).join(' · ');
+    line.append(value,info);
+    if(admin){
+      const actions=document.createElement('div');actions.className='cornerActions';
+      actions.append(actionIcon(rxButton('Sửa',()=>beginGlucose(r)),'edit','Sửa đường huyết '+r.when),
+        actionIcon(rxButton('Xóa',()=>confirm('Xóa số đo '+glucoseLabel(r)+' lúc '+r.when+'?')&&writeVital(r,stamps.get(r),true,false,true)),'remove','Xóa đường huyết '+r.when));
+      line.prepend(actions)
+    }
+    list.append(line)
+  }
+  const start=new Date(b);start.setDate(start.getDate()-Number($('vDays').value));
+  const history=glucosePeriod(start,b);
+  $('gHistory').textContent=history.map(r=>r.when.replace('T',' ')+' · '+glucoseLabel(r)+' · '+r.context).reverse().join('\n')
+}
 function periodVitals(a,b){
   return vitalRows.filter(r=>r.id!=='settings'&&new Date(r.when)>=a&&new Date(r.when)<b).sort((x,y)=>x.when.localeCompare(y.when))
 }
 function renderVitals(){
+  renderGlucose();
   let admin=cloudRole==='admin',cfg=prefs(),[a,b]=bounds();
   $('mealSettings').hidden=$('quickVital').hidden=$('vButtons').hidden=$('vSettings').hidden=!admin||vitalUnavailable;
   $('vList').replaceChildren();$('vChart').replaceChildren();
@@ -2617,32 +2707,35 @@ function versionFilter(stamp){
   return '&updated_at=eq.'+encodeURIComponent(stamp)
 }
 function unpack(row){stamps.set(row.payload,row.updated_at);return row.payload}
-async function readVitals(){
+async function readVitals(glucose=false){
   let rows=[];
   for(let offset=0;;offset+=100){
-    let page=await db('flow_vitals?select=id,payload,updated_at&order=id.asc&limit=100&offset='+offset);
-    if(!Array.isArray(page)||page.some(x=>!validVital(x.payload)))throw Error('Số đo tim mạch không hợp lệ');
+    let page=await db((glucose?'flow_glucose':'flow_vitals')+'?select=id,payload,updated_at&order=id.asc&limit=100&offset='+offset);
+    if(!Array.isArray(page)||page.some(x=>!(glucose?validGlucose:validVital)(x.payload)))throw Error('Số đo tim mạch không hợp lệ');
     rows.push(...page.map(unpack));if(page.length<100)return rows
   }
 }
-async function writeVital(r,stamp,remove=false,mealSave=false){
+async function writeVital(r,stamp,remove=false,mealSave=false,glucose=false){
   if(cloudRole!=='admin'||cloudBusy)return alert('Đang đồng bộ hoặc không có quyền. Vui lòng thử lại.');
-  if(vitalUnavailable)return alert('Chưa tải được số đo. Hãy làm mới.');
-  if(!validVital(r))return alert('Kiểm tra lại số đo, giờ sáng/tối và giới hạn thấp, cao.');
+  if(glucose?glucoseUnavailable:vitalUnavailable)return alert('Chưa tải được số đo. Hãy làm mới.');
+  if(!(glucose?validGlucose:validVital)(r))return alert('Kiểm tra lại số đo, giờ sáng/tối và giới hạn thấp, cao.');
   let g=cloudGeneration;cloudBusy=true;
   try{
     let query=stamp||remove?'?id=eq.'+encodeURIComponent(r.id)+versionFilter(stamp):'';
-    let result=await db('flow_vitals'+query,{method:remove?'DELETE':stamp?'PATCH':'POST',body:remove?undefined:{id:r.id,payload:r},prefer:'return=representation'});
+    let result=await db((glucose?'flow_glucose':'flow_vitals')+query,{method:remove?'DELETE':stamp?'PATCH':'POST',body:remove?undefined:{id:r.id,payload:r},prefer:'return=representation'});
     if(g!==cloudGeneration)return;
     if(result.length!==1)throw Error('Dữ liệu đã đổi. Tải lại và kiểm tra trước khi sửa.');
-    vitalRows=vitalRows.filter(x=>x.id!==r.id);
-    if(!remove)vitalRows.push(unpack(result[0]));
+    const updated=(glucose?glucoseRows:vitalRows).filter(x=>x.id!==r.id);
+    if(!remove)updated.push(unpack(result[0]));
+    if(glucose)glucoseRows=updated;else vitalRows=updated;
     if(r.id==='settings')$(mealSave?'mealSettings':'vSettings').open=false;
     else {
-      resetVital();
+      if(glucose){
+        if(!remove||glucoseDraft?.id===r.id)resetGlucose()
+      }else resetVital();
       if(!remove){let day=r.when.slice(0,10);$('day').value=r.when.slice(11)<$('start').value?shiftDay(day,-1):day}
     }
-    render();status(mealSave?'Đã lưu lịch ăn':remove?'Đã xóa số đo':'Đã lưu tim mạch')
+    render();status(mealSave?'Đã lưu lịch ăn':remove?'Đã xóa số đo':glucose?'Đã lưu đường huyết':'Đã lưu tim mạch')
   }catch(e){alert('Chưa lưu: '+e.message)}finally{cloudBusy=false}
 }
 
@@ -3005,7 +3098,7 @@ function stopLive(){liveGeneration++;clearTimeout(liveRetry);clearTimeout(liveTi
 function requestLiveRefresh(){livePending=true;clearTimeout(liveTimer);liveTimer=setTimeout(async()=>{if(!cloudRole)return;if(edit||document.hidden)return;if(cloudBusy){requestLiveRefresh();return}livePending=false;await refreshCloud()},400)}
 async function startLive(){stopLive();let g=liveGeneration;if(!cloudSession||!cloudRole)return;try{let jwt=await token();if(g!==liveGeneration)return;let ws=new WebSocket(SB.replace(/^https:/,'wss:')+'/realtime/v1/websocket?apikey='+encodeURIComponent(PK)+'&vsn=1.0.0');liveSocket=ws;let topic='realtime:fluid-sync',join=String(++liveRef);const send=(t,event,payload,ref,jr=null)=>{if(ws.readyState===1)ws.send(JSON.stringify({topic:t,event,payload,ref,join_ref:jr}))};ws.onopen=()=>{if(g!==liveGeneration)return;liveAck=Date.now();send(topic,'phx_join',{config:{broadcast:{ack:false,self:false},presence:{enabled:false,key:''},postgres_changes:[{event:'UPDATE',schema:'public',table:'fluid_sync_signal'}],private:false},access_token:jwt},join,join);liveBeat=setInterval(async()=>{if(g!==liveGeneration)return;if(Date.now()-liveAck>55000){ws.close();return}try{let t=await token();if(g!==liveGeneration)return;if(t!==jwt){jwt=t;send(topic,'access_token',{access_token:t},String(++liveRef),join)}send('phoenix','heartbeat',{},String(++liveRef))}catch{ws.close()}},20000)};ws.onmessage=e=>{if(g!==liveGeneration)return;let m;try{m=JSON.parse(e.data)}catch{return}if(m.event==='phx_reply'){liveAck=Date.now();if(m.ref===join){if(m.payload?.status!=='ok'||!m.payload?.response?.postgres_changes?.length){ws.close();return}liveReady=true;$('liveStatus').textContent='Realtime đã kết nối';requestLiveRefresh()}}else if(m.event==='postgres_changes'){requestLiveRefresh()}else if(m.event==='phx_error'||m.event==='phx_close'){ws.close()}else if(m.event==='system'&&m.payload?.status==='error'){ws.close()}};ws.onerror=()=>ws.close();ws.onclose=()=>{if(g!==liveGeneration)return;clearInterval(liveBeat);liveReady=false;liveSocket=null;$('liveStatus').textContent='Realtime mất kết nối · tải lại mỗi 15 giây';liveRetry=setTimeout(()=>{if(cloudRole&&cloudSession)startLive()},5000)}}catch{if(g!==liveGeneration)return;$('liveStatus').textContent='Đồng bộ dự phòng mỗi 15 giây';liveRetry=setTimeout(()=>{if(cloudRole&&cloudSession)startLive()},5000)}}
 function status(m){$('cloudStatus').textContent=m;}
-function gate(m){clearResume();clearRx();$('linkManager').open=false;$('linkList').replaceChildren();resetPatientPrompt();$('patientStatus').textContent='';$('reportIdentity').open=false;$('recap').open=false;clearDoctor();$('patientName').value='';$('rememberPatient').checked=false;vitalRows=[];vitalUnavailable=false;resetVital();$('vSettings').open=false;$('vConfig').reset();stopLive();$('sessionLoading').hidden=true;cloudRole='';cloudUser=null;records=[];nutritionBatches={};nutritionPlans={};patientMetrics={};metricsDraftDay='';planDraftDay='';batchDraftDay='';$('appMain').hidden=true;$('appTabs').hidden=true;$('authGate').hidden=false;$('authStatus').textContent=m||'Chỉ tài khoản được cấp quyền mới xem được dữ liệu.';try{reset();render()}catch{}}
+function gate(m){clearResume();clearRx();$('linkManager').open=false;$('linkList').replaceChildren();resetPatientPrompt();$('patientStatus').textContent='';$('reportIdentity').open=false;$('recap').open=false;clearDoctor();$('patientName').value='';$('rememberPatient').checked=false;glucoseRows=[];resetGlucose();$('gList').replaceChildren();$('gSummary').textContent=$('gHistory').textContent='';vitalRows=[];vitalUnavailable=false;resetVital();$('vSettings').open=false;$('vConfig').reset();stopLive();$('sessionLoading').hidden=true;cloudRole='';cloudUser=null;records=[];nutritionBatches={};nutritionPlans={};patientMetrics={};metricsDraftDay='';planDraftDay='';batchDraftDay='';$('appMain').hidden=true;$('appTabs').hidden=true;$('authGate').hidden=false;$('authStatus').textContent=m||'Chỉ tài khoản được cấp quyền mới xem được dữ liệu.';try{reset();render()}catch{}}
 function storeSession(v){cloudSession=v;try{sessionStorage.removeItem(AUTHKEY);localStorage.removeItem(AUTHKEY);if(v){let target=$('rememberDevice').checked?localStorage:sessionStorage;target.setItem(AUTHKEY,JSON.stringify(v));}}catch{}}
 async function request(path,{method='GET',body,token,prefer,range}={}){let h={apikey:PK,Accept:'application/json'};if(token)h.Authorization='Bearer '+token;if(body!==undefined)h['Content-Type']='application/json';if(prefer)h.Prefer=prefer;if(range)h.Range=range;let res=await fetch(SB+path,{method,headers:h,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});let t=await res.text(),d;try{d=t?JSON.parse(t):null}catch{d=null}if(!res.ok){let e=new Error(d?.msg||d?.message||d?.error_description||d?.error||'Lỗi kết nối ('+res.status+')');e.status=res.status;throw e}return d}
 function normalizeSession(d){return {access_token:d.access_token,refresh_token:d.refresh_token,expires_at:d.expires_at||Math.floor(Date.now()/1000)+(d.expires_in||3600)}}
@@ -3017,12 +3110,12 @@ function showRole(){
   if(backgroundPush()&&'serviceWorker' in navigator)navigator.serviceWorker.register('/rx-worker.js',{updateViaCache:'none'}).catch(()=>{});
   loadPatient();$('sessionLoading').hidden=true;let admin=cloudRole==='admin';$('appMain').hidden=false;$('appTabs').hidden=false;document.querySelector('[data-tab="entry"]').hidden=!admin;document.querySelectorAll('#tools .settings-group').forEach(e=>{if(e.id!=='sessionSettings')e.hidden=!admin});$('authGate').hidden=true;$('accountLabel').textContent=(admin?'Admin':'Chỉ xem')+' · '+cloudUser.email;$('ownerEmail').textContent=cloudUser.email;tab('report');render();status('Đã đồng bộ · '+new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}));$('importLocal').textContent='Nhập '+legacyRecords.length+' bản ghi cũ từ máy này';$('importLocal').disabled=!legacyRecords.length;}
 async function logEvent(event){try{await db('fluid_access_log',{method:'POST',body:{event}})}catch{}}
-async function openSession(event='open'){let g=++cloudGeneration;let x=await roleCheck();let [rows,batches,plans,metrics,vs,rx]=await Promise.all([readAll(),readBatches(),readPlans(),readMetrics(),readVitals().catch(()=>null),readRx().catch(()=>null)]);if(g!==cloudGeneration)return;rxLoaded=rx!==null;rxRows=rx||[];vitalUnavailable=vs===null;vitalRows=vs||[];nutritionBatches=batches;nutritionPlans=plans;patientMetrics=metrics;metricsDraftDay='';planDraftDay='';batchDraftDay='';cloudUser=x.user;cloudRole=x.role;records=rows;showRole();resumePage();startLive();await logEvent(event);if(cloudRole==='admin')await loadAdmin()}
+async function openSession(event='open'){let g=++cloudGeneration;let x=await roleCheck();let [rows,batches,plans,metrics,vs,gs,rx]=await Promise.all([readAll(),readBatches(),readPlans(),readMetrics(),readVitals().catch(()=>null),readVitals(true).catch(()=>null),readRx().catch(()=>null)]);if(g!==cloudGeneration)return;rxLoaded=rx!==null;rxRows=rx||[];vitalUnavailable=vs===null;vitalRows=vs||[];glucoseRows=gs||[];glucoseUnavailable=gs===null;nutritionBatches=batches;nutritionPlans=plans;patientMetrics=metrics;metricsDraftDay='';planDraftDay='';batchDraftDay='';cloudUser=x.user;cloudRole=x.role;records=rows;showRole();resumePage();startLive();await logEvent(event);if(cloudRole==='admin')await loadAdmin()}
 $('googleLogin').onclick=async()=>{if(cloudBusy)return;cloudBusy=true;$('googleLogin').disabled=true;$('authStatus').textContent='Đang chuyển đến Google…';try{let bytes=crypto.getRandomValues(new Uint8Array(32)),verifier=Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('');let hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier));let challenge=btoa(String.fromCharCode(...new Uint8Array(hash))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');sessionStorage.setItem('fluid-oauth-pkce',JSON.stringify({verifier,remember:$('rememberDevice').checked}));let params=new URLSearchParams({provider:'google',redirect_to:location.origin+'/',code_challenge:challenge,code_challenge_method:'s256',prompt:'select_account'});location.assign(SB+'/auth/v1/authorize?'+params)}catch(e){$('authStatus').textContent='Không mở được Google: '+e.message;cloudBusy=false;$('googleLogin').disabled=false}};
 $('logoutBtn').onclick=async()=>{
   if(backgroundPush())try{await stopPush();localStorage.removeItem('flow-rx-notify');rxToggleLabel()}catch{alert('Chưa tắt được nhắc nền. Hãy tắt thông báo Flow trong Cài đặt iPhone.')}
   let old=cloudSession;cloudGeneration++;storeSession(null);gate('Đã đăng xuất.');if(old?.access_token)try{await request('/auth/v1/logout',{method:'POST',token:old.access_token})}catch{}};
-async function refreshCloud(){if(cloudBusy||!cloudSession)return;cloudBusy=true;try{let g=cloudGeneration;let x=await roleCheck(),[rows,batches,plans,metrics,vs,rx]=await Promise.all([readAll(),readBatches(),readPlans(),readMetrics(),readVitals().catch(()=>null),readRx().catch(()=>null)]);if(g!==cloudGeneration)return;rxLoaded=rx!==null;rxRows=rx||[];vitalUnavailable=vs===null;vitalRows=vs||[];nutritionBatches=batches;nutritionPlans=plans;patientMetrics=metrics;let changed=cloudRole!==x.role;cloudRole=x.role;cloudUser=x.user;records=rows;if(changed)showRole();else render();status('Đã đồng bộ · '+new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}));if(cloudRole==='admin')await loadAdmin()}catch(e){if(e.status===401||e.status===403||e.message.includes('cấp quyền')||e.message.includes('Google đã xác minh')){cloudGeneration++;storeSession(null);gate('Phiên hết hạn hoặc quyền đã bị thu hồi.')}else status('Chưa đồng bộ: '+e.message)}finally{cloudBusy=false}}
+async function refreshCloud(){if(cloudBusy||!cloudSession)return;cloudBusy=true;try{let g=cloudGeneration;let x=await roleCheck(),[rows,batches,plans,metrics,vs,gs,rx]=await Promise.all([readAll(),readBatches(),readPlans(),readMetrics(),readVitals().catch(()=>null),readVitals(true).catch(()=>null),readRx().catch(()=>null)]);if(g!==cloudGeneration)return;rxLoaded=rx!==null;rxRows=rx||[];vitalUnavailable=vs===null;vitalRows=vs||[];glucoseRows=gs||[];glucoseUnavailable=gs===null;nutritionBatches=batches;nutritionPlans=plans;patientMetrics=metrics;let changed=cloudRole!==x.role;cloudRole=x.role;cloudUser=x.user;records=rows;if(changed)showRole();else render();status('Đã đồng bộ · '+new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}));if(cloudRole==='admin')await loadAdmin()}catch(e){if(e.status===401||e.status===403||e.message.includes('cấp quyền')||e.message.includes('Google đã xác minh')){cloudGeneration++;storeSession(null);gate('Phiên hết hạn hoặc quyền đã bị thu hồi.')}else status('Chưa đồng bộ: '+e.message)}finally{cloudBusy=false}}
 $('refreshCloud').onclick=refreshCloud;
 async function cloudWrite(r,isEdit){if(cloudRole!=='admin'||cloudBusy)return false;cloudBusy=true;let g=cloudGeneration;try{let payload={id:r.id,payload:r};let out=await db('fluid_records'+(isEdit?'?id=eq.'+encodeURIComponent(r.id):''),{method:isEdit?'PATCH':'POST',body:payload,prefer:'return=representation'});if(!out?.length)throw Error('Không có bản ghi được lưu');if(g!==cloudGeneration)return false;records=isEdit?records.map(x=>x.id===r.id?r:x):[...records,r];status('Đã lưu lên máy chủ');return true}catch(e){alert('Chưa lưu: '+e.message);return false}finally{cloudBusy=false}}
 async function cloudDelete(id){if(cloudRole!=='admin'||cloudBusy)return false;cloudBusy=true;let g=cloudGeneration;try{let out=await db('fluid_records?id=eq.'+encodeURIComponent(id),{method:'DELETE',prefer:'return=representation'});if(!out?.length)throw Error('Không có bản ghi được xóa');if(g!==cloudGeneration)return false;records=records.filter(x=>x.id!==id);status('Đã xóa trên máy chủ');return true}catch(e){alert('Chưa xóa: '+e.message);return false}finally{cloudBusy=false}}
@@ -3425,7 +3518,7 @@ input::placeholder,textarea::placeholder{color:#aaa}
 #editor .entryHeading,#editor .entrySection{display:flex;align-items:center;justify-content:space-between;gap:6px}
 #editor .entryHeading h2{margin:0;font-size:19px}
 #editor .entryHeading{margin-bottom:10px}
-#editor #quickVital{width:auto;font-size:13px;margin:0;padding:8px 10px;min-height:38px;color:#82e4d0;background:#203432;border:1px solid #36554e}
+#editor .entryHeading{flex-wrap:wrap}#editor :is(#quickVital,#quickGlucose){width:auto;font-size:13px;margin:0;padding:8px 10px;min-height:38px;color:#82e4d0;background:#203432;border:1px solid #36554e}
 #editor #dailyMeds{margin:0 0 12px;background:#202d2b;border-color:#36554e}
 #editor #dailyMeds>summary{color:#89e5d2}
 #entryRxSlot #rxBox{border:0;margin:0;padding:6px 0 0}
@@ -3544,6 +3637,9 @@ input::placeholder,textarea::placeholder{color:#aaa}
 #rxSettings #ivShared[hidden]{display:none!important}
 #rxSettings #rxMore:not([hidden]){min-height:44px;color:#8ce6ce;border:1px solid #51786e;background:#203a34}
 </style><style>
+#appMain #rxList .ivReminder .earlyIV{grid-column:2/4;grid-row:2;justify-self:start;min-height:36px}
+#appMain #rxList .ivReminder[open] .earlyIV{display:none}
+#rxList .ivReminder>summary::after{grid-column:4;grid-row:1}
 #rxList .ivPart{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 0;overflow-wrap:anywhere}
 #rxList .ivPart+.ivPart{border-top:1px solid #ffffff1c}
 #appMain #rxList .ivPart button{flex:none}

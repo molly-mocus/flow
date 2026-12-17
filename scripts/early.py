@@ -30,8 +30,7 @@ with sync_playwright() as pw:
       db=async(path,{body})=>body.map((r,i)=>({...r,seq:rxRows.length+i+1,actor:cloudUser.email}));
       showRole();selectReportDay(rxToday());tab('report')
     }""")
-    first=page.locator('.doseTime').first
-    first.locator('summary').click()
+    first=page.locator('.singleDose').first
     first.locator('.primary').click()
     assert 'Sớm 30 phút' in dialogs[0] and '09:00' in dialogs[0] and '08:30' in dialogs[0]
     assert page.evaluate('rxRows.length')==4
@@ -57,6 +56,6 @@ with sync_playwright() as pw:
     page.clock.set_fixed_time('2026-05-01T11:15:00+07:00')
     assert page.evaluate("()=>{renderRx();return rxSent.size===0&&$('rxAlert').hidden&&rxSlots(rxToday()).every(s=>s.done)}")
     page.evaluate("selectReportDay(shiftDay(rxToday(),1))")
-    assert not page.locator('.doseTime button').count()
+    assert not page.locator('.doseTime button, .singleDose button').count()
     assert not errors,errors
     print('OK: early single, combo, meal, cancellation, future time, reminder suppression')

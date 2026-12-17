@@ -50,7 +50,8 @@ with sync_playwright() as pw:
     page.locator('#rxList .primary').first.click()
     assert '1/2' in page.inner_text('#rxCount')
     assert 'test@example.invalid' not in page.inner_text('#rxList')
-    assert 'test@example.invalid' in page.text_content('#rxHistory')
+    assert page.locator('#rxAudit,#rxHistory').count()==0
+    assert page.evaluate("rxRows.some(r=>r.outcome==='taken'&&r.actor==='test@example.invalid')")
     assert not page.locator('.doseTime').first.evaluate('e=>e.open')
     page.locator('.doseTime summary').first.click()
     page.locator('#rxList button').first.click()

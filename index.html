@@ -788,18 +788,6 @@ $('overview').insertAdjacentHTML('beforeend',`
 #skipComboDialog .comboActions{display:grid;grid-template-columns:2fr 3fr;gap:12px;margin:22px 0 0}
 #skipComboDialog button{margin:0;min-height:46px;padding:10px 6px;font-size:14px}
 #skipComboDialog button[type=submit]{background:#392d24}
-#rxAudit #rxHistory{font-size:14px;line-height:1.4;overflow-wrap:anywhere}
-#rxHistory .auditCard{padding:12px 0 0;border-top:1px solid #ffffff24;margin-top:5px}
-#rxHistory .auditHead,#rxHistory .auditDrug{display:flex;align-items:baseline;justify-content:space-between;gap:6px 10px;flex-wrap:wrap}
-#rxHistory .auditHead{font-size:16px;margin-bottom:6px}
-#rxHistory .auditHead time{font-size:14px;color:#c5cfcc;white-space:nowrap}
-#rxHistory .auditDrug{padding:5px 0}
-#rxHistory .auditDrug span{font-size:13px;font-weight:600}
-#rxBox #rxHistory small{color:#bbbfbe;font-size:13px}
-#rxHistory .auditReason{color:#ffc1b6}
-#rxBox #rxHistory .auditEvents{border:0;background:none;padding:0;margin:0}
-#rxBox #rxHistory .auditEvents summary{padding:11px 0;color:#b9d5d0;font-size:13px;cursor:pointer}
-#rxHistory .auditEvent{padding:9px 10px;border-left:2px solid #576762;background:#ffffff06;margin:0 0 6px}
 #rxBox time{font-variant-numeric:tabular-nums;font-weight:600}
 #rxEdit,#rxForm{padding:12px;border-radius:12px;background:#203432;margin:8px 0}
 #rxSettings input[type=checkbox]{width:auto}
@@ -829,7 +817,6 @@ $('overview').insertAdjacentHTML('beforeend',`
 <div class="rxRow"><button class="primary">Đã uống</button><button type="button" id="rxSkip">Bỏ liều</button>
 <button type="button" id="rxCancel">Đóng</button></div>
 <button type="button" id="rxUndo">Hủy xác nhận</button></form>
-<details id="rxAudit"><summary>Nhật ký xác nhận</summary><div id="rxHistory"></div></details>
 <small id="rxError" role="status"></small></div>`);
 $('appMain').insertAdjacentHTML('beforeend','<div id="dripDue" role="alert" hidden><span></span><button type="button">Đã xem</button></div><div id="rxAlert" hidden><button id="rxOpen"></button><button id="rxDismiss" aria-label="Ẩn nhắc">×</button></div>');
 $('metricsSettings').insertAdjacentHTML('beforebegin',`
@@ -915,7 +902,6 @@ function clearRx(){
   $('pushLog').textContent='';$('pushInfo').open=false;pushReady=null;
   closeMealCorrection();
   $('skipComboDialog')?.close();
-  $('rxHistory').replaceChildren();$('rxAudit').hidden=true;$('rxAudit').querySelector('summary').textContent='Nhật ký xác nhận';
   recentRx=null;
   $('rxPlans').querySelectorAll('.justSaved').forEach(c=>{c.querySelector('[role=status]')?.remove();c.classList.remove('justSaved')});
   rxRows=[];rxDraft=rxEditing=null;rxLoaded=false;rxSent.clear();rxDismissed='';closeRxNotice();
@@ -1649,8 +1635,7 @@ document.body.append(mealCorrection);
 function closeMealCorrection(){
   if(!mealCorrection.open)return;
   mealCorrection.close();
-  $('rxAudit').before($('rxEdit'));
-  $('rxAudit').after($('rxError'))
+  $('rxBox').append($('rxEdit'),$('rxError'))
 }
 mealCorrection.oncancel=e=>{e.preventDefault();if(!cloudBusy)$('rxCancel').click()};
 function correctMealDose(s){
@@ -1672,51 +1657,6 @@ $('rxEdit').onsubmit=e=>{e.preventDefault();logRx([rxEditing],'taken',$('rxTime'
 $('rxSkip').onclick=()=>logRx([rxEditing],'skip',null,$('rxReason').value.trim());
 $('rxUndo').onclick=()=>logRx([rxEditing],'undo');
 $('rxCancel').onclick=()=>{closeMealCorrection();$('rxEdit').hidden=true;rxEditing=null};
-function renderAudit(day,slots,opened){
-  const box=$('rxHistory'),groups=new Map(),versions=new Map();
-  const key=(p,r)=>JSON.stringify([day,r.slot,p?scheduleCardKey(p):r.plan]);
-  for(const r of rxRows)if(!r.slot)versions.set(r.seq,r);
-  for(const r of [...rxRows.filter(r=>r.slot&&r.day===day),...infusionEvents(day)].reverse()){
-    const p=versions.get(r.revision),id=key(p,r);
-    if(!groups.has(id))groups.set(id,{p,slot:r.slot,latest:new Map(),events:[]});
-    const g=groups.get(id);
-    if(!g.latest.has(r.plan))g.latest.set(r.plan,{p,r});
-    g.events.push({p,r})
-  }
-  if(!groups.size)return;
-  for(const s of slots){
-    const g=groups.get(key(s.p,{slot:s.slot,plan:s.p.plan}));
-    if(g&&!g.latest.has(s.p.plan))g.latest.set(s.p.plan,{p:s.p})
-  }
-  const add=(parent,tag,cls,text='')=>{
-    const el=document.createElement(tag);el.className=cls;el.textContent=text;parent.append(el);return el
-  };
-  const action=r=>r?.outcome==='taken'&&infusion(versions.get(r.revision))?(dripEnd(versions.get(r.revision),r)?'Đã bắt đầu '+r.actual.slice(0,5):'Đã truyền'):r?.outcome==='infused'?'Đã truyền '+r.ml+' ml · '+r.actual:!r?'Chưa xác nhận':r.outcome==='undo'?'Đã hủy xác nhận':r.outcome==='skip'?'Bỏ liều':r.outcome==='taken'?'Đã uống '+(r.actual||'').slice(0,5):'Chưa rõ';
-  const stamp=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',second:'2-digit',day:'2-digit',month:'2-digit',year:'numeric'});
-  $('rxAudit').hidden=false;
-  $('rxAudit').querySelector('summary').textContent='Nhật ký xác nhận · '+day.split('-').reverse().join('/');
-  for(const [id,g] of groups){
-    const card=add(box,'article','auditCard');
-    const head=add(card,'div','auditHead');
-    add(head,'strong','',infusion(g.p)&&g.latest.size>1?'Truyền · '+g.latest.size+' thuốc':g.p?.combo_name||g.p?.name||'Thuốc lẻ');
-    add(head,'time','','Hẹn '+g.slot);
-    for(const {p,r} of g.latest.values()){
-      const row=add(card,'div','auditDrug');
-      const name=add(row,'div','',infusion(p)&&g.latest.size>1?p.drug:p?.combo_id?p.name:p?'':'Không tìm thấy tên thuốc');
-      if(p?.dose&&!infusion(p))add(name,'small','',(infusion(p)?'Dự kiến ':'Liều mỗi lần ')+p.dose);
-      add(row,'span',['taken','infused'].includes(r?.outcome)?'rxOk':r?.outcome==='skip'?'rxWarn':'rxLate',action(r));
-      if(r?.outcome==='skip'&&r.reason)add(card,'div','auditReason','Lý do: '+r.reason)
-    }
-    const details=add(card,'details','auditEvents');details.dataset.group=id;details.open=opened.has(id);
-    add(details,'summary','','Chi tiết · '+g.events.length+' lần ghi nhận');
-    for(const {p,r} of g.events){
-      const event=add(details,'div','auditEvent');
-      add(event,'div','',[p?.name,p?.dose?(infusion(p)?'Dự kiến ':'Liều ')+p.dose:'',action(r),r.reason].filter(Boolean).join(' · '));
-      const t=new Date(r.recorded_at);
-      add(event,'small','',[r.recorded_at&&Number.isFinite(+t)?'Ghi lúc '+stamp.format(t):'',r.actor].filter(Boolean).join(' · '))
-    }
-  }
-}
 function mealMoment(){
   return manualTime?$('when').value.slice(0,16):rxNow().slice(0,16)
 }
@@ -1962,8 +1902,6 @@ function renderRx(){
   const list=$('rxList'),plans=$('rxPlans'),day=$('rxBox').parentElement===$('entryRxSlot')?rxToday():$('day').value,today=rxToday(),admin=cloudRole==='admin';
   const prior=new Map([...list.querySelectorAll('.doseTime')].map(el=>[el.dataset.time,el]));
   const expandedIV=new Set([...list.querySelectorAll('details[data-iv][open]')].map(d=>d.dataset.iv));
-  const openedAudit=new Set([...$('rxHistory').querySelectorAll('details[open]')].map(d=>d.dataset.group));
-  $('rxHistory').replaceChildren();$('rxAudit').hidden=true;
   const expandedPlans=new Set([...plans.querySelectorAll('details[open]')].map(d=>d.dataset.plan));
   list.replaceChildren();plans.replaceChildren();$('rxCount').textContent='';
   $('rxBox').hidden=!cloudRole;
@@ -2022,7 +1960,6 @@ function renderRx(){
   const skipCount=todaySlots.filter(s=>s.log?.outcome==='skip').length;
   if(skipCount)$('entryRxCount').textContent+=' · Bỏ '+skipCount+' liều';
   $('entryRxCount').classList.toggle('rxLate',pending>0||skipCount>0);
-  renderAudit(day,slots,openedAudit);
   if(!slots.length){
     list.append(admin?rxButton('Cài đặt lịch thuốc',()=>{tab('settings');$('rxSettings').open=true;$('rxSettings').scrollIntoView()}):'Không có lịch thuốc.');
   }else $('rxCount').textContent=slots.filter(s=>['taken','infused'].includes(s.log?.outcome)).length+'/'+slots.length+' đã dùng';

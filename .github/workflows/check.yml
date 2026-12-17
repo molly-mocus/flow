@@ -16,6 +16,7 @@ jobs:
       - run: python3 scripts/share.py
       - run: python3 scripts/vitals.py
       - run: python3 scripts/medication.py
+      - run: python3 scripts/early.py
       - run: python3 scripts/entry.py
       - run: python3 scripts/counts.py
       - run: python3 scripts/iphone.py

@@ -894,6 +894,7 @@ $('metricsSettings').insertAdjacentHTML('beforebegin',`
 </div><small role="status" id="rxPermission">Nhắc khi mở ứng dụng, lúc đến giờ và sau 15, 30 phút. Kiểm tra lịch trước khi dùng thêm.</small>
 </div></details>`);
 function clearRx(){
+  closeMealCorrection();
   $('skipComboDialog')?.close();
   $('rxHistory').replaceChildren();$('rxAudit').hidden=true;$('rxAudit').querySelector('summary').textContent='Nhật ký xác nhận';
   recentRx=null;
@@ -1535,7 +1536,13 @@ async function saveRx(body,plan=false,deleted=''){
     if(plan){
       recentRx=new Set(body.filter(r=>!r.detached).map(r=>r.combo_id||r.plan));
       rxReturn()
-    }else{$('rxEdit').hidden=true;rxEditing=null;msg.textContent='Đã lưu.'}
+    }else{
+      if(mealCorrection.open){
+        closeMealCorrection();
+        $('mealRxMsg').textContent='Đã cập nhật xác nhận thuốc.'
+      }
+      $('rxEdit').hidden=true;rxEditing=null;msg.textContent='Đã lưu.'
+    }
     if(plan)renderRx();else render();
     if(plan){
       const savedCard=$('rxPlans').querySelector('.justSaved');
@@ -1584,6 +1591,26 @@ function logRx(slots,outcome,actual=null,reason=null,meal=false){
   if(outcome==='skip'&&!reason)return $('rxError').textContent='Nhập lý do bỏ liều.';
   return saveRx(slots.map(({p,slot,day,log})=>({plan:p.plan,day,slot,revision:p.seq,previous:log?.seq||null,outcome,actual,reason})))
 }
+const mealCorrection=document.createElement('dialog');
+mealCorrection.id='mealCorrection';
+mealCorrection.setAttribute('aria-labelledby','rxTitle');
+mealCorrection.innerHTML='<h3>Sửa xác nhận thuốc</h3><p>Thay đổi lưu riêng cho thuốc này. Cữ ăn đang sửa vẫn được giữ nguyên.</p>';
+document.body.append(mealCorrection);
+function closeMealCorrection(){
+  if(!mealCorrection.open)return;
+  mealCorrection.close();
+  $('rxAudit').before($('rxEdit'));
+  $('rxAudit').after($('rxError'))
+}
+mealCorrection.oncancel=e=>{e.preventDefault();if(!cloudBusy)$('rxCancel').click()};
+function correctMealDose(s){
+  const live=rxSlots(s.day).find(x=>x.p.seq===s.p.seq&&x.slot===s.slot);
+  if(cloudRole!=='admin'||cloudBusy||!rxLoaded||!live||live.log?.seq!==s.log?.seq){
+    $('mealRxMsg').textContent='Dữ liệu đang thay đổi. Kiểm tra lại xác nhận trước khi sửa.';return
+  }
+  mealCorrection.append($('rxEdit'),$('rxError'));
+  editRx(live);mealCorrection.showModal()
+}
 function editRx(s){
   rxEditing=s;$('rxEdit').hidden=false;
   $('rxError').textContent='';$('rxTitle').textContent=s.p.name+' · '+s.slot+' · '+s.day;
@@ -1594,7 +1621,7 @@ function editRx(s){
 $('rxEdit').onsubmit=e=>{e.preventDefault();logRx([rxEditing],'taken',$('rxTime').value)};
 $('rxSkip').onclick=()=>logRx([rxEditing],'skip',null,$('rxReason').value.trim());
 $('rxUndo').onclick=()=>logRx([rxEditing],'undo');
-$('rxCancel').onclick=()=>{$('rxEdit').hidden=true;rxEditing=null};
+$('rxCancel').onclick=()=>{closeMealCorrection();$('rxEdit').hidden=true;rxEditing=null};
 function renderAudit(day,slots,opened){
   const box=$('rxHistory'),groups=new Map(),versions=new Map();
   const key=(p,r)=>JSON.stringify([day,r.slot,p?scheduleCardKey(p):r.plan]);
@@ -1707,7 +1734,12 @@ function renderMealRx(){
     if(done||day>rxToday()){
       const status=document.createElement('small');
       status.textContent=!done?'Chưa đến giờ':log.outcome==='taken'?'Đã uống '+log.actual.slice(0,5):'Đã bỏ liều';
-      status.className=!done?'':log.outcome==='taken'?'rxOk':'rxLate';row.append(status)
+      status.className=!done?'':log.outcome==='taken'?'rxOk':'rxLate';row.append(status);
+      if(done&&day<=rxToday()){
+        const change=rxButton('Sửa',()=>correctMealDose(s));
+        change.setAttribute('aria-label','Sửa xác nhận '+p.name+' '+slot);
+        row.append(change)
+      }
     }else{
       const button=rxButton('Đã uống',async()=>{
         const moment=mealMoment(),actual=moment.slice(11,16),msg=$('mealRxMsg');
@@ -1867,7 +1899,7 @@ function renderRx(){
   $('rxBox').hidden=!cloudRole;
   if(!cloudRole)return;
   if(!rxLoaded){$('entryRxCount').textContent='Chưa tải được';$('rxAlert').hidden=true;list.textContent=plans.textContent='Chưa tải được lịch thuốc.';return}
-  if(rxEditing&&(rxEditing.day!==day||!admin))$('rxCancel').click();
+  if(rxEditing&&((!mealCorrection.open&&rxEditing.day!==day)||!admin))$('rxCancel').click();
   if(admin){
     const groups=new Map();
     for(const p of rxPlans('9999-12-31')){
@@ -3407,4 +3439,13 @@ input::placeholder,textarea::placeholder{color:#aaa}
 #appMain #dripDue button{width:auto;flex:none;margin:0}
 #rxAlert{max-height:30vh;overflow:auto}
 #rxOpen{overflow-wrap:anywhere}
+#mealCorrection{width:min(425px,94vw);max-height:88dvh;overflow:auto;border-radius:16px;border:1px solid #48615b;background:#202322;color:#eee;padding:18px;overflow-wrap:anywhere}
+#mealCorrection::backdrop{background:#000a}
+#mealCorrection h3{margin:0}
+#mealCorrection p{font-size:13px;line-height:1.5;color:#c7d7d3}
+#mealCorrection #rxEdit{display:grid;gap:10px;margin:0}
+#mealCorrection input{width:100%;min-width:0}
+#mealCorrection .rxRow{flex-wrap:wrap}
+#mealCorrection button{flex:1;min-height:42px;white-space:nowrap;margin:0}
+#mealCorrection #rxError{display:block;color:#ffcd95}
 </style></html>

@@ -1479,9 +1479,30 @@ async function saveRx(body,plan=false,deleted=''){
     }
   }finally{if(g===cloudGeneration){cloudBusy=false;if(plan)rxPending(false)}}
 }
-function logRx(slots,outcome,actual=null,reason=null){
+function confirmOralTime(slots,actual,meal){
+  const {day,slot}=slots[0];
+  const minutes=t=>Number(t.slice(0,2))*60+Number(t.slice(3,5));
+  const early=minutes(slot)-minutes(actual);
+  if(early<=0&&!meal)return true;
+  const names=slots.map(({p})=>[p.name,p.dose].filter(Boolean).join(' · ')).join('\n');
+  return confirm([
+    early>0?'Sớm '+early+' phút so với lịch '+slot:'Giờ hẹn '+slot,
+    names,
+    'Xác nhận đã uống lúc '+actual+' ngày '+day.split('-').reverse().join('/')+' (giờ Việt Nam)?',
+    meal?'Lưu riêng vào nhật ký thuốc.':''
+  ].filter(Boolean).join('\n'))
+}
+function takeNow(slots){
+  const now=rxNow();
+  if(slots[0].day!==now.slice(0,10)){
+    renderRx();$('rxError').textContent='Đã sang ngày mới. Chọn Giờ… để ghi đúng thời điểm.';return
+  }
+  return logRx(slots,'taken',now.slice(11,16))
+}
+function logRx(slots,outcome,actual=null,reason=null,meal=false){
   if(slots.some(s=>infusion(s.p)))return;
   if(outcome==='taken'&&(!actual||slots[0].day+'T'+actual>rxNow()))return $('rxError').textContent='Chọn giờ đã uống, không ở tương lai.';
+  if(outcome==='taken'&&!confirmOralTime(slots,actual,meal))return false;
   if(outcome==='skip'&&!reason)return $('rxError').textContent='Nhập lý do bỏ liều.';
   return saveRx(slots.map(({p,slot,day,log})=>({plan:p.plan,day,slot,revision:p.seq,previous:log?.seq||null,outcome,actual,reason})))
 }
@@ -1605,7 +1626,7 @@ function renderMealRx(){
     const desc=document.createElement('div');desc.textContent=p.name;
     const sub=document.createElement('small');sub.textContent=p.dose?'Liều mỗi lần '+p.dose:'';
     desc.append(sub);row.append(desc);
-    if(done||s.late<0){
+    if(done||day>rxToday()){
       const status=document.createElement('small');
       status.textContent=!done?'Chưa đến giờ':log.outcome==='taken'?'Đã uống '+log.actual.slice(0,5):'Đã bỏ liều';
       status.className=!done?'':log.outcome==='taken'?'rxOk':'rxLate';row.append(status)
@@ -1619,9 +1640,10 @@ function renderMealRx(){
         if(moment.slice(0,10)!==day||!actual||moment>rxNow()){
           msg.textContent='Kiểm tra lại ngày và giờ bữa ăn.';return
         }
-        if(!confirm('Xác nhận đã uống '+p.name+' (liều '+p.dose+') lúc '+actual+' ngày '+$('mealRxDay').textContent+' theo giờ Việt Nam?\nGiờ hẹn '+slot+'. Thao tác này lưu riêng vào nhật ký thuốc.'))return;
+        const saving=logRx([live],'taken',actual,null,true);
+        if(saving===false)return;
         button.disabled=true;msg.textContent='Đang lưu…';
-        await logRx([live],'taken',actual);
+        await saving;
         button.disabled=false;msg.textContent=$('rxError').textContent==='Đã lưu.'?'':$('rxError').textContent
       });
       row.append(button)
@@ -1705,17 +1727,17 @@ function oralTimeRow(items,admin,today,prior){
       else if(done&&(actual.length>1||pending.length||skipped))add(desc,'small','rxOk','Đã uống '+log.actual.slice(0,5));
       else if(!done&&late>=0)add(desc,'small',late>=30?'rxWarn':'rxLate',late>=15?'Quá giờ · chưa xác nhận':'Chưa xác nhận');
       if(admin&&day<=today){
-        if(!done&&today===day&&late>=0)row.append(rxButton('Đã uống',()=>logRx([s],'taken',rxNow().slice(11)),true));
+        if(!done&&today===day)row.append(rxButton('Đã uống',()=>takeNow([s]),true));
         row.append(done?actionIcon(rxButton('Sửa',()=>editRx(s)),'edit','Sửa xác nhận '+p.name+' '+slot):rxButton('Giờ…',()=>editRx(s)))
       }
     }
     const remaining=group.filter(s=>!s.done);
-    if(admin&&day<=today&&late>=0&&remaining.length){
+    if(admin&&day<=today&&remaining.length){
       const label=p.combo_id?'Đã uống combo':groups.size>1?'Đã uống thuốc lẻ':'Đã uống cả cữ';
       const actions=document.createElement('div');actions.className='comboActions';
       if(day===today&&remaining.length>1)
-        actions.append(rxButton(label+' · '+remaining.length+' thuốc',()=>logRx(remaining,'taken',rxNow().slice(11))));
-      if(p.combo_id&&group.length>1)
+        actions.append(rxButton(label+' · '+remaining.length+' thuốc',()=>takeNow(remaining)));
+      if(late>=0&&p.combo_id&&group.length>1)
         actions.append(rxButton(remaining.length===group.length?'Bỏ qua combo':'Bỏ qua '+remaining.length+' thuốc còn lại',()=>skipCombo(remaining)));
       if(actions.childElementCount)body.append(actions)
     }

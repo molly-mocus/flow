@@ -61,3 +61,6 @@ Mỗi thuốc vẫn có xác nhận riêng. Nút xác nhận combo chỉ ghi nh�
 Trong Cài đặt → Thuốc định kỳ, quản trị viên chọn thùng rác rồi kiểm tra tên và ngày ngừng. Thao tác áp dụng cho toàn bộ thẻ lịch. Flow lưu phiên bản ngừng có hiệu lực sớm nhất hôm nay, từ ngày mai nếu hôm nay đã ghi nhận, và không sớm hơn ngày bắt đầu phiên bản mới nhất. Lịch sử vẫn giữ nguyên.
 
 Danh mục dùng tên chung. Đối chiếu nhãn chai với Long Châu cho [Natri Clorid 0,9% Kabi 100 ml](https://nhathuoclongchau.com.vn/thuoc/natri-clorid-09-kabi-100ml-37170.html), [500 ml](https://nhathuoclongchau.com.vn/thuoc/natri-clorid-09-kabi-500ml-36101.html) và [Ringer Lactate Fresenius Kabi 500 ml](https://nhathuoclongchau.com.vn/thuoc/ringerlactate-bidiphar-500ml-16915.html). Các tên viết tắt cũ được giữ trên bản ghi gốc. Không suy ra nồng độ hay thành phần chỉ từ tên hãng.
+
+### Ghi nhận thuốc uống trước giờ hẹn
+Mở cữ hôm nay và chọn Đã uống cho thuốc hoặc nhóm thuốc thực tế đã dùng. Nếu giờ thực tế sớm hơn giờ hẹn, kiểm tra danh sách và số phút chênh lệch trước khi xác nhận. Giờ… cho phép nhập bù. Cữ đã ghi không nhắc lại trừ khi hủy xác nhận. Chức năng này chỉ ghi nhật ký, không thay đổi lịch hoặc chỉ định dùng thuốc. Không áp dụng cho truyền dịch.

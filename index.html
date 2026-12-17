@@ -749,7 +749,7 @@ $('overview').insertAdjacentHTML('beforeend',`
 #appMain .rxRow button,#appMain #rxBox button{width:auto;margin:0;padding:7px 10px;font-size:13px;min-height:36px}
 .rxOk{color:#6ce0cb}.rxLate{color:#ffc479}.rxWarn{color:#ff9cac}
 #rxList .doseTime{padding:0;margin:0;border:0;border-bottom:1px solid #ffffff19;border-radius:0;background:transparent}
-#rxList .doseTime>summary{display:grid;grid-template-columns:46px minmax(0,1fr) auto 10px;align-items:center;gap:9px;cursor:pointer;padding:10px 0;list-style:none;font-size:14px;line-height:1.35}
+#rxList .doseTime>summary{display:grid;grid-template-columns:var(--rx-clock) minmax(0,1fr) auto 10px;align-items:center;gap:var(--rx-gap);cursor:pointer;padding:10px 0;list-style:none;font-size:14px;line-height:1.35}
 #rxList .doseTime>summary::-webkit-details-marker{display:none}
 #rxList .doseTime>summary::after{content:'';width:6px;height:6px;border:solid #aaa;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin-top:-3px}
 #rxList .doseTime[open]>summary::after{transform:rotate(225deg);margin-top:3px}
@@ -1112,23 +1112,30 @@ function confirmInfusions(items,undo=false){
 }
 function infusionReminder(group,admin,expanded){
   const first=group[0],remaining=group.filter(s=>!s.done);
-  const row=document.createElement('div');row.className='rxRow ivReminder';
-  const clock=document.createElement('time');clock.textContent=first.slot;
-  const info=document.createElement('div');
   const multi=group.length>1;
-  const wrap=document.createElement(multi?'details':'div');
-  const title=document.createElement(multi?'summary':'b');
+  const row=document.createElement(multi?'details':'div');
+  row.className=multi?'doseTime ivReminder':'rxRow singleDose ivReminder';
+  const header=multi?document.createElement('summary'):row;
+  const clock=document.createElement('time');clock.textContent=first.slot;
+  const info=document.createElement('span');info.className='doseInfo';
+  const title=document.createElement('b');
   title.textContent=multi?'Truyền · '+group.length+' thuốc':first.p.name;
-  wrap.append(title);info.append(wrap);
+  info.append(title);
   const status=document.createElement('small');
   status.textContent=!remaining.length?'Đã truyền':first.late<0?'Chưa đến giờ':remaining.length===group.length?'Chưa xác nhận':remaining.length+' thuốc chưa xác nhận';
   status.className=!remaining.length?'rxOk':first.late>=0?'rxLate':'';
   if(!multi&&(first.done||dripMinutes(first.p)))status.textContent=first.done?dripLabel(first):status.textContent+' · '+dripLabel(first);
   if(multi&&group.some(s=>dripEnd(s.p,s.log)))status.textContent=group.filter(s=>dripEnd(s.p,s.log)).map(s=>s.p.drug+' · '+dripLabel(s)).join(' / ')+(remaining.length?' · '+remaining.length+' chưa xác nhận':'');
   if(group.some(s=>dripEnd(s.p,s.log)))status.className='rxLate';
-  info.append(status);row.append(clock,info);
+  info.append(status);header.append(clock,info);
   if(multi){
-    wrap.dataset.iv=reminderKey(first);wrap.open=expanded.has(wrap.dataset.iv);
+    row.dataset.iv=reminderKey(first);row.open=expanded.has(row.dataset.iv);
+    row.dataset.state=remaining.length&&first.late>=0?'due':'';
+    const count=document.createElement('span');count.className='doseCount';
+    count.textContent=(group.length-remaining.length)+'/'+group.length;
+    header.append(count);
+    const wrap=document.createElement('div');wrap.className='doseBody';
+    row.append(header,wrap);
     for(const s of group){
       const line=document.createElement('div');line.className='ivPart';
       line.textContent=s.p.drug+(dripLabel(s)?' · '+dripLabel(s):'');
@@ -3375,13 +3382,10 @@ input::placeholder,textarea::placeholder{color:#aaa}
 #rxSettings #ivShared[hidden]{display:none!important}
 #rxSettings #rxMore:not([hidden]){min-height:44px;color:#8ce6ce;border:1px solid #51786e;background:#203a34}
 </style><style>
-#rxBox .ivReminder details{padding:0;border:0;margin:0;background:none}
-#rxBox .ivReminder summary{font-weight:650;padding:5px 0;cursor:pointer;font-size:14px}
-#rxBox .ivReminder .ivPart{font-size:14px;padding:7px 0;border-top:1px solid #ffffff1c}
-#rxBox .ivReminder:has(details[open]){align-items:flex-start;flex-wrap:wrap}
-#rxBox .ivReminder:has(details[open])>div{flex-basis:70%}
-#appMain #rxBox .ivReminder:has(details[open])>button{margin-left:auto}
-#appMain #rxBox .ivReminder .ivPart button{display:block;margin-top:5px}
+#rxList .ivPart{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 0;overflow-wrap:anywhere}
+#rxList .ivPart+.ivPart{border-top:1px solid #ffffff1c}
+#appMain #rxList .ivPart button{flex:none}
+#appMain #rxList details.ivReminder>button{display:block;margin:0 0 8px auto}
 </style><style>
 #editor #mealRx{padding:0}
 #editor #mealRx>details{margin:0;padding:0 12px;border:0;background:none}
@@ -3457,18 +3461,17 @@ input::placeholder,textarea::placeholder{color:#aaa}
  #appMain #overview .metrics .flowSide strong{margin-left:auto}
 }
 @media print{#overview .flowSide strong:after{content:" ml"}}
-#rxList .singleDose{gap:6px;padding:7px 0;font-size:14px;line-height:1.35}
+#rxList{--rx-clock:46px;--rx-gap:9px}
+#rxList .singleDose{display:grid;grid-template-columns:var(--rx-clock) minmax(0,1fr) auto;gap:var(--rx-gap);padding:10px 0;font-size:14px;line-height:1.35}
 #rxList .singleDose .singleActions{display:flex;gap:6px}
-#rxList .singleDose time{flex:none;color:#92d8fa;font-weight:600}
-#rxList .singleDose .doseInfo{flex:1;min-width:0}
+#rxList time{font-weight:400;font-size:14px;font-variant-numeric:tabular-nums}
+#rxList .singleDose .doseInfo{min-width:0}
 #appMain #rxList .singleDose button{flex:none;padding:6px 8px;white-space:nowrap}
-#rxList .singleDone>summary{grid-template-columns:46px minmax(0,1fr) 10px;padding:7px 0}
+#rxList .singleDone>summary{grid-template-columns:var(--rx-clock) minmax(0,1fr) 10px}
 #rxList .singleEdit{text-align:right;padding-bottom:5px}
 @media(max-width:480px){
- #rxList .singleDose{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;font-size:13px}
- #rxList .singleDose time{grid-area:1/1;align-self:end}
- #rxList .singleDose .doseInfo{grid-area:2/1;align-self:start}
- #appMain #rxList .singleDose .singleActions{grid-area:1/2/3/3;display:grid;gap:4px}
+ #appMain #rxList .singleDose .singleActions{display:grid;gap:4px}
+ #appMain #rxList .singleDose.ivReminder>button{grid-column:2/-1;justify-self:end}
  #appMain #rxList .singleDose button{min-height:36px}
 }
 #rxSettings .dripSettings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}

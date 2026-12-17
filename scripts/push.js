@@ -16,3 +16,10 @@ for (const [kind, body, title] of [
   assert.equal(shown.title, title);
   assert.equal(shown.tag, 'flow-'+kind);
 }
+// Exercise the actual sender allowlist without issuing network requests.
+const source = require('node:fs').readFileSync('supabase/functions/flow-reminder/index.ts','utf8');
+const pattern = new RegExp(source.split('if(!/')[1].split('/.test(sub.endpoint)')[0]);
+assert(pattern.test('https://web.push.apple.com/test-A'));
+assert(pattern.test('https://fcm.googleapis.com/fcm/send/a:b_C-123'));
+assert(!pattern.test('https://fcm.googleapis.com.example.com/fcm/send/a:b_C-123'));
+assert(!pattern.test('https://fcm.googleapis.com/fcm/send/../../admin'));

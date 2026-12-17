@@ -29,12 +29,12 @@ with sync_playwright() as pw:
     page.goto("https://preview.invalid/")
     page.evaluate("""()=>{
       cloudRole='admin';cloudUser={email:'test@example.invalid'};showRole();tab('settings');
-      window.ops=[];db=async(path,opt)=>{ops.push(opt.body);if(path.endsWith('flow_meal_push'))return !!opt.body.enabled;return 'A'.repeat(87)};
+      window.ops=[];db=async(path,opt)=>{if(path.endsWith('flow_push_status'))return {devices:[],logs:[]};ops.push(opt.body);if(path.endsWith('flow_meal_push'))return !!opt.body.enabled;return 'A'.repeat(87)};
       $('rxSettings').open=true
     }""")
     page.wait_for_function('()=>!!pushReady')
     page.click('#rxNotify')
-    assert page.evaluate('applePush() && ops[1].subscription.endpoint==="test"')
+    assert page.evaluate('backgroundPush() && ops[1].subscription.endpoint==="test"')
     page.evaluate("rxRows=[{seq:1,day:rxToday(),plan:'a',name:'Test 5 mg',dose:'1 viên',enabled:true,remind:true,slot:'',times:['09:00']}];vitalRows=[{id:'settings',mealTimes:['08:00']}]")
     page.click('#rxTest')
     assert page.evaluate('window.testShown')==['Thử · 💊 09:00 · Test 5 mg · 1 viên','/pill.png','Chưa xác nhận · 09:00 · Test 5 mg · 1 viên']
@@ -43,7 +43,7 @@ with sync_playwright() as pw:
     assert page.evaluate('window.testShown')==['Thử · 🍽️ Giờ ăn · 08:00','/meal.png','Đến cữ ăn 08:00. Kiểm tra và ghi lượng thực dùng.']
     assert page.evaluate('ops.some(op=>op.enabled===true)')
     page.click('#rxNotify')
-    assert page.evaluate('!applePush() && ops.at(-1).remove_device')
+    assert page.evaluate('!backgroundPush() && ops.at(-1).remove_device')
     assert not errors,errors
     browser.close()
 print("OK: simulated iPhone setup, local test and unsubscribe")

@@ -893,12 +893,18 @@ $('metricsSettings').insertAdjacentHTML('beforebegin',`
 <small>Thông báo có thể hiện tên thuốc, liều và giờ trên màn hình khóa. Giờ hết dịch là ước tính, cần kiểm tra thực tế.</small><button type="button" id="rxNotify">Bật thông báo trên máy này</button>
 <button type="button" id="rxTest" hidden>💊 Thử nhắc thuốc</button>
 <div id="mealPushPanel" hidden>
-<label style="display:flex;align-items:center;gap:8px;min-height:44px"><input type="checkbox" id="mealPush" style="width:20px;min-height:20px">🍽️ Nhắc giờ ăn trên iPhone này</label>
+<label style="display:flex;align-items:center;gap:8px;min-height:44px"><input type="checkbox" id="mealPush" style="width:20px;min-height:20px">🍽️ Nhắc giờ ăn trên máy này</label>
 <small id="mealPushStatus" role="status">Đặt giờ trong Cài đặt → Cữ ăn hằng ngày.</small>
 <button type="button" id="mealTest">🍽️ Thử nhắc ăn</button>
 </div><small role="status" id="rxPermission">Nhắc khi mở ứng dụng, lúc đến giờ và sau 15, 30 phút. Kiểm tra lịch trước khi dùng thêm.</small>
+<button type="button" hidden id="pushUpgrade">Bật nhắc nền khi đóng tab</button>
+<details id="pushInfo"><summary>Thiết bị và lịch sử gửi</summary>
+<small>Giờ Việt Nam · Tối đa 100 lượt gần nhất trong 30 ngày. Dịch vụ nhận yêu cầu chưa đảm bảo máy hiện thông báo.</small>
+<button type="button" id="pushReload">Cập nhật</button>
+<div id="pushLog" role="status" style="max-height:42vh;overflow:auto;white-space:pre-line;line-height:1.6;font-size:13px"></div></details>
 </div></details>`);
 function clearRx(){
+  $('pushLog').textContent='';$('pushInfo').open=false;pushReady=null;
   closeMealCorrection();
   $('skipComboDialog')?.close();
   $('rxHistory').replaceChildren();$('rxAudit').hidden=true;$('rxAudit').querySelector('summary').textContent='Nhật ký xác nhận';
@@ -1009,7 +1015,7 @@ function checkDripEnds(){
   const fresh=due.filter(x=>!finishSeen.has(x.id));
   if(!fresh.length)return;
   fresh.forEach(x=>finishSeen.add(x.id));
-  if(!applePush()&&rxOptedIn()&&window.Notification?.permission==='granted')rxNotify(msg,false,false,true).catch(()=>{})
+  if(!backgroundPush()&&rxOptedIn()&&window.Notification?.permission==='granted')rxNotify(msg,false,false,true).catch(()=>{})
 }
 function updateInfusionCards(){
   const cards=[...$('rxItems').children];
@@ -2058,16 +2064,50 @@ if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('messag
 const iosDevice=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const homeApp=!!navigator.standalone||matchMedia('(display-mode: standalone)').matches;
 let pushReady=null;
-function applePush(){
-  try{return iosDevice&&localStorage.getItem('flow-rx-push')==='yes'}catch{return false}
+function backgroundPush(){
+  try{return localStorage.getItem('flow-rx-push')==='yes'}catch{return false}
 }
+const chromePush=/Chrome\//.test(navigator.userAgent)&&!/Edg\//.test(navigator.userAgent)&&!!window.PushManager&&!!navigator.serviceWorker;
+function pushResult(code){
+  if(!code)return 'Chưa có kết quả';
+  if(code>=200&&code<300)return 'Dịch vụ đã nhận · '+code;
+  if(code===410||code===404)return 'Đăng ký hết hạn · '+code;
+  return 'Gửi lỗi · '+code
+}
+async function readPushStatus(endpoint){
+  const generation=cloudGeneration;
+  const data=await db('rpc/flow_push_status',{method:'POST',body:{current_endpoint:endpoint||''}});
+  if(generation!==cloudGeneration||cloudRole!=='admin')return;
+  const lines=data.devices.map(d=>d.platform+' · '+d.id+(d.here?' · Máy này':'')+' · Đã đăng ký · '+pushResult(d.status)+(d.meals?' · Nhắc ăn':''));
+  if(!lines.length)lines.push('Chưa có thiết bị đăng ký nhắc nền.');
+  for(const l of data.logs){
+    const kind={rx:'Thuốc',meal:'Ăn',finish:'Truyền'}[l.kind]||'Nhắc';
+    const result=l.status?pushResult(l.status):l.expired?'Thiếu phản hồi':'Đang gửi';
+    lines.push(l.sent+' · '+l.id+' · '+kind+' '+(l.slots||[]).join(', ')+' · '+result)
+  }
+  $('pushLog').textContent=lines.join('\n');
+  return data.devices.some(d=>d.here)
+}
+$('pushReload').onclick=async()=>{
+  try{
+    const sub=await pushReady?.reg.pushManager.getSubscription();
+    await readPushStatus(sub?.toJSON().endpoint)
+  }catch{$('pushLog').textContent='Không tải được lịch sử. Thử lại sau.'}
+};
+$('pushInfo').ontoggle=()=>{if($('pushInfo').open)$('pushReload').click()};
 function rxToggleLabel(){
-  const on=rxOptedIn()&&(!iosDevice||applePush());
-  $('rxNotify').textContent=(on?'Tắt':'Bật')+' thông báo trên máy này';
+  const bg=backgroundPush(),on=rxOptedIn()&&(!iosDevice||bg);
+  $('rxNotify').textContent=on?'Tắt thông báo trên máy này':'Bật thông báo trên máy này';
   $('rxTest').hidden=!on;
-  $('mealPushPanel').hidden=!on||!iosDevice;
-  if(on&&iosDevice&&pushReady)syncMealPush();
-  if(!iosDevice)return;
+  $('mealPushPanel').hidden=!on||!bg;
+  $('pushUpgrade').hidden=!chromePush||!on||bg;
+  if(on&&bg&&pushReady)syncMealPush();
+  if(!iosDevice){
+    $('rxPermission').textContent=window.Notification?.permission==='denied'?'Thông báo bị chặn. Mở quyền trang web để cho phép.':
+      bg?'Đã đăng ký nhắc nền cả khi đóng tab. Chrome cần được phép chạy nền.':
+      on?'Chỉ nhắc khi mở Flow.':chromePush?'Có thể nhận nhắc nền khi đóng tab.':'Chỉ hỗ trợ nhắc khi mở Flow.';
+    return
+  }
   $('rxNotify').hidden=!homeApp;
   $('rxPermission').textContent=!homeApp?
     'iPhone từ iOS 16.4 · Trong Safari, chọn Chia sẻ → Thêm vào MH chính. Mở Flow từ biểu tượng mới, đăng nhập rồi bật thông báo tại đây.':
@@ -2076,7 +2116,7 @@ function rxToggleLabel(){
 }
 rxToggleLabel();
 async function preparePush(){
-  if(!iosDevice||!homeApp||cloudRole!=='admin')return;
+  if(!(iosDevice?homeApp:chromePush)||cloudRole!=='admin')return;
   const btn=$('rxNotify');
   if(!navigator.serviceWorker||!window.PushManager||!window.Notification){
     $('rxPermission').textContent='Cần iOS 16.4 trở lên và mở Flow từ màn hình chính.';btn.disabled=true;return
@@ -2089,7 +2129,9 @@ async function preparePush(){
     if(!key)throw Error();
     pushReady={reg,key:Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0))};
     const sub=await reg.pushManager.getSubscription();
-    if(!sub||Notification.permission!=='granted')localStorage.removeItem('flow-rx-push');
+    const registered=await readPushStatus(sub?.toJSON().endpoint);
+    if(!sub||Notification.permission!=='granted'||!registered)localStorage.removeItem('flow-rx-push');
+    else if(rxOptedIn())localStorage.setItem('flow-rx-push','yes');
     rxToggleLabel()
   }catch{
     pushReady=null;
@@ -2125,17 +2167,21 @@ $('mealTest').onclick=()=>rxNotify(previewReminder(true),true,true).catch(()=>{$
 $('rxTest').onclick=()=>rxNotify(previewReminder(false),false,true).catch(()=>{
   $('rxPermission').textContent='Kiểm tra Cài đặt → Thông báo → Flow trên thiết bị.'
 });
-$('rxNotify').onclick=async()=>{
+$('pushUpgrade').onclick=()=>togglePush(true);
+$('rxNotify').onclick=()=>togglePush(false);
+async function togglePush(upgrade){
+  $('pushUpgrade').disabled=true;
   const btn=$('rxNotify');
   btn.disabled=true;
   try{
-    if(rxOptedIn()&&(!iosDevice||applePush())){
-      if(applePush())await stopPush();
+    if(!upgrade&&rxOptedIn()&&(!iosDevice||backgroundPush())){
+      if(backgroundPush())await stopPush();
       localStorage.removeItem('flow-rx-notify');closeRxNotice();rxToggleLabel();
       $('rxPermission').textContent='Đã tắt thông báo trên máy này.';return
     }
-    if(iosDevice){
-      if(!pushReady){await preparePush();return}
+    if(iosDevice||chromePush){
+      if(!pushReady){await preparePush();if(!pushReady)return}
+      if(!iosDevice&&await Notification.requestPermission()!=='granted')throw Error();
       const sub=await pushReady.reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushReady.key});
       try{await db('rpc/flow_push_device',{method:'POST',body:{subscription:sub.toJSON()}})}
       catch(e){await sub.unsubscribe();throw e}
@@ -2145,12 +2191,12 @@ $('rxNotify').onclick=async()=>{
       await rxNotify('Đã bật nhắc khi ứng dụng đang mở')
     }
     localStorage.setItem('flow-rx-notify','yes');rxToggleLabel();
-    if(!iosDevice)$('rxPermission').textContent='Nhắc khi ứng dụng mở vào giờ dùng, sau 15 và 30 phút.'
+    if(!backgroundPush())$('rxPermission').textContent='Nhắc khi ứng dụng mở vào giờ dùng, sau 15 và 30 phút.'
   }catch{
     $('rxPermission').textContent=iosDevice&&window.Notification?.permission==='denied'?
       'Vào Cài đặt → Thông báo → Flow → Cho phép thông báo. Sau đó thử lại.':
       'Không đổi được cài đặt thông báo. Kiểm tra quyền và kết nối rồi thử lại.'
-  }finally{btn.disabled=false}
+  }finally{btn.disabled=false;$('pushUpgrade').disabled=false;if($('pushInfo').open)$('pushReload').click()}
 };
 $('rxOpen').onclick=()=>{selectReportDay($('rxAlert').dataset.day||rxToday());tab('report');$('rxBox').scrollIntoView();$('rxAlert').hidden=true};
 $('rxDismiss').onclick=()=>{rxDismissed=$('rxAlert').dataset.key;$('rxAlert').hidden=true};
@@ -2171,7 +2217,7 @@ function rxCheck(){
   banner.hidden=rxDismissed===banner.dataset.key||((!$('overview').hidden&&$('day').value===due[0].day)||($('dailyMeds').open&&due[0].day===today))&&$('rxBox').getBoundingClientRect().bottom>0&&$('rxBox').getBoundingClientRect().top<innerHeight;
   if(keys.every(k=>rxSent.has(k)))return;
   keys.forEach(k=>rxSent.add(k));
-  if(!applePush()&&rxOptedIn()&&window.Notification?.permission==='granted')rxNotify(msg).catch(()=>{})
+  if(!backgroundPush()&&rxOptedIn()&&window.Notification?.permission==='granted')rxNotify(msg).catch(()=>{})
 }
 setInterval(()=>{if(cloudRole&&rxLoaded)renderRx()},30000);
 
@@ -2968,13 +3014,13 @@ async function db(path,opts={}){return request('/rest/v1/'+path,{...opts,token:a
 async function roleCheck(){let user=await request('/auth/v1/user',{token:await token()});if(!user.email||!user.email_confirmed_at||user.is_anonymous||!user.identities?.some(i=>i.provider==='google'))throw Error('Vui lòng đăng nhập bằng tài khoản Google đã xác minh.');let email=user.email.toLowerCase();let m=await db('fluid_members?select=email,role&email=eq.'+encodeURIComponent(email));if(!m?.length)throw Error('Tài khoản chưa được cấp quyền.');return {user,role:m[0].role}}
 async function readAll(){let all=[];for(let offset=0;;offset+=100){let page=await db('fluid_records?select=id,payload&order=id.asc&limit=100&offset='+offset);if(!Array.isArray(page))throw Error('Không đọc được nhật ký');all.push(...page.map(x=>x.payload));if(page.length<100)return all}}
 function showRole(){
-  if(applePush()&&'serviceWorker' in navigator)navigator.serviceWorker.register('/rx-worker.js',{updateViaCache:'none'}).catch(()=>{});
+  if(backgroundPush()&&'serviceWorker' in navigator)navigator.serviceWorker.register('/rx-worker.js',{updateViaCache:'none'}).catch(()=>{});
   loadPatient();$('sessionLoading').hidden=true;let admin=cloudRole==='admin';$('appMain').hidden=false;$('appTabs').hidden=false;document.querySelector('[data-tab="entry"]').hidden=!admin;document.querySelectorAll('#tools .settings-group').forEach(e=>{if(e.id!=='sessionSettings')e.hidden=!admin});$('authGate').hidden=true;$('accountLabel').textContent=(admin?'Admin':'Chỉ xem')+' · '+cloudUser.email;$('ownerEmail').textContent=cloudUser.email;tab('report');render();status('Đã đồng bộ · '+new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}));$('importLocal').textContent='Nhập '+legacyRecords.length+' bản ghi cũ từ máy này';$('importLocal').disabled=!legacyRecords.length;}
 async function logEvent(event){try{await db('fluid_access_log',{method:'POST',body:{event}})}catch{}}
 async function openSession(event='open'){let g=++cloudGeneration;let x=await roleCheck();let [rows,batches,plans,metrics,vs,rx]=await Promise.all([readAll(),readBatches(),readPlans(),readMetrics(),readVitals().catch(()=>null),readRx().catch(()=>null)]);if(g!==cloudGeneration)return;rxLoaded=rx!==null;rxRows=rx||[];vitalUnavailable=vs===null;vitalRows=vs||[];nutritionBatches=batches;nutritionPlans=plans;patientMetrics=metrics;metricsDraftDay='';planDraftDay='';batchDraftDay='';cloudUser=x.user;cloudRole=x.role;records=rows;showRole();resumePage();startLive();await logEvent(event);if(cloudRole==='admin')await loadAdmin()}
 $('googleLogin').onclick=async()=>{if(cloudBusy)return;cloudBusy=true;$('googleLogin').disabled=true;$('authStatus').textContent='Đang chuyển đến Google…';try{let bytes=crypto.getRandomValues(new Uint8Array(32)),verifier=Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('');let hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier));let challenge=btoa(String.fromCharCode(...new Uint8Array(hash))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');sessionStorage.setItem('fluid-oauth-pkce',JSON.stringify({verifier,remember:$('rememberDevice').checked}));let params=new URLSearchParams({provider:'google',redirect_to:location.origin+'/',code_challenge:challenge,code_challenge_method:'s256',prompt:'select_account'});location.assign(SB+'/auth/v1/authorize?'+params)}catch(e){$('authStatus').textContent='Không mở được Google: '+e.message;cloudBusy=false;$('googleLogin').disabled=false}};
 $('logoutBtn').onclick=async()=>{
-  if(applePush())try{await stopPush();localStorage.removeItem('flow-rx-notify');rxToggleLabel()}catch{alert('Chưa tắt được nhắc nền. Hãy tắt thông báo Flow trong Cài đặt iPhone.')}
+  if(backgroundPush())try{await stopPush();localStorage.removeItem('flow-rx-notify');rxToggleLabel()}catch{alert('Chưa tắt được nhắc nền. Hãy tắt thông báo Flow trong Cài đặt iPhone.')}
   let old=cloudSession;cloudGeneration++;storeSession(null);gate('Đã đăng xuất.');if(old?.access_token)try{await request('/auth/v1/logout',{method:'POST',token:old.access_token})}catch{}};
 async function refreshCloud(){if(cloudBusy||!cloudSession)return;cloudBusy=true;try{let g=cloudGeneration;let x=await roleCheck(),[rows,batches,plans,metrics,vs,rx]=await Promise.all([readAll(),readBatches(),readPlans(),readMetrics(),readVitals().catch(()=>null),readRx().catch(()=>null)]);if(g!==cloudGeneration)return;rxLoaded=rx!==null;rxRows=rx||[];vitalUnavailable=vs===null;vitalRows=vs||[];nutritionBatches=batches;nutritionPlans=plans;patientMetrics=metrics;let changed=cloudRole!==x.role;cloudRole=x.role;cloudUser=x.user;records=rows;if(changed)showRole();else render();status('Đã đồng bộ · '+new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}));if(cloudRole==='admin')await loadAdmin()}catch(e){if(e.status===401||e.status===403||e.message.includes('cấp quyền')||e.message.includes('Google đã xác minh')){cloudGeneration++;storeSession(null);gate('Phiên hết hạn hoặc quyền đã bị thu hồi.')}else status('Chưa đồng bộ: '+e.message)}finally{cloudBusy=false}}
 $('refreshCloud').onclick=refreshCloud;

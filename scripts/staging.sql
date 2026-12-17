@@ -16,3 +16,5 @@ create function fluid_private.bump_sync_signal() returns trigger language plpgsq
 -- Minimal objects normally installed by iphone_push.sql and meal_push.sql.
 create schema flow_private;
 create table flow_private.tickets(token uuid primary key default gen_random_uuid(), ids uuid[], created timestamptz default now(), claimed boolean default false, meal boolean default false);
+create table flow_private.devices(id uuid primary key default gen_random_uuid(), owner_id uuid, sub jsonb, last_status int, meals boolean default false, unique(owner_id,sub));
+create table flow_private.push_config(pair jsonb);

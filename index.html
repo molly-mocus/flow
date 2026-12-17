@@ -873,6 +873,9 @@ $('metricsSettings').insertAdjacentHTML('beforebegin',`
 <form id="rxForm" hidden>
 <label id="rxComboLabel">Tên combo<input maxlength="60" id="rxComboName" placeholder="Ví dụ: Sau ăn sáng"></label>
 <div id="rxItems"></div><button id="rxMore" type="button">+ Thêm thuốc vào combo</button>
+<div id="sharedDrip" hidden><b>Tốc độ truyền chung</b>
+<div class="dripSettings"><label>Giọt/phút<input id="sharedRate" type="number" min="1" step="1" value="60" inputmode="numeric"></label><label>Dây (giọt/ml)<input id="sharedFactor" type="number" min="1" step="1" value="20" inputmode="numeric"></label>
+<small>Để trống ô riêng để dùng thông số chung. Kiểm tra theo y lệnh và dây thực tế. Nhắc trước 10 phút, 5 phút và lúc dự kiến hết.</small></div></div>
 <small id="ivShared" hidden>Giờ, ngày áp dụng và nhắc lịch dùng chung. Các thuốc cùng một lịch, ghi nhận thực truyền riêng.</small><div id="rxClock"><div class="clockHead"><b>Giờ uống</b><span>Việt Nam · 24 giờ</span></div>
 <div id="rxTimes"></div><button type="button" id="rxPlus">＋ Thêm giờ</button>
 <div id="rxConflict" role="status"></div></div>
@@ -963,16 +966,18 @@ function dripSettings(card,p){
   panel.innerHTML='<label>Tốc độ (giọt/phút)<input class="dripRate" type="number" min="1" step="1" inputmode="numeric" placeholder="Theo y lệnh"></label><label>Hệ số dây (giọt/ml)<input class="dropFactor" type="number" min="1" step="1" inputmode="numeric" placeholder="Xem trên dây"></label><small role="status"></small>';
   card.append(panel);
   const [rate,factor]=panel.querySelectorAll('input');
-  rate.value=p?.drip_rate??'';factor.value=p?.drop_factor??'';
-  const preset=rxButton('60 giọt/phút · dây 20 giọt/ml',()=>{rate.value=60;factor.value=20;updateInfusionCards()});
-  const clear=rxButton('Tắt ước tính',()=>{rate.value=factor.value='';updateInfusionCards()});
-  panel.prepend(preset,clear);
-  if(!p){rate.value=60;factor.value=20}
-  card.drip=()=>({drip_rate:rate.value?+rate.value:null,drop_factor:factor.value?+factor.value:null});
+  const commonRate=$('sharedRate'),commonFactor=$('sharedFactor');
+  rate.value=p?.drip_rate&&p.drip_rate!==+commonRate.value?p.drip_rate:'';
+  factor.value=p?.drop_factor&&p.drop_factor!==+commonFactor.value?p.drop_factor:'';
+  card.drip=()=>({
+    shared_drip_rate:+commonRate.value||null,shared_drop_factor:+commonFactor.value||null,
+    drip_rate:+(rate.value||commonRate.value)||null,drop_factor:+(factor.value||commonFactor.value)||null
+  });
   card.previewDrip=data=>{
-    rate.required=!!factor.value;factor.required=!!rate.value;
+    rate.placeholder='Chung · '+commonRate.value;
+    factor.placeholder='Chung · '+commonFactor.value;
     const duration=dripDuration(data);
-    panel.querySelector('small').textContent=duration?'Dự kiến '+duration+' cho '+data.dose+' · '+fmt(data.drip_rate/data.drop_factor)+' ml/phút. Kiểm tra tốc độ và hệ số dây trước khi lưu. Tính từ khi xác nhận truyền. Nhắc trước 10 phút, 5 phút và lúc dự kiến hết.':'Nhập cả hai để nhắc kiểm tra dịch. Để trống cả hai nếu không cần.'
+    panel.querySelector('small').textContent=(rate.value||factor.value?'Cài riêng':'Dùng chung')+(duration?' · '+duration+' · '+fmt(data.drip_rate/data.drop_factor)+' ml/phút':'')
   }
 }
 const finishSeen=new Set();
@@ -1010,7 +1015,7 @@ function updateInfusionCards(){
     const data=card.read(),remove=card.querySelector('button');
     card.previewDrip(data);
     card.querySelector('.plannedMl').placeholder=data.strength?'Mặc định '+data.strength:'Theo dung tích chai/túi';
-    card.querySelector('b').textContent=(i+1)+'. '+(data.drug||'Chọn thuốc truyền')+(data.dose?' · '+data.dose:'');
+    card.querySelector('b').textContent=(i+1)+'. '+(data.drug||'Chọn thuốc truyền')+(data.dose?' · '+data.dose:'')+(dripDuration(data)?' · '+dripDuration(data):'')+(data.drip_rate!==data.shared_drip_rate||data.drop_factor!==data.shared_drop_factor?' · Riêng':'');
     remove.hidden=cards.length===1||!!card.plan;
     actionIcon(remove,'remove','Bỏ thuốc truyền thứ '+(i+1))
   });
@@ -1411,9 +1416,14 @@ function clockCheck(){
   return message
 }
 $('rxForm').addEventListener('change',clockCheck);
+$('sharedDrip').oninput=()=>{if(rxDraft?.iv)updateInfusionCards()};
 function beginRx(rows=[],combo=false,copy=false,iv=infusion(rows[0])){
   $('rxClock').querySelector('b').textContent=iv?'Giờ truyền':'Giờ uống';
   const p=rows[0],existing=copy?[]:rows;
+  $('sharedDrip').hidden=!iv;
+  $('sharedRate').required=$('sharedFactor').required=iv;
+  $('sharedRate').value=p?.shared_drip_rate??(rows.every(r=>r.drip_rate===p?.drip_rate)?p?.drip_rate:null)??60;
+  $('sharedFactor').value=p?.shared_drop_factor??(rows.every(r=>r.drop_factor===p?.drop_factor)?p?.drop_factor:null)??20;
   rxDraft={iv,rows:existing,combo,id:combo?(copy?crypto.randomUUID():p?.combo_id||crypto.randomUUID()):null};
   $('rxItems').replaceChildren();
   $('rxComboLabel').hidden=!combo;

@@ -47,3 +47,29 @@ begin
   assert (select count(*) from flow_medication where combo_id is null)>=3;
 end$$;
 reset role;
+
+-- A second device may import a local observation only if no newer version exists.
+set role authenticated;
+set app.email='admin@test.invalid';
+do $$
+declare
+  d date:=(now() at time zone 'Asia/Ho_Chi_Minh')::date;
+  id uuid:=gen_random_uuid();
+  v bigint;
+  s bigint;
+begin
+  insert into flow_medication(plan,day,name,category,drug,strength,dose,times,enabled,remind)
+    values(id,d,'Truyền · Test','Truyền · Test','Test','500 ml','500 ml',array['00:00'],true,true)
+    returning seq into v;
+  insert into flow_medication(plan,day,revision,slot,outcome,actual)
+    values(id,d,v,'00:00','taken','00:00') returning seq into s;
+  insert into flow_drip(start_seq,version) values(s,1);
+  begin
+    insert into flow_drip(start_seq,version) values(s,1);
+    raise exception 'stale import accepted';
+  exception when raise_exception then if sqlerrm<>'invalid or stale infusion observation' then raise; end if;
+  end;
+  assert not has_table_privilege('anon','public.flow_drip','select');
+  assert not has_table_privilege('authenticated','public.flow_drip','update');
+end$$;
+reset role;

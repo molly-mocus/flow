@@ -38,7 +38,7 @@ with sync_playwright() as pw:
         ]""") == [70, 55, 60, None, None, False]
         assert not errors and not calls, (errors, calls)
         if not prod:
-            page.evaluate("""()=>{
+            page.evaluate("""async()=>{
  cloudRole='admin';cloudUser={id:'drip-test'};rxLoaded=true;records=[];
  const now=Math.floor(Date.now()/60000)*60000;
  const p={seq:1,plan:'t',category:'Truyền · Test',drug:'Test',strength:'500 ml',dose:'500 ml',drip_rate:50,drop_factor:20,day:rxToday(),enabled:true,times:['00:00']};
@@ -47,20 +47,26 @@ with sync_playwright() as pw:
  const assert=(v,msg)=>{if(!v)throw Error(msg)};
  const s={p,log,done:true,day:log.day,slot:log.slot,late:1};
  const open=()=>{const row=infusionReminder([s],true,new Set());row.querySelector('.doseInfo button').click();return $('dripEditor')};
- const save=d=>d.querySelector('button.primary').click();
+ const save=d=>d.querySelector('button.primary').onclick();
+ const existingDb=db,shared=[];
+ db=async(path,opts)=>path==='flow_drip'?(shared.push(...opts.body),opts.body):
+   path.startsWith('flow_drip?')?shared:[p,{...log,drip:undefined}];
  assert(dripEnd(p,log)===now+100*60000,'base');
  let d=open(),mode=d.querySelector('select');mode.value='progress';mode.onchange();
- d.querySelector('input[type=number]').value=300;save(d);
+ d.querySelector('input[type=number]').value=300;await save(d);
  assert(dripEnd(p,log)===now+150*60000,'progress');
  d.remove();d=open();
- const t=d.querySelector('input'),v=t.value;t.value='2099-01-01T01:00';save(d);assert(d.open,'future');
- t.value=v;save(d);assert(!dripEnd(p,log)&&dripLabel(s).includes('100 phút'),'finish');
- const next={...log,seq:3,recorded_at:new Date(now+60000).toISOString(),day:'2099-01-01'};
+ const t=d.querySelector('input'),v=t.value;t.value='2099-01-01T01:00';await save(d);assert(d.open,'future');
+ t.value=v;await save(d);assert(!dripEnd(p,log)&&dripLabel(s).includes('100 phút'),'finish');
+ const remote=await readRx();
+ assert(dripObservation(remote[1]).left===0&&remote[1].drip.version===2,'second device');
+ db=existingDb;
+ const next={...log,drip:undefined,seq:3,recorded_at:new Date(now+60000).toISOString(),day:'2099-01-01'};
  assert(dripPrediction(p,next).source,'learn');
  assert(!dripPrediction({...p,drip_rate:40},next).source,'rate');
  rxRows.push({...log,seq:4,outcome:'undo'});
  assert(!dripPrediction(p,next).source,'undo');
- const midnight={...log,seq:5,recorded_at:'2026-01-01T23:00:00+07:00'};
+ const midnight={...log,drip:undefined,seq:5,recorded_at:'2026-01-01T23:00:00+07:00'};
  assert(endClock(dripEnd(p,midnight))==='2026-01-02 02:20','midnight');
  localStorage.removeItem(dripKey(log))
  const seen=new Set();

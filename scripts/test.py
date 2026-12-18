@@ -41,6 +41,31 @@ with sync_playwright() as pw:
             page.evaluate("""async()=>{
  cloudRole='admin';cloudUser={id:'drip-test'};rxLoaded=true;records=[];
  const date=rxToday();
+ const oldRecipe={rice:50,pork:250,potato:350,mung:50,oil:22.5,water:1200,loss:3,yield:1100};
+ $('day').value=date;nutritionBatches={[date]:oldRecipe};batchDraftDay='';renderBatch();
+ const closeTo=(a,b)=>{if(Math.abs(a-b)>.00001||!Number.isFinite(a))throw Error(a+' differs from '+b)};
+ const energy=()=>batchCalc(batchInput()).kcal;
+ closeTo(energy(),1051.545);
+ function addFood(index,grams){
+   $('pickIngredient').selectedIndex=index;$('addIngredient').click();
+   const row=$('ingredients').lastElementChild;
+   if(batchValid(batchInput()))throw Error('blank accepted');
+   row.grams.value=grams;return row
+ }
+ const carrot=addFood(4,100),egg=addFood(5,50);
+ closeTo(energy(),1051.545+112.5*.97);
+ closeTo(batchCalc(batchInput()).protein,batchCalc(oldRecipe).protein+(.93+6.28)*.97);
+ carrot.querySelector('button').click();
+ closeTo(energy(),1051.545+71.5*.97);
+ const custom=addFood(6,80);
+ [...custom.querySelectorAll('input')].forEach((field,i)=>field.value=['Test',80,100,6,2,10][i]);
+ const savedRecipe=JSON.parse(JSON.stringify(batchInput()));
+ if(!batchValid(savedRecipe))throw Error('invalid custom food');
+ nutritionBatches[date]=savedRecipe;
+ $('day').value=shiftDay(date,1);$('copyBatchPrev').click();
+ closeTo(energy(),1051.545+(71.5+80)*.97);
+ if($('pickIngredient').options.length!==8)throw Error('custom food not reusable');
+ $('day').value=date;
  patientMetrics={[date]:{weight_kg:50,weight_time:'18:00:00'}};
  $('metricsDay').value=date;metricsDraftDay='';renderMetrics();
  if($('weightTime').value!=='18:00'||!$('metricsHistory').textContent.includes('18:00'))throw Error('weigh-in time');

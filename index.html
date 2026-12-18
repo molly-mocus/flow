@@ -810,7 +810,7 @@ $('overview').insertAdjacentHTML('beforeend',`
 @media print{#rxBox,#rxAlert{display:none}}
 </style>
 <div id="rxBox"><div class="overview-head"><h2>Thuốc trong ngày</h2><b id="rxCount"></b></div>
-<details id="stockPanel" hidden><summary>Vật tư & thuốc người bệnh</summary>
+<div id="dripSync" role="status"></div><details id="stockPanel" hidden><summary>Vật tư & thuốc người bệnh</summary>
 <div id="stockBody" style="display:grid;gap:12px;padding:12px 0;overflow-wrap:anywhere"></div></details><div id="rxList"></div>
 <form id="rxEdit" hidden><b id="rxTitle"></b>
 <label>Giờ thực uống<input type="time" id="rxTime"></label>
@@ -905,6 +905,7 @@ function clearRx(){
   $('skipComboDialog')?.close();
   recentRx=null;
   $('rxPlans').querySelectorAll('.justSaved').forEach(c=>{c.querySelector('[role=status]')?.remove();c.classList.remove('justSaved')});
+  $('dripSync').replaceChildren();
   $('dripEditor')?.close();
   $('stockPanel').open=false;$('stockPanel').hidden=true;$('stockBody').replaceChildren();
   rxRows=[];rxDraft=rxEditing=null;rxLoaded=false;rxSent.clear();rxDismissed='';closeRxNotice();
@@ -918,8 +919,22 @@ async function readRx(){
     const page=await db('flow_medication?select=*&order=seq.asc&limit=250&seq=gt.'+(all.at(-1)?.seq||0));
     if(!Array.isArray(page)||page.some(r=>!r.seq))throw Error('Lỗi tải lịch');
     all.push(...page);
-    if(page.length<250)return all
+    if(page.length<250)break
   }
+  const starts=new Map(all.filter(r=>r.outcome==='taken').map(r=>[r.seq,r]));
+  if(starts.size)try{
+    for(let offset=0;;offset+=250){
+      const page=await db('flow_drip?select=start_seq,version,observed_at,remaining,interrupted&order=start_seq.asc,version.asc&limit=250&offset='+offset);
+      for(const row of page){
+        const log=starts.get(row.start_seq);
+        if(log)log.drip=row
+      }
+      if(page.length<250)break
+    }
+  }catch{
+    for(const log of starts.values())log.syncFailed=true
+  }
+  return all
 }
 function rxPlans(day){
   const plans=new Map();
@@ -954,11 +969,54 @@ function dripKey(log){
 }
 function dripObservation(log){
   if(!cloudUser?.id||log?.outcome!=='taken'||!log.seq)return {};
+  if(log.drip)return log.drip.observed_at==null?{}:{at:log.drip.observed_at,left:log.drip.remaining,exclude:log.drip.interrupted};
   try{
     const v=JSON.parse(localStorage.getItem(dripKey(log)));
     if(v?.at>Date.parse(log.recorded_at)&&v.at<=Date.now()&&Number.isFinite(v.left)&&v.left>=0)return v
   }catch{}
   return {}
+}
+async function writeDrips(pairs){
+  const g=cloudGeneration;
+  if(cloudRole!=='admin'||!rxLoaded||pairs.some(([log])=>log.syncFailed))throw Error();
+  const body=pairs.map(([log,v])=>({start_seq:log.seq,version:(log.drip?.version||0)+1,
+    observed_at:v?.at??null,remaining:v?.left??null,interrupted:!!v?.exclude}));
+  const saved=await db('flow_drip',{method:'POST',body,prefer:'return=representation'});
+  if(g!==cloudGeneration||saved.length!==body.length)throw Error();
+  for(const row of saved){
+    const log=rxRows.find(r=>r.seq===row.start_seq);
+    if(!log)continue;
+    if(!log.drip||log.drip.version<row.version)log.drip=row;
+    try{localStorage.removeItem(dripKey(log))}catch{}
+  }
+}
+function dripSyncNotice(){
+  const box=$('dripSync');
+  box.replaceChildren();
+  if(!rxLoaded||!cloudRole)return;
+  if(rxRows.some(r=>r.syncFailed)){
+    box.textContent='Chưa tải được giờ truyền xong. Hãy tải lại trước khi ghi.';
+    return
+  }
+  if(cloudRole!=='admin')return;
+  const latest=new Map(),plans=new Map();
+  for(const r of rxRows){
+    if(!r.slot)plans.set(r.seq,r);
+    else latest.set([r.plan,r.day,r.slot].join('|'),r)
+  }
+  const pairs=[];
+  for(const r of latest.values())if(!r.drip&&infusion(plans.get(r.revision))){
+    const v=dripObservation(r);
+    if(v.at)pairs.push([r,v])
+  }
+  if(!pairs.length)return;
+  const button=rxButton('Đồng bộ '+pairs.length+' mốc truyền từ máy này',async()=>{
+    if(!confirm('Chia sẻ các mốc truyền đã lưu trên thiết bị này với thành viên có quyền xem lịch?'))return;
+    button.disabled=true;
+    try{await writeDrips(pairs);render();checkDripEnds()}
+    catch{button.disabled=false;button.textContent='Chưa đồng bộ được. Tải lại để kiểm tra.'}
+  },true);
+  box.append(button)
 }
 function dripPrediction(p,log){
   const base=dripMinutes(p),start=Date.parse(log?.recorded_at),ml=parseFloat(p?.dose);
@@ -1013,7 +1071,7 @@ function dripControl(parent,s){
       <label>Ngày giờ thực tế (Việt Nam)<input type="datetime-local" required></label>
       <label hidden>Lượng còn lại (ml)<input type="number" step="any" min="0"></label>
       <label><input type="checkbox" style="width:auto"> Có gián đoạn hoặc dừng sớm · bỏ qua khi dự báo</label>
-      <small>Chỉ lưu trên thiết bị này. Ước tính để tham khảo, vẫn cần kiểm tra trực tiếp. Không thay đổi y lệnh hay số ml đã ghi.</small>
+      <small>Giờ và lượng còn lại được đồng bộ với người có quyền xem lịch. Ước tính để tham khảo, vẫn cần kiểm tra trực tiếp. Không thay đổi y lệnh hay số ml đã ghi.</small>
       <p role="alert"></p><div class="rxRow"></div>`;
     dialog.querySelector('h3').textContent=bottleLabel(s.p)+' · '+s.p.dose;
     dialog.querySelector('p').textContent='Bắt đầu '+endClock(start);
@@ -1029,15 +1087,20 @@ function dripControl(parent,s){
     mode.onchange();
     if(obs.left===0||s.log.entry)mode.disabled=true;
     const error=text=>dialog.querySelector('[role=alert]').textContent=text;
-    function save(clear){
+    async function save(clear){
       if(!cloudUser||cloudRole!=='admin'||key!==dripKey(log)||rxRows.filter(r=>r.plan===log.plan&&r.day===log.day&&r.slot===log.slot).at(-1)?.seq!==log.seq)return error('Lịch đã thay đổi. Hãy mở lại.');
       const at=Date.parse(time.value+':00+07:00'),amount=mode.value==='end'?0:left.valueAsNumber;
       if(!clear&&!(at>start&&at<=Date.now()))return error('Chọn giờ sau khi bắt đầu và không ở tương lai.');
       if(!clear&&mode.value==='progress'&&!(amount>0&&amount<parseFloat(s.p.dose)))return error('Lượng còn phải lớn hơn 0 và nhỏ hơn lượng dự kiến.');
+      const buttons=actions.querySelectorAll('button');
+      buttons.forEach(b=>b.disabled=true);
+      error('Đang đồng bộ…');
       try{
-        if(clear)localStorage.removeItem(key);
-        else localStorage.setItem(key,JSON.stringify({at,left:amount,exclude:exclude.checked}))
-      }catch{return error('Không lưu được trên thiết bị này.')}
+        await writeDrips([[log,clear?null:{at,left:amount,exclude:exclude.checked}]])
+      }catch{
+        buttons.forEach(b=>b.disabled=false);
+        return error('Chưa xác minh được thay đổi. Kiểm tra kết nối và tải lại lịch.')
+      }
       dialog.close();render();checkDripEnds()
     }
     actions.append(rxButton('Đóng',()=>dialog.close()),rxButton('Lưu',()=>save(false),true));
@@ -2299,6 +2362,7 @@ function renderStock(refresh=false){
 }
 $('stockPanel').ontoggle=renderStock;
 function renderRx(){
+  dripSyncNotice();
   renderStock();
   ivChoices();
   renderMealRx();

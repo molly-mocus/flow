@@ -40,6 +40,12 @@ with sync_playwright() as pw:
         if not prod:
             page.evaluate("""async()=>{
  cloudRole='admin';cloudUser={id:'drip-test'};rxLoaded=true;records=[];
+ const date=rxToday();
+ patientMetrics={[date]:{weight_kg:50,weight_time:'18:00:00'}};
+ $('metricsDay').value=date;metricsDraftDay='';renderMetrics();
+ if($('weightTime').value!=='18:00'||!$('metricsHistory').textContent.includes('18:00'))throw Error('weigh-in time');
+ $('metricsDay').value=shiftDay(date,1);renderMetrics();
+ if($('weightTime').value)throw Error('time copied to next day');
  const now=Math.floor(Date.now()/60000)*60000;
  const p={seq:1,plan:'t',category:'Truyền · Test',drug:'Test',strength:'500 ml',dose:'500 ml',drip_rate:50,drop_factor:20,day:rxToday(),enabled:true,times:['00:00']};
  const log={seq:2,revision:1,plan:'t',slot:'00:00',day:rxToday(),outcome:'taken',actual:'00:00',recorded_at:new Date(now-100*60000).toISOString()};

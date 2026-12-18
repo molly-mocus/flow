@@ -904,6 +904,7 @@ function clearRx(){
   $('skipComboDialog')?.close();
   recentRx=null;
   $('rxPlans').querySelectorAll('.justSaved').forEach(c=>{c.querySelector('[role=status]')?.remove();c.classList.remove('justSaved')});
+  $('dripEditor')?.close();
   rxRows=[];rxDraft=rxEditing=null;rxLoaded=false;rxSent.clear();rxDismissed='';closeRxNotice();
   $('dripDue').hidden=$('rxAlert').hidden=$('rxForm').hidden=$('rxEdit').hidden=true;
   rxPending(false);$('rxDone').textContent='';$('rxCreate').hidden=false;$('rxPlans').hidden=false;$('rxItems').replaceChildren();$('rxForm').reset();$('rxEdit').reset();$('rxSettings').open=false;
@@ -945,23 +946,115 @@ function dripDuration(p){
   if(!minutes)return '';
   return [Math.floor(minutes/60)?Math.floor(minutes/60)+' giờ':'',minutes%60?minutes%60+' phút':''].filter(Boolean).join(' ')
 }
-function dripEnd(p,log){
-  const minutes=dripMinutes(p);
-  if(!minutes||log?.outcome!=='taken')return null;
-  const start=Date.parse(log.recorded_at);
-  if(!Number.isFinite(start))return null;
-  const end=Math.ceil(start/60000+minutes)*60000;
-  return Number.isFinite(+new Date(end))?end:null
+// Local observations are scoped to the signed-in account and the exact start event.
+function dripKey(log){
+  return 'flow-drip-v1:'+cloudUser.id+':'+log.seq+':'+log.recorded_at
+}
+function dripObservation(log){
+  if(!cloudUser?.id||log?.outcome!=='taken'||!log.seq)return {};
+  try{
+    const v=JSON.parse(localStorage.getItem(dripKey(log)));
+    if(v?.at>Date.parse(log.recorded_at)&&v.at<=Date.now()&&Number.isFinite(v.left)&&v.left>=0)return v
+  }catch{}
+  return {}
+}
+function dripPrediction(p,log){
+  const base=dripMinutes(p),start=Date.parse(log?.recorded_at),ml=parseFloat(p?.dose);
+  if(log?.outcome!=='taken'||!Number.isFinite(start))return {};
+  const obs=dripObservation(log);
+  if(obs.left===0)return {finished:obs.at,start};
+  let minutes=base,source='';
+  if(obs.left>0&&obs.left<ml){
+    minutes=(obs.at-start)/60000*ml/(ml-obs.left);
+    source='còn '+obs.left+' ml lúc '+endClock(obs.at).slice(11)
+  }else if(base&&cloudUser?.id){
+    const latest=new Map(),plans=new Map(),samples=[];
+    for(const r of rxRows){
+      if(!r.slot)plans.set(r.seq,r);
+      else if(r.plan===p.plan)latest.set(r.day+'|'+r.slot,r)
+    }
+    for(const r of latest.values()){
+      const q=plans.get(r.revision),t=Date.parse(r.recorded_at);
+      if(!q||t>=start||r.outcome!=='taken'||['category','drug','strength','dose','drip_rate','drop_factor'].some(k=>q[k]!==p[k]))continue;
+      const v=dripObservation(r);
+      if(v.left!==0||v.exclude||v.at>start)continue;
+      if(records.some(x=>x.kind==='iv'&&x.infusion?.plan===r.plan&&x.infusion.day===r.day&&x.infusion.slot===r.slot&&+x.actual!==ml))continue;
+      samples.push({t,d:(v.at-t)/60000})
+    }
+    const recent=samples.sort((a,b)=>b.t-a.t).slice(0,5).map(x=>x.d).sort((a,b)=>a-b);
+    if(recent.length){
+      const n=recent.length,median=(recent[Math.floor(n/2)]+recent[Math.floor((n-1)/2)])/2;
+      minutes=base+(median-base)*n/(n+2);
+      source=n+' lần cùng lịch'
+    }
+  }
+  const end=minutes>0?Math.ceil(start/60000+minutes)*60000:null;
+  return {start,end:end&&Number.isFinite(+new Date(end))?end:null,source,baseEnd:base?Math.ceil(start/60000+base)*60000:null}
+}
+function dripEnd(p,log){return dripPrediction(p,log).end||null}
+function dripControl(parent,s){
+  const log=s.log?.entry?rxRows.filter(r=>r.plan===s.p.plan&&r.day===s.day&&r.slot===s.slot).at(-1):s.log;
+  if(log?.outcome!=='taken'||!log.seq||!cloudUser?.id)return;
+  const start=Date.parse(log.recorded_at),obs=dripObservation(log);
+  if(!Number.isFinite(start))return;
+  if(s.log.entry&&obs.left===0){
+    const note=document.createElement('small');
+    note.textContent='Xong '+endClock(obs.at)+' · '+Math.round((obs.at-start)/60000)+' phút';
+    parent.append(note)
+  }
+  parent.append(rxButton(obs.left===0?'Sửa giờ xong':'Theo dõi / Đã xong',()=>{
+    const key=dripKey(log),dialog=document.createElement('dialog');
+    dialog.id='dripEditor';
+    dialog.style.cssText='max-width:min(92vw,420px);background:#202322;color:white;border:1px solid #55615e;border-radius:18px;padding:20px';
+    dialog.innerHTML=`<h3></h3><p></p>
+      <label>Ghi nhận<select><option value="end">Đã truyền xong</option><option value="progress">Đang truyền</option></select></label>
+      <label>Ngày giờ thực tế (Việt Nam)<input type="datetime-local" required></label>
+      <label hidden>Lượng còn lại (ml)<input type="number" step="any" min="0"></label>
+      <label><input type="checkbox" style="width:auto"> Có gián đoạn hoặc dừng sớm · bỏ qua khi dự báo</label>
+      <small>Chỉ lưu trên thiết bị này. Ước tính để tham khảo, vẫn cần kiểm tra trực tiếp. Không thay đổi y lệnh hay số ml đã ghi.</small>
+      <p role="alert"></p><div class="rxRow"></div>`;
+    dialog.querySelector('h3').textContent=bottleLabel(s.p)+' · '+s.p.dose;
+    dialog.querySelector('p').textContent='Bắt đầu '+endClock(start);
+    const [time,left,exclude]=dialog.querySelectorAll('input'),mode=dialog.querySelector('select'),actions=dialog.querySelector('div');
+    const clock=t=>endClock(t).replace(' ','T');
+    time.min=clock(start);time.max=clock(Date.now());
+    exclude.checked=!!obs.exclude;
+    mode.onchange=()=>{
+      const progress=mode.value==='progress';
+      left.parentElement.hidden=!progress;exclude.parentElement.hidden=progress;
+      time.value=clock(!progress&&obs.left===0?obs.at:Date.now())
+    };
+    mode.onchange();
+    if(obs.left===0||s.log.entry)mode.disabled=true;
+    const error=text=>dialog.querySelector('[role=alert]').textContent=text;
+    function save(clear){
+      if(!cloudUser||cloudRole!=='admin'||key!==dripKey(log)||rxRows.filter(r=>r.plan===log.plan&&r.day===log.day&&r.slot===log.slot).at(-1)?.seq!==log.seq)return error('Lịch đã thay đổi. Hãy mở lại.');
+      const at=Date.parse(time.value+':00+07:00'),amount=mode.value==='end'?0:left.valueAsNumber;
+      if(!clear&&!(at>start&&at<=Date.now()))return error('Chọn giờ sau khi bắt đầu và không ở tương lai.');
+      if(!clear&&mode.value==='progress'&&!(amount>0&&amount<parseFloat(s.p.dose)))return error('Lượng còn phải lớn hơn 0 và nhỏ hơn lượng dự kiến.');
+      try{
+        if(clear)localStorage.removeItem(key);
+        else localStorage.setItem(key,JSON.stringify({at,left:amount,exclude:exclude.checked}))
+      }catch{return error('Không lưu được trên thiết bị này.')}
+      dialog.close();render();checkDripEnds()
+    }
+    actions.append(rxButton('Đóng',()=>dialog.close()),rxButton('Lưu',()=>save(false),true));
+    if(obs.at)actions.append(rxButton('Xóa mốc',()=>{if(confirm('Xóa mốc theo dõi này?'))save(true)}));
+    dialog.onclose=()=>dialog.remove();
+    document.body.append(dialog);dialog.showModal()
+  }))
 }
 function endClock(t){
   return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh',dateStyle:'short',timeStyle:'short'}).format(new Date(t))
 }
 function dripLabel(s){
-  const end=dripEnd(s.p,s.log);
+  const {end,finished,start,source,baseEnd}=dripPrediction(s.p,s.log);
+  if(finished)return 'Bắt đầu '+endClock(start).slice(11)+' · Xong '+endClock(finished)+' · '+Math.round((finished-start)/60000)+' phút';
+  if(start&&!end)return 'Đã bắt đầu '+endClock(start).slice(11)+' · Chưa có dự báo';
   const actual=s.log?.actual?.slice(0,5);
   if(!end)return s.done?'Đã truyền'+(actual?' '+actual:''):dripDuration(s.p)?'Ước tính '+dripDuration(s.p):'';
   const clock=endClock(end);
-  return 'Bắt đầu '+s.log.actual.slice(0,5)+' · '+(end>Date.now()?'Dự kiến hết ':'Kiểm tra dịch · dự kiến hết ')+clock.slice(11)+(clock.slice(0,10)===s.day?'':' ngày '+clock.slice(0,10).split('-').reverse().join('/'))
+  return 'Bắt đầu '+endClock(start).slice(11)+' · '+(end>Date.now()?'Dự kiến hết ':'Kiểm tra dịch · dự kiến hết ')+clock.slice(11)+(clock.slice(0,10)===s.day?'':' ngày '+clock.slice(0,10).split('-').reverse().join('/'))+(source?' · Theo '+source+(baseEnd?' · Mốc tính theo tốc độ '+endClock(baseEnd).slice(11):''):'')
 }
 function dripSettings(card,p){
   const panel=document.createElement('div');panel.className='dripSettings';
@@ -989,18 +1082,22 @@ function checkDripEnds(){
   if(!cloudRole||!rxLoaded)return;
   const plans=new Map(),latest=new Map(),due=[];
   for(const r of rxRows){
-    if(!r.slot){if(r.drip_rate)plans.set(r.seq,r);continue}
+    if(!r.slot){if(infusion(r))plans.set(r.seq,r);continue}
     latest.set([r.plan,r.day,r.slot].join('|'),r)
   }
   for(const log of latest.values()){
     const p=plans.get(log.revision);
     if(!p)continue;
-    const end=dripEnd(p,log),elapsed=Date.now()-end;
+    const prediction=dripPrediction(p,log);
+    if(!prediction.end)continue;
+    for(const end of new Set([prediction.baseEnd,prediction.end])){
+    const elapsed=Date.now()-end;
     if(!end||elapsed< -600000||elapsed>=3600000||records.some(r=>r.kind==='iv'&&r.infusion?.plan===log.plan&&r.infusion.day===log.day&&r.infusion.slot===log.slot))continue;
     const phase=elapsed< -300000?10:elapsed<0?5:0;
-    const id='flow-iv-end-'+log.seq+'-'+phase;
+    const id='flow-iv-end-'+log.seq+'-'+end+'-'+phase;
     try{if(sessionStorage.getItem(id)==='closed')continue}catch{}
-    due.push({id,text:p.drug+' · '+p.dose+' · dự kiến hết '+endClock(end).slice(11)})
+    due.push({id,text:bottleLabel(p)+' · '+p.dose+' · mốc kiểm tra '+endClock(end).slice(11)})
+    }
   }
   if(!due.length)return;
   const msg='Kiểm tra túi truyền · '+due.map(x=>x.text).join('\n');
@@ -1023,6 +1120,13 @@ function updateInfusionCards(){
   });
   $('rxClock').querySelector('b').textContent=cards.length>1?'Giờ chung · '+cards.length+' lịch':'Giờ truyền';
   $('rxSubmit').textContent=cards.length>1?'Lưu '+cards.length+' lịch':'Lưu lịch';
+  const salts=cards.filter(c=>c.read().drug==='NaCl 0,9%');
+  salts.forEach((card,i)=>{
+    if(salts.length>1)card.querySelector('b').textContent+=' · Chai '+(i+1)+'/'+salts.length
+  });
+  $('ivShared').textContent=salts.length>1?
+    'Mỗi giờ đã chọn gồm '+salts.length+' chai NaCl 0,9%. Xác nhận từng chai khi bắt đầu. Nếu chỉ truyền một chai mỗi giờ, giữ một dòng và thêm giờ.':
+    'Giờ, ngày áp dụng và nhắc lịch dùng chung. Các thuốc cùng một lịch, ghi nhận thực truyền riêng.';
   $('ivShared').hidden=cards.length<2
 }
 function infusionCard(p){
@@ -1066,12 +1170,15 @@ function infusionCard(p){
   card.oninput=card.onchange=updateInfusionCards;
   $('rxItems').append(card);updateInfusionCards();return card
 }
+function bottleLabel(p){
+  return p.name?.startsWith('Truyền · '+p.drug+' · Chai ')?p.name.slice('Truyền · '.length):p.drug
+}
 function ivChoices(){
   const day=mealMoment().slice(0,10),sel=$('ivSchedule'),old=sel.value;
   sel.replaceChildren(new Option('Truyền ngoài lịch',''));
   if(rxLoaded&&cloudRole==='admin'&&day)for(const s of rxSlots(day)){
     if(!infusion(s.p)||s.log?.entry)continue;
-    sel.add(new Option(s.slot+' · '+s.p.drug+' · '+s.p.dose+(s.done?' · Đã xác nhận':''),infusionId(s.p,day,s.slot)))
+    sel.add(new Option(s.slot+' · '+bottleLabel(s.p)+' · '+s.p.dose+(s.done?' · Đã xác nhận':''),infusionId(s.p,day,s.slot)))
   }
   if(old&&![...sel.options].some(o=>o.value===old))sel.add(new Option('Lịch đã thay đổi · kiểm tra lại',old));
   sel.value=old;sel.parentElement.hidden=!!edit||sel.length===1;
@@ -1109,7 +1216,7 @@ function confirmInfusions(items,undo=false){
   if(items.some(s=>!current.some(x=>x.p.seq===s.p.seq&&x.slot===s.slot&&x.log?.seq===s.log?.seq&&!x.log?.entry&&!!x.done===undo))){
     renderRx();return
   }
-  const names=items.map(s=>s.p.drug+' · '+s.p.dose+(!undo&&dripMinutes(s.p)?' · '+s.p.drip_rate+' giọt/phút · dây '+s.p.drop_factor+' giọt/ml · dự kiến '+dripDuration(s.p):'')).join('\n');
+  const names=items.map(s=>bottleLabel(s.p)+' · '+s.p.dose+(!undo&&dripMinutes(s.p)?' · '+s.p.drip_rate+' giọt/phút · dây '+s.p.drop_factor+' giọt/ml · dự kiến '+dripDuration(s.p):'')).join('\n');
   if(!confirm((undo?'Hủy xác nhận truyền':early?'Xác nhận truyền sớm · Đã bắt đầu lúc '+rxNow().slice(11,16)+' theo y lệnh?\nGiờ hẹn':'Xác nhận truyền')+' · '+items[0].slot+' · '+items[0].day.split('-').reverse().join('/')+'\n'+names+'\nKhi đã xác nhận, app tính ml và kcal theo lượng dự kiến cho đến khi có số thực truyền.'))return;
   const actual=undo?null:rxNow().slice(11,16);
   saveRx(items.map(({p,day,slot,log})=>({plan:p.plan,revision:p.seq,day,slot,previous:log?.seq||null,outcome:undo?'undo':'taken',actual,reason:null})))
@@ -1131,8 +1238,11 @@ function infusionReminder(group,admin,expanded){
   status.textContent=!remaining.length?'Đã truyền':first.late<0?'Chưa đến giờ':remaining.length===group.length?'Chưa xác nhận':remaining.length+' thuốc chưa xác nhận';
   status.className=!remaining.length?'rxOk':first.late>=0?'rxLate':'';
   if(!multi&&(first.done||dripMinutes(first.p)))status.textContent=first.done?dripLabel(first):status.textContent+' · '+dripLabel(first);
-  if(multi&&group.some(s=>dripEnd(s.p,s.log)))status.textContent=group.filter(s=>dripEnd(s.p,s.log)).map(s=>s.p.drug+' · '+dripLabel(s)).join(' / ')+(remaining.length?' · '+remaining.length+' chưa xác nhận':'');
+  if(multi&&group.some(s=>dripEnd(s.p,s.log)))status.textContent=group.filter(s=>dripEnd(s.p,s.log)).map(s=>bottleLabel(s.p)+' · '+dripLabel(s)).join(' / ')+(remaining.length?' · '+remaining.length+' chưa xác nhận':'');
   if(group.some(s=>dripEnd(s.p,s.log)))status.className='rxLate';
+  if(multi&&remaining.length&&group.some(s=>bottleLabel(s.p)!==s.p.drug)){
+    status.textContent=remaining.length+' chưa bắt đầu · Mở để ghi từng chai'+(group.some(s=>dripEnd(s.p,s.log))?' · '+status.textContent:'')
+  }
   info.append(status);header.append(clock,info);
   if(multi){
     row.dataset.iv=reminderKey(first);row.open=expanded.has(row.dataset.iv);
@@ -1151,13 +1261,15 @@ function infusionReminder(group,admin,expanded){
     row.append(header,wrap);
     for(const s of group){
       const line=document.createElement('div');line.className='ivPart';
-      line.textContent=s.p.drug+(dripLabel(s)?' · '+dripLabel(s):'');
+      line.textContent=bottleLabel(s.p)+' · '+s.p.dose+(dripLabel(s)?' · '+dripLabel(s):'');
       if(canLog&&!s.log?.entry)line.append(rxButton(s.done?'Hủy xác nhận':early?'Xác nhận truyền sớm':'Xác nhận truyền',()=>confirmInfusions([s],!!s.done)));
+      if(canLog)dripControl(line,s);
       wrap.append(line)
     }
   }
+  if(canLog&&!multi)dripControl(info,first);
   if(canLog){
-    if(remaining.length&&!(early&&multi))row.append(rxButton(early?'Xác nhận truyền sớm':'Xác nhận truyền',()=>confirmInfusions(remaining),true));
+    if(remaining.length&&!(early&&multi)&&!group.some(s=>bottleLabel(s.p)!==s.p.drug))row.append(rxButton(early?'Xác nhận truyền sớm':'Xác nhận truyền',()=>confirmInfusions(remaining),true));
     else if(!multi&&!first.log?.entry)row.append(rxButton('Hủy xác nhận',()=>confirmInfusions(group,true)))
   }
   return row
@@ -1425,7 +1537,7 @@ function clockCheck(){
     for(const r of rxRows)if(!r.slot&&r.day>from&&r.day<=to)dates.add(r.day);
     for(const day of [...dates].sort()){
       for(const p of rxPlans(day)){
-        if(ignore.has(p.plan)||!p.enabled||p.detached||p.until_day&&p.until_day<day||!names.has(scheduleKey(p.name)))continue;
+        if(ignore.has(p.plan)||!p.enabled||p.detached||p.until_day&&p.until_day<day||!names.has(scheduleKey(infusion(p)?'Truyền · '+p.drug:p.name)))continue;
         const hit=times.find(t=>p.times.includes(t));
         if(hit){message=p.name+' đã có lịch lúc '+hit+' ngày '+day.split('-').reverse().join('/')+(p.combo_name?' trong combo “'+p.combo_name+'”':'')+'.';break}
       }
@@ -1527,11 +1639,19 @@ $('rxForm').onsubmit=e=>{
     if(rxDraft.iv&&(!fields.strength||!fields.dose))return fail('Nhập quy cách và thể tích dự kiến.');
     if(!fields.strength||!fields.dose){card.open=true;return fail('Chọn hàm lượng và liều mỗi lần.')}
     if(!fields.drug||fields.name.length>100)return fail('Kiểm tra tên và hàm lượng (tối đa 100 ký tự).');
-    if(seen.has(k)){card.open=true;return fail(rxDraft.iv?'Thuốc truyền bị trùng: '+fields.drug:'Thuốc bị lặp trong combo: '+fields.name)}
+    if(seen.has(k)&&!(rxDraft.iv&&fields.drug==='NaCl 0,9%')){card.open=true;return fail(rxDraft.iv?'Thuốc truyền bị trùng: '+fields.drug:'Thuốc bị lặp trong combo: '+fields.name)}
     seen.add(k);append(card.plan,fields)
   }
   for(const p of rows)if(!batch.some(r=>r.plan===p.plan))
     append(p,{category:p.category,drug:p.drug,strength:p.strength,name:p.name,dose:p.dose},true);
+  if(rxDraft.iv){
+    const bottles=batch.filter(r=>!r.detached&&r.drug==='NaCl 0,9%');
+    if(bottles.length>1){
+      const total=bottles.length*times.length;
+      if(!confirm('NaCl 0,9% · '+bottles.length+' chai mỗi mốc × '+times.length+' mốc = '+total+' chai/ngày.\nXác nhận bắt đầu riêng từng chai. Lưu lịch này?'))return;
+      bottles.forEach((r,i)=>{r.name+=' · Chai '+(i+1)+'/'+bottles.length})
+    }
+  }
   saveRx(batch,true)
 };
 function deleteSchedule(rows){
@@ -2612,7 +2732,7 @@ function journalDoses(a,b){
         const dose=String(p.dose||'').trim().match(/^(\d+(?:[.,]\d+)?)\s*ml$/i);
         const planned=dose?Number(dose[1].replace(',','.')):null;
         const estimated=Number.isFinite(planned)&&planned>0;
-        result.push({kind:'iv',confirmationOnly:true,drip:dripEnd(p,r)?dripLabel({p,log:r,day:r.day}):null,when,slot:r.slot,ivName:p.drug||p.name,ivType:p.category.slice('Truyền · '.length),planned,actual:estimated?planned:null,ivFlush:0,accuracy:estimated?'Ước tính':'Chưa đo'})
+        result.push({kind:'iv',confirmationOnly:true,drip:(dripEnd(p,r)||dripObservation(r).left===0)?dripLabel({p,log:r,day:r.day}):null,when,slot:r.slot,ivName:p.drug||p.name,ivType:p.category.slice('Truyền · '.length),planned,actual:estimated?planned:null,ivFlush:0,accuracy:estimated?'Ước tính':'Chưa đo'})
       }
       continue
     }

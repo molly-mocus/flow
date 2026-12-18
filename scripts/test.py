@@ -63,9 +63,24 @@ with sync_playwright() as pw:
  const midnight={...log,seq:5,recorded_at:'2026-01-01T23:00:00+07:00'};
  assert(endClock(dripEnd(p,midnight))==='2026-01-02 02:20','midnight');
  localStorage.removeItem(dripKey(log))
+ const seen=new Set();
+ for(const group of Object.values(catalog))for(const [drug,strengths] of Object.entries(group))for(const strength of strengths)
+ for(const unit of ['viên','gói','ống','ml']){
+   const pack=stockPack({drug,strength},unit);if(pack.slug)seen.add(pack.slug)
+ }
+ for(const [drug,[,refs]] of infusionFacts)for(const volume of Object.keys(refs)){
+   const pack=stockPack({drug,strength:volume+' ml',category:'Truyền · Test'},'ml');if(pack.slug)seen.add(pack.slug)
+ }
+ if(seen.size!==25)throw Error([...stockProducts.keys()].filter(k=>!seen.has(k)).join(','));
+ for(const [strength,n] of [['25 mg',1],['50 mg',2],['100 mg',undefined]]){
+   if(stockPack({drug:'Betaloc ZOK',strength},'viên').perBox!==n)throw Error(strength)
+ }
  const salt={...p,drug:'NaCl 0,9%',category:'Truyền · Dịch duy trì / điện giải',name:'Truyền · NaCl 0,9%',times:['07:00']};
  rxRows=[];records=[];
- beginRx([salt,salt],false,true,true);setClocks([['07','00']]);
+ beginRx([salt],false,true,true);
+ const qty=document.querySelector('#rxItems .ivQty');
+ assert(qty.value==='1','default quantity');
+ qty.nextElementSibling.click();assert(qty.value==='2','increase quantity');setClocks([['07','00']]);
  let rows;
  let message='';
  window.confirm=text=>{message=text;return false};
@@ -77,8 +92,13 @@ with sync_playwright() as pw:
  assert(rows?.length===2&&rows[0].plan!==rows[1].plan,'two bottles '+$('rxFeedback').textContent);
  assert(rows[0].drug===rows[1].drug&&rows[1].name.endsWith('Chai 2/2'),'labels');
  rxRows=rows.map((r,i)=>({...r,seq:i+1,recorded_at:new Date(now).toISOString()}));
+ beginRx(rxRows,false,false,true);
+ assert(document.querySelectorAll('#rxItems .ivQty').length===1&&document.querySelector('#rxItems .ivQty').value==='2','reopen two');
  rxRows.push({...log,plan:rows[0].plan,slot:'07:00',seq:3});
  const slots=rxSlots(rxToday());
+ assert(stockUsage(rxToday())[0].used===500,'only one bottle deducted');
+ $('stockPanel').open=true;renderStock(true);
+ assert($('stockBody').textContent.includes('9 chai quy đổi'),'remaining stock');
  assert(slots.length===2&&slots[0].done&&!slots[1].done,'independent confirmation');
  const pair=infusionReminder(slots,true,new Set());
  assert(pair.querySelectorAll('.ivPart').length===2&&!pair.querySelector(':scope > button'),'two rows');

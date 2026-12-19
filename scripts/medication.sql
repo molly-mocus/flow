@@ -69,6 +69,15 @@ begin
     raise exception 'stale import accepted';
   exception when raise_exception then if sqlerrm<>'invalid or stale infusion observation' then raise; end if;
   end;
+  insert into flow_drip(start_seq,version,pause_action) values(s,2,'pause');
+  assert (select paused_at is not null from flow_drip where start_seq=s and version=2);
+  begin
+    insert into flow_drip(start_seq,version,pause_action) values(s,3,'pause');
+    raise exception 'duplicate pause accepted';
+  exception when raise_exception then if sqlerrm<>'already paused' then raise; end if;
+  end;
+  insert into flow_drip(start_seq,version,pause_action) values(s,3,'resume');
+  assert (select paused_at is null and last_resume is not null from flow_drip where start_seq=s and version=3);
   assert not has_table_privilege('anon','public.flow_drip','select');
   assert not has_table_privilege('authenticated','public.flow_drip','update');
 end$$;

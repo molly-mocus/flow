@@ -1432,7 +1432,7 @@ function rxSlots(day){
   const logs=new Map();
   for(const r of rxRows)if(r.slot&&r.day===day)logs.set(r.plan+r.slot,r);
   for(const r of infusionEvents(day))logs.set(r.plan+r.slot,r);
-  return rxPlans(day).filter(p=>p.enabled&&(!p.until_day||day<=p.until_day)).flatMap(p=>p.times.map(slot=>{
+  return rxPlans(day).filter(p=>p.enabled&&(!p.until_day||day<=p.until_day)).flatMap(p=>[...new Set(p.times)].map(slot=>{
     const log=logs.get(p.plan+slot),done=log&&log.outcome!=='undo';
     const late=Math.floor((Date.now()-Date.parse(day+'T'+slot+':00+07:00'))/60000);
     return {p,day,slot,log,done,late}
@@ -1879,9 +1879,21 @@ function confirmOralTime(slots,actual,meal){
   const {day,slot}=slots[0];
   const minutes=t=>Number(t.slice(0,2))*60+Number(t.slice(3,5));
   const early=minutes(slot)-minutes(actual);
-  if(early<=0&&!meal)return true;
+  const mealPlans=new Set(slots.filter(s=>s.p.with_meal&&s.p.combo_id).map(s=>s.p.plan));
+  const overlaps=new Set();
+  if(mealPlans.size)for(const other of rxSlots(day)){
+    if(!mealPlans.has(other.p.plan)||other.slot===slot)continue;
+    const recorded=other.log?.outcome==='taken'?other.log.actual?.slice(0,5):null;
+    if(other.slot<slot&&recorded&&(recorded>=slot||recorded>=actual))
+      overlaps.add('Cữ '+other.slot+' đã ghi uống lúc '+recorded+'.');
+    if(other.slot>slot&&(actual>=other.slot||(recorded&&actual>=recorded)))
+      overlaps.add('Cữ '+other.slot+(recorded?' đã ghi uống lúc '+recorded:' cũng có trong lịch')+'.')
+  }
+  if(early<=0&&!meal&&!overlaps.size)return true;
   const names=slots.map(({p})=>[p.name,p.dose].filter(Boolean).join(' · ')).join('\n');
   return confirm([
+    ...overlaps,
+    overlaps.size?'Kiểm tra để tránh ghi hoặc dùng trùng liều. Nếu ghi bù, chọn Giờ… và nhập giờ uống thực tế.':'',
     early>0?'Sớm '+early+' phút so với lịch '+slot:'Giờ hẹn '+slot,
     names,
     'Xác nhận đã uống lúc '+actual+' ngày '+day.split('-').reverse().join('/')+' (giờ Việt Nam)?',
@@ -2088,7 +2100,7 @@ function oralTimeRow(items,admin,today,prior){
     groups.get(id).push(s)
   }
   const box=document.createElement('details');box.className='doseTime';
-  box.dataset.time=day+'T'+slot;
+  box.dataset.time=JSON.stringify([day,slot,items[0].p.combo_id||null]);
   const due=pending.length>0&&late>=0;
   box.dataset.state=due?'due':pending.length?'later':'done';
   const old=prior.get(box.dataset.time);
@@ -2116,7 +2128,7 @@ function oralTimeRow(items,admin,today,prior){
   const summary=add(box,'summary','','');
   add(summary,'time','',slot);
   const info=add(summary,'span','doseInfo','');
-  const label=items.length===1?items[0].p.name:groups.size===1?items[0].p.combo_name||'Thuốc uống':'Thuốc uống';
+  const label=single?items[0].p.name:items[0].p.combo_name||'Thuốc lẻ';
   add(info,'b','',label);
   if(single&&items[0].p.dose)info.append(' · '+items[0].p.dose);
   const status=[];
@@ -2140,7 +2152,7 @@ function oralTimeRow(items,admin,today,prior){
   }
   add(summary,'span','doseCount',taken.length+'/'+items.length);
   const body=add(box,'div','doseBody','');
-  if(allMeal)add(body,'small','mealTag','Kèm bữa ăn');
+  if(allMeal&&!/kèm.*(cháo|bữa ăn)/iu.test(label))add(body,'small','mealTag','Kèm bữa ăn');
   for(const group of groups.values()){
     const p=group[0].p;
     if(groups.size>1||items.length===1&&p.combo_name)add(body,'b','comboTitle',p.combo_name||'Thuốc lẻ');
@@ -2468,7 +2480,7 @@ function renderRx(){
   }else $('rxCount').textContent=slots.filter(s=>['taken','infused'].includes(s.log?.outcome)).length+'/'+slots.length+' đã dùng';
   const byTime=new Map();
   for(const s of slots){
-    const id=infusion(s.p)?reminderKey(s):s.slot;
+    const id=infusion(s.p)?reminderKey(s):JSON.stringify([s.slot,s.p.combo_id||null]);
     if(!byTime.has(id))byTime.set(id,[]);
     byTime.get(id).push(s)
   }

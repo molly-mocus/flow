@@ -84,7 +84,9 @@ with sync_playwright() as pw:
       const extra=rxRows.filter(r=>r.combo_id).map((r,i)=>({...r,plan:'extra'+i,seq:100+i,combo_id:'zz-extra',combo_name:'Khác'}));
       rxRows.push(...extra);renderRx()
     }''')
-    assert page.locator('#rxList time').count()==2
+    assert page.locator('#rxList time').count()==4
+    assert page.locator('#rxList .doseTime summary').filter(has_text='Buổi sáng').count()==1
+    assert page.locator('#rxList .doseTime summary').filter(has_text='Khác').count()==1
     assert page.get_by_text('Đã uống combo',exact=False).count()==2
     page.get_by_text('Đã uống combo',exact=False).first.click()
     assert '3/6' in page.inner_text('#rxCount')
@@ -129,6 +131,24 @@ with sync_playwright() as pw:
     assert not confirmations
     page.evaluate("cloudRole='viewer';showRole()")
     assert not page.locator('#rxList button').count()
+    page.evaluate("""()=>{
+      const day=rxToday();
+      rxRows=Array.from({length:6},(_,i)=>({
+        day,seq:i+1,plan:'plan'+i,name:'Test '+i,dose:'1',enabled:true,
+        times:i<3?['06:00','09:00','09:00','16:00']:i===3?['06:00','16:00']:['06:00'],
+        with_meal:i<4,combo_id:i<3?'meal':i===3?'other':'heart',
+        combo_name:i<3?'Kèm với cháo':i===3?'Khác':'Tim mạch'
+      }));
+      rxRows.push({seq:7,day,plan:'plan0',revision:1,slot:'06:00',actual:'09:03',outcome:'taken'});
+      selectReportDay(day);
+      const mealRows=[...document.querySelectorAll('#rxList .doseTime')].filter(row=>row.querySelector('summary').textContent.includes('Kèm với cháo'));
+      if(mealRows.length!==3||mealRows.some(row=>row.querySelectorAll('.rxRow').length!==3))throw Error('duplicate meal rows');
+      if(rxSlots(day).length!==13||$('rxList').textContent.includes('Thuốc uống'))throw Error('incorrect grouping');
+      let warning='';
+      window.confirm=msg=>{warning=msg;return false};
+      const next=rxSlots(day).filter(s=>s.slot==='09:00');
+      if(confirmOralTime(next,'09:30',false)||!warning.includes('09:03'))throw Error('missing warning');
+    }""")
     assert page.inner_text('#inTotal')=='0'
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     page.evaluate('''()=>{
@@ -152,5 +172,23 @@ with sync_playwright() as pw:
     assert page.locator('.doseTime[open] .rxRow').count()==3
     assert page.inner_text('#rxList').count('Kèm bữa ăn')==1
     assert not page.locator('#rxList button').count()
+    page.evaluate("""()=>{
+      const day=rxToday();
+      rxRows=Array.from({length:6},(_,i)=>({
+        day,seq:i+1,plan:'plan'+i,name:'Test '+i,dose:'1',enabled:true,
+        times:i<3?['06:00','09:00','09:00','16:00']:i===3?['06:00','16:00']:['06:00'],
+        with_meal:i<4,combo_id:i<3?'meal':i===3?'other':'heart',
+        combo_name:i<3?'Kèm với cháo':i===3?'Khác':'Tim mạch'
+      }));
+      rxRows.push({seq:7,day,plan:'plan0',revision:1,slot:'06:00',actual:'09:03',outcome:'taken'});
+      selectReportDay(day);
+      const mealRows=[...document.querySelectorAll('#rxList .doseTime')].filter(row=>row.querySelector('summary').textContent.includes('Kèm với cháo'));
+      if(mealRows.length!==3||mealRows.some(row=>row.querySelectorAll('.rxRow').length!==3))throw Error('duplicate meal rows');
+      if(rxSlots(day).length!==13||$('rxList').textContent.includes('Thuốc uống'))throw Error('incorrect grouping');
+      let warning='';
+      window.confirm=msg=>{warning=msg;return false};
+      const next=rxSlots(day).filter(s=>s.slot==='09:00');
+      if(confirmOralTime(next,'09:30',false)||!warning.includes('09:03'))throw Error('missing warning');
+    }""")
     assert not errors,errors
     print('OK: schedule, confirmation, corrected time, dose history, viewer, fluid isolation')

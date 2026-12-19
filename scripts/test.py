@@ -123,6 +123,16 @@ with sync_playwright() as pw:
  for(const [strength,n] of [['25 mg',1],['50 mg',2],['100 mg',undefined]]){
    if(stockPack({drug:'Betaloc ZOK',strength},'viên').perBox!==n)throw Error(strength)
  }
+ const nebCard=addRxItem(),pick43=(cls,v)=>{
+   const el=nebCard.querySelector(cls);el.value=v;el.onchange()
+ };
+ pick43('.rxGroup','Hô hấp');
+ pick43('.rxDrug','Visamol khí dung');
+ assert(nebCard.querySelector('.rxOther').required&&!nebCard.read().strength,'no assumed strength');
+ pick43('.rxDrug','Ventolin khí dung');pick43('.rxStrength','2,5 mg/2,5 ml');
+ nebCard.querySelector('.rxDose').value='1';
+ assert(nebCard.read().dose==='1 ống'&&!nebCard.read().with_meal&&takenLabel(nebCard.read())==='Đã khí dung','nebulizer');
+ nebCard.remove();
  const salt={...p,drug:'NaCl 0,9%',category:'Truyền · Dịch duy trì / điện giải',name:'Truyền · NaCl 0,9%',times:['07:00']};
  rxRows=[];records=[];
  beginRx([salt],false,true,true);
@@ -210,6 +220,10 @@ with sync_playwright() as pw:
  fields[2].value=3;fields[3].value=2;fields[4].value=8;
  popup.querySelector('form').requestSubmit();
  const tissue=()=>stockItems(localStorage.getItem(keyStock)).find(r=>r.name==='Khăn giấy');
+ const tools43=$('stockBody').querySelector('.stockTools');
+ tools43.querySelector('.opAdd').click();
+ assert(popup.open&&tissue().count===3,'open intake without changing count');popup.close();
+ tools43.lastChild.click();assert(popup.textContent.includes('Kiểm kê'),'more actions');popup.close();
  assert(tissue().group==='Đồ sinh hoạt','household item');
  assert($('stockBody').querySelector('thead th').textContent==='Đồ sinh hoạt · 1'&&!$('stockBody').querySelector('h3'),'category in header');
  whForm(tissue(),localStorage.getItem(keyStock),'Đã dùng');

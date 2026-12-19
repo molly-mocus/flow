@@ -183,6 +183,9 @@
 #whBadge{color:#ffd8a1;font-size:14px;font-weight:700}
 #stockPanel [hidden]{display:none!important}
 #whDialog .whPair{grid-template-columns:1fr 1fr}
+#whDialog .limitRow{display:grid;grid-template-columns:minmax(0,1fr) clamp(84px,25%,110px);gap:8px;align-items:end;margin:12px 0}
+#whDialog .limitRow :is(label,input,select){margin:0;min-width:0;width:100%}
+#whDialog .limitRow :is(input,select){height:46px;padding:8px;margin-top:5px}
 #whDialog .packEntry{padding:10px 12px;background:#192e29;border-radius:10px;margin:10px 0}
 #whDialog .packEntry strong{display:block;color:#98efda;margin-top:6px}
 #whDialog .whPair input{width:100%;min-width:0}
@@ -2587,6 +2590,43 @@ function packEntry(form,loose,unit,pack={},prior,initial,packName){
     preset(label){kind.value=label==='Khăn ướt'?'lốc':unit()==='hộp'?'thùng':'hộp';factor.value=label==='Khăn ướt'?5:'';if(outer)more.click();update()},
     reset(){if(outer)more.click();factor.value='';update()}}
 }
+function stockLimits(form,fields,unit,packed,prior,perBox){
+  const selects=fields.map(input=>{
+    const label=input.parentElement,row=whNode(form,'div','','limitRow');
+    label.before(row);row.append(label);
+    const select=whNode(row,'select');
+    select.setAttribute('aria-label','Đơn vị '+label.textContent.toLowerCase());
+    return select
+  });
+  let factors=new Map();
+  function refresh(){
+    const options=new Map([[unit()?.trim()||'Đơn vị',1]]);
+    if(packed.size()&&packed.kind()){
+      options.set(packed.kind(),packed.size());
+      if(perBox)options.set('hộp',packed.size()*perBox)
+    }
+    if(JSON.stringify([...options])===JSON.stringify([...factors]))return;
+    selects.forEach((select,i)=>{
+      const old=select.value,preferred=old||prior?.limitUnits?.[i];
+      const scale=factors.get(old)||1;
+      select.replaceChildren();
+      for(const name of options.keys())select.add(new Option(name,name));
+      if(options.has(preferred)&&(!old||scale===options.get(preferred)))select.value=preferred;
+      const next=options.get(select.value);
+      if(fields[i].value!==''&&scale!==next){
+        const value=fields[i].valueAsNumber*scale/next;
+        if(fields[i].step==='any'||Number.isInteger(value))fields[i].value=value;
+        else select.selectedIndex=0
+      }
+    });
+    factors=options
+  }
+  form.addEventListener('input',refresh);
+  form.addEventListener('change',refresh);
+  refresh();
+  return {refresh,units:()=>selects.map(s=>s.value),values:()=>fields.map((f,i)=>
+    f.value===''?null:Number((f.valueAsNumber*factors.get(selects[i].value)).toFixed(5)))}
+}
 function whForm(item,raw,action){
   const key=stockKey();
   if(!key)return;
@@ -2614,7 +2654,7 @@ function whForm(item,raw,action){
         if(label.startsWith('Vật tư · '))presets.push([label.split(' · ')[1],'cái','Vật tư y tế'])
       }
       for(const [label,u,g] of presets)whButton(suggestions,label,()=>{
-        name.value=label;unit.value=u;group.value=g||'Đồ sinh hoạt';packed.preset(label);count.focus()
+        name.value=label;unit.value=u;group.value=g||'Đồ sinh hoạt';packed.preset(label);unit.dispatchEvent(new Event('input',{bubbles:true}));count.focus()
       });
       const pair=whNode(form,'div','','whPair');
       unit=field(pair,'Đơn vị');unit.placeholder='hộp, cuộn…';
@@ -2623,7 +2663,7 @@ function whForm(item,raw,action){
       whNode(form,'small','Còn '+item.count+' '+item.unit+' · Đơn vị cố định theo lịch sử');
       whButton(form,'Chỉnh số lượng bằng kiểm kê',()=>whForm(item,raw,'Kiểm kê'))
     }
-    const limits=whNode(form,'div','','whPair');
+    const limits=whNode(form,'div');
     min=field(limits,'Nhắc mua khi còn',item?item.min??'':0,true);min.required=false;min.placeholder='Trống để tắt';
     target=field(limits,'Muốn dự trữ',item?.target??'',true);
     target.required=false;target.placeholder='Tùy chọn';
@@ -2637,6 +2677,7 @@ function whForm(item,raw,action){
   }
   const packed=(action!=='Đã dùng'||item?.boxSize)?packEntry(form,count,()=>item?.unit||unit.value,{},item?.boxSize,undefined,item?.packName):null;
   if(packed&&count)count.min=0;
+  const limits=setup?stockLimits(form,[min,target],()=>item?.unit||unit.value,packed,item):null;
   const error=whNode(form,'small');error.role='alert';
   const submit=whNode(form,'button','Lưu trên thiết bị','primary');submit.type='submit';
   form.onsubmit=e=>{
@@ -2651,11 +2692,11 @@ function whForm(item,raw,action){
       if(packed)Object.assign(row,{boxSize:packed.size()||null,packName:packed.kind()});
       if(count&&!Number.isSafeInteger(n))return fail('Nhập số nguyên hợp lệ.');
       if(setup){
-        const title=name.value.trim(),limit=min.value===''?null:min.valueAsNumber,goal=limit===null||target.value===''?null:target.valueAsNumber;
+        const title=name.value.trim(),[limit,wanted]=limits.values(),goal=limit===null?null:wanted;
         if(!title||(!edit&&!unit.value.trim()))return fail('Nhập tên và đơn vị.');
         if(rows.some(r=>r!==row&&stockNorm(r.name)===stockNorm(title)))return fail('Đã có mặt hàng này.');
         if(limit!==null&&!Number.isSafeInteger(limit)||goal!==null&&(!Number.isSafeInteger(goal)||limit===null||goal<=limit))return fail('Mức dự trữ cần cao hơn ngưỡng nhắc mua.');
-        Object.assign(row,{name:title,group:group.value,min:limit,target:goal});
+        Object.assign(row,{name:title,group:group.value,min:limit,limitUnits:limits.units(),target:goal});
         if(!edit){
           Object.assign(row,{unit:unit.value.trim(),opening:n,count:n});
           row.moves.push({at:Date.now(),action:'Tồn đầu',delta:n,balance:n});
@@ -2738,8 +2779,10 @@ function whAuto(r){
   const unit=()=>manualUnit?basis.value:r.unit;
   const packed=r.pack.size?quantityEntry(form,current,r.unit,r.pack,basis):
     packEntry(form,current,unit,r.pack,prior?.boxSize,initial,prior?.packName);
-  const threshold=add('Nhắc mua khi còn (đơn vị lẻ, để trống để tắt)',prior?.min,false);
-  const target=add('Mức muốn dự trữ (đơn vị lẻ, tùy chọn)',prior?.target,false);
+  const threshold=add('Nhắc mua khi còn',prior?.min,false);
+  const target=add('Mức muốn dự trữ',prior?.target,false);
+  threshold.placeholder='Trống để tắt';target.placeholder='Tùy chọn';
+  const limits=stockLimits(form,[threshold,target],unit,packed,prior,r.pack.perBox);
   if(manualUnit)basis.onchange=()=>{for(const f of inputs)f.value='';packed.reset?.()};
   const error=whNode(form,'small');error.role='alert';
   whNode(form,'button','Lưu tồn và cảnh báo','primary').type='submit';
@@ -2747,7 +2790,7 @@ function whAuto(r){
     e.preventDefault();
     if(!threshold.value)target.value="";
     const count=Number(packed.total().toFixed(5));
-    const [min,goal]=[threshold,target].map(f=>f.value===''?null:f.valueAsNumber);
+    const [min,goal]=limits.values();
     if(count==null||[count,min,goal].some(n=>n!=null&&(!Number.isFinite(n)||n<0||n>Number.MAX_SAFE_INTEGER))||goal!=null&&(min==null||goal<=min)){
       error.textContent='Kiểm tra số tồn. Mức dự trữ cần cao hơn ngưỡng nhắc mua.';return
     }
@@ -2758,7 +2801,7 @@ function whAuto(r){
       }
       const at=Date.now(),checks=prior?.checks||[];
       checks.push({at,action:'Kiểm kê',balance:count,unit:unit()});
-      levels[ref]={count,min,unit:unit(),packName:packed.kind(),boxSize:packed.size()||null,target:goal,base:live.used,at,checks};
+      levels[ref]={count,min,limitUnits:limits.units(),unit:unit(),packName:packed.kind(),boxSize:packed.size()||null,target:goal,base:live.used,at,checks};
       localStorage.setItem(key+'-levels',JSON.stringify(levels));
       stockDialog.close();renderStock(true)
     }catch{error.textContent='Không lưu được trên thiết bị này.'}
@@ -2865,7 +2908,7 @@ function renderStock(refresh=false){
   }
   for(const b of $('whViews').children)b.setAttribute('aria-pressed',String(b.dataset.mode===stockMode));
   function table(title,headers){
-    whNode(box,'h3',title);
+    if(stockMode==='history')whNode(box,'h3',title);
     const table=whNode(box,'table');table.setAttribute('aria-label',title);
     const head=whNode(whNode(table,'thead'),'tr');
     for(const h of headers)whNode(head,'th',h).scope='col';
@@ -2907,7 +2950,8 @@ function renderStock(refresh=false){
       const rows=filtered.filter(r=>r.group===category&&(stockMode!=='buy'||low(r))).sort((a,b)=>Number(low(b))-Number(low(a))||a.name.localeCompare(b.name,'vi'));
       if(!rows.length)continue;
       const isMedicine=rows[0].auto;
-      const body=table(category+(subGroup?' › '+subGroup:'')+' · '+rows.length,stockMode==='buy'?['Mặt hàng','Còn','Dự trữ','Mua thêm']:isMedicine?['Mặt hàng','Kiểm kê','Đã dùng','Còn']:['Mặt hàng','Nhập','Đã dùng','Còn']);
+      const title=category+(subGroup?' › '+subGroup:'')+' · '+rows.length;
+      const body=table(title,stockMode==='buy'?[title,'Còn','Dự trữ','Mua thêm']:[title,isMedicine?'Kiểm kê':'Nhập','Đã dùng','Còn']);
       for(const r of rows){
         if(stockMode==='buy'){
           line(body,r,[r.count,r.target??'—',r.target?r.target-r.count:'Chưa đặt'],r.unit+' · Ngưỡng '+r.min);

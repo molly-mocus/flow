@@ -121,7 +121,7 @@
   <div id="whLayout"><aside id="whSide"></aside><div id="whContent"><div class="whFilters"><input type="search" id="whSearch" placeholder="Tìm tên, quy cách…" aria-label="Tìm vật tư">
     <select id="whGroup" aria-label="Nhóm mặt hàng"><option value="">Tất cả nhóm</option><option>Đồ sinh hoạt</option><option>Vật tư y tế</option><option>Dinh dưỡng</option><option>Khác</option><option>Thuốc</option><option>Dịch truyền</option></select>
   </div>
-  <div id="whViews"><button data-mode="all">Tồn kho</button><button data-mode="buy">Cần mua</button><button data-mode="history">Lịch sử nhập/dùng</button></div>
+  <div id="whViews"><button data-mode="all">Tồn kho</button><button data-mode="buy">Cần mua</button><button data-mode="history">Lịch sử<span> nhập/dùng</span></button></div>
   <div id="whTypes"></div><small id="whMsg" role="status"></small>
   <div id="stockBody"></div></div></div>
 </section>
@@ -193,6 +193,7 @@
 #whDialog .whHead{position:sticky;top:-18px;background:#202322;padding:8px 0}
 #stockPanel .whActions tr>*:first-child{width:32%}
 @media(max-width:959px){
+ #whViews button[data-mode=history] span{display:none}
  #stockPanel .whActions tr{display:grid;grid-template-columns:40% 19% 23% 18%;align-items:stretch}
  #stockPanel .whActions tr>*:first-child{width:auto}
  #stockPanel .whActions thead .stockOps{display:none}
@@ -223,11 +224,12 @@
  #stockPanel #whViews{max-width:580px}
  #stockPanel .whHead h2{font-size:28px}
  #stockPanel h3{margin-top:26px}
- #whContent{display:grid;grid-template-columns:minmax(0,1fr) minmax(385px,44%);gap:12px 22px;align-items:center}
+ #whContent{display:grid;grid-template-columns:minmax(0,1fr) minmax(395px,44%);gap:12px 22px;align-items:center}
  #whContent>:is(#whTypes,#whMsg,#stockBody){grid-column:1/-1}
  #stockPanel #whViews{margin:0;max-width:none}
  #stockPanel .whFilters input{margin:0;width:100%;max-width:none}
  #whContent #whTypes{display:none}
+ #stockPanel #whViews{grid-template-columns:1fr 1fr 1.6fr}
  #stockPanel #whSide{max-height:calc(100dvh - 150px);overflow:auto;scrollbar-width:thin;gap:4px;padding-right:6px}
  #whSide>b{margin:16px 0 4px;color:#8cd4c3;font-size:14px;text-transform:uppercase;letter-spacing:.06em}
  #stockPanel #whSide details{padding:0;margin:0;border:0;background:none}

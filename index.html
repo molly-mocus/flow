@@ -203,7 +203,7 @@
  #whStats div{padding:8px}
 }
 @media(min-width:960px){
- #appMain:has(>#stockPanel:not([hidden])){max-width:1540px;width:100%;padding-inline:24px}
+ #appMain:has(>#stockPanel:not([hidden])){max-width:none;width:100%;padding-inline:clamp(16px,2vw,48px)}
  #appMain #stockPanel{padding:22px 26px}
  #whLayout{display:grid;grid-template-columns:clamp(205px,18vw,265px) minmax(0,1fr);gap:26px;align-items:start}
  #whSide{display:grid;gap:6px;position:sticky;top:75px}
@@ -221,7 +221,28 @@
  #stockPanel #whViews{max-width:580px}
  #stockPanel .whHead h2{font-size:28px}
  #stockPanel h3{margin-top:26px}
- #stockPanel .whFilters input{max-width:560px}
+ #whContent{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,42%);gap:12px 22px;align-items:center}
+ #whContent>:is(#whTypes,#whMsg,#stockBody){grid-column:1/-1}
+ #stockPanel #whViews{margin:0;max-width:none}
+ #stockPanel .whFilters input{margin:0;width:100%;max-width:none}
+ #whTypes:empty{display:none}
+}
+@media(min-width:1100px) and (min-height:580px){
+ #appMain:has(>#stockPanel:not([hidden])){height:100dvh;display:flex;flex-direction:column;padding-block:10px 16px;overflow:hidden}
+ #appMain #stockPanel:not([hidden]){margin:18px 0 0;min-height:0;overflow:auto;flex:1}
+ #stockPanel #whSide{top:0}
+ #stockPanel #whSide button,#stockPanel .stockOps button,#stockPanel #whViews button{font-size:17px}
+ #stockPanel small,#stockPanel thead th{font-size:16px}
+ #stockPanel .whName{font-size:19px}
+ #stockPanel .whActions tr>*:first-child{width:38%}
+ #stockPanel .whActions .stockOps{width:clamp(245px,20vw,320px)}
+ #stockPanel .whActions td:not(.stockOps),#stockPanel .whActions thead th:not(:first-child):not(.stockOps){text-align:center}
+ #stockPanel .whActions tbody td{font-size:20px}
+ #stockPanel .whActions tbody .stockOps{font-size:16px}
+ #stockPanel .whName{min-height:30px}
+ #stockPanel #whMsg{margin:0}
+ #stockPanel h3{margin-top:16px}
+ #stockPanel .whActions thead th{position:sticky;top:-22px;z-index:1}
 }
 @media(min-width:960px) and (max-width:1170px){
  #stockPanel .stockOps button{padding-inline:5px}
@@ -2372,7 +2393,9 @@ function stockUsage(day){
   for(const d of days)for(const r of infusionEvents(d))put(r);
   function add(p,r){
     const label=[p.drug||p.name,p.strength].filter(Boolean).join(' — ');
-    const raw=packetDose(p.drug,p.strength,String(p.dose||'')).trim().replace(',','.').replace(/^½/,'1/2');
+    let raw=packetDose(p.drug,p.strength,String(p.dose||'')).trim().replace(',','.').replace(/^½/,'1/2');
+    // Only infer a tablet count for a matched tablet product and a numeric dose.
+    if(!infusion(p)&&/^\d+(?:\.\d+|\s*\/\s*[1-9]\d*)?$/.test(raw)&&stockPack(p,'viên').slug)raw+=' viên';
     const match=raw.match(/^(\d+(?:\.\d+)?)(?:\s*\/\s*([1-9]\d*))?\s*(viên|gói|ống|chai|lọ|ml|mg|g|giọt|muỗng)$/i);
     const actual=r?.outcome==='infused'&&r.ml!=null&&r.ml!==''&&Number.isFinite(+r.ml);
     const unit=actual?'ml':match?match[3].toLowerCase():'lượt';
@@ -2535,6 +2558,8 @@ function whDetails(r,raw){
   whOpen(r.name);
   const host=stockDialog;
   if(r.auto){
+    whButton(host,'Sửa tồn',()=>whAuto(r),'editStock');
+    if(r.sourceUnit)whNode(host,'small','Kiểm kê thủ công · Không tự trừ theo lượt.');
     if(r.unit!=='lượt'){
       whNode(host,'p',(r.saved?'Kiểm kê '+endClock(r.saved.at)+' · ':'Tồn đầu giả lập ')+stockQuantity(r,r.initial)+' · Còn '+stockQuantity(r,r.count));
       if(r.estimated)whNode(host,'small',stockFormat(r.estimated)+' '+r.unit+' tạm tính theo lịch truyền.')
@@ -2564,7 +2589,7 @@ function whDetails(r,raw){
     })
   }
 }
-function stockRef(m){return JSON.stringify([m.iv,m.label,m.unit])}
+function stockRef(m){return JSON.stringify([m.iv,m.label,m.sourceUnit||m.unit])}
 function stockSettings(key){return JSON.parse(localStorage.getItem(key+'-levels')||'{}')}
 function whAuto(r){
   const key=stockKey(),ref=stockRef(r),prior=stockSettings(key)[ref];
@@ -2573,7 +2598,14 @@ function whAuto(r){
   whNode(form,'small','Chỉ chỉnh kho trên thiết bị này. Lịch thuốc và liều dùng không thay đổi.');
   const pack=r.pack.size;
   const basis=whNode(whNode(form,'label','Đơn vị nhập'),'select');
-  basis.add(new Option(r.unit,'1'));
+  const manualUnit=(r.sourceUnit||r.unit)==='lượt';
+  if(manualUnit){
+    basis.required=true;
+    basis.add(new Option('Chọn đơn vị',''));
+    for(const u of ['viên','gói','ống','lọ','chai','ml','mg','g','giọt','vỉ','hộp'])basis.add(new Option(u,u));
+    basis.value=prior?.unit||'';
+    whNode(form,'small','Chưa rõ lượng mỗi lượt. Chỉ kiểm kê thủ công, không tự trừ khi xác nhận. Đổi đơn vị cần nhập lại số lượng.');
+  }else basis.add(new Option(r.unit,'1'));
   if(pack>1)basis.add(new Option(r.pack.name+' ('+pack+' '+r.unit+')',String(pack)));
   const inputs=[];
   function add(title,value,required){
@@ -2586,6 +2618,7 @@ function whAuto(r){
   const target=add('Mức muốn dự trữ (tùy chọn)',prior?.target,false);
   let scale=1;
   basis.onchange=()=>{
+    if(manualUnit){for(const f of inputs)f.value="";return}
     const next=Number(basis.value);
     for(const input of inputs)if(input.value!=='')input.value=Number((input.valueAsNumber*scale/next).toFixed(8));
     scale=next
@@ -2604,7 +2637,7 @@ function whAuto(r){
       if(key!==stockKey()||!rxLoaded||live?.used!==r.totalUsed||JSON.stringify(prior)!==JSON.stringify(levels[ref])){
         error.textContent='Dữ liệu đã đổi. Đóng và mở lại mặt hàng.';return
       }
-      levels[ref]={count,min,target:goal,base:live.used,at:Date.now()};
+      levels[ref]={count,min,unit:manualUnit?basis.value:r.unit,target:goal,base:live.used,at:Date.now()};
       localStorage.setItem(key+'-levels',JSON.stringify(levels));
       stockDialog.close();renderStock(true)
     }catch{error.textContent='Không lưu được trên thiết bị này.'}
@@ -2663,6 +2696,10 @@ function renderStock(refresh=false){
   const group=$('whGroup').value,q=stockNorm($('whSearch').value);
   const auto=meds.map(m=>{
     const saved=levels[stockRef(m)];
+    if(m.unit==='lượt'&&saved?.unit){
+      return {...m,sourceUnit:m.unit,unit:saved.unit,auto:true,totalUsed:m.used,initial:saved.count,count:saved.count,
+        saved,min:saved.min,target:saved.target,name:m.label,group:m.iv?'Dịch truyền':'Thuốc'}
+    }
     const used=saved?Number((m.used-saved.base).toFixed(5)):m.used;
     const initial=saved?saved.count:m.initial;
     return {...m,auto:true,totalUsed:m.used,used,initial,saved,min:saved?.min,target:saved?.target,name:m.label,
@@ -2710,7 +2747,7 @@ function renderStock(refresh=false){
     if(stockMode==='all'){
       const ops=whNode(tr,'td','','stockOps');
       if(r.auto){
-        if(r.unit!=='lượt')whButton(ops,'Sửa tồn',()=>whAuto(r),'editStock');
+        whButton(ops,'Sửa tồn',()=>whAuto(r),'editStock');
         whButton(ops,'Chi tiết',open)
       }else{
         for(const a of ['Nhập','Đã dùng','Sửa'])whButton(ops,a,()=>whForm(r,raw,a),a==='Sửa'?'editStock':'')
@@ -2737,6 +2774,10 @@ function renderStock(refresh=false){
         }else if(r.auto){
           const unknown=r.unit==='lượt';
           const tr=line(body,r,[unknown?'—':r.initial,r.used,unknown?'—':r.count],r.type+' · '+r.unit+(unknown?'':r.saved?' · Đã kiểm kê':' · Giả lập')+(r.estimated?' · Tạm tính':''));
+          if(r.sourceUnit){
+            tr.children[2].textContent=r.used+' lượt';
+            whNode(tr.firstChild,'small','Kiểm kê thủ công · Không tự trừ')
+          }
           if(low(r))whNode(tr.firstChild,'small','Cần mua · Ngưỡng '+r.min+' '+r.unit);
           if(!unknown&&r.pack.size)whNode(tr.firstChild,'small',stockQuantity(r,r.count))
         }else{

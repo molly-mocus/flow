@@ -2496,8 +2496,13 @@ function whOpen(title){
   if(!stockDialog.open)stockDialog.showModal();
   stockDialog.scrollTop=0
 }
-function packEntry(form,loose,unit,pack={},prior,initial){
+function packEntry(form,loose,unit,pack={},prior,initial,packName){
   const block=whNode(form,'div','','packEntry');
+  const kind=!pack.size?whNode(whNode(block,'label','Quy cách đóng gói'),'select'):null;
+  if(kind){
+    for(const k of ['lốc','hộp','thùng','kiện','bao','vỉ','túi'])kind.add(new Option(k[0].toUpperCase()+k.slice(1),k));
+    kind.value=packName||(unit()==='hộp'?'thùng':'hộp');
+  }
   const fields=whNode(block,'div','','whPair');
   function number(title,value){
     const f=whNode(whNode(fields,'label',title),'input');
@@ -2508,6 +2513,7 @@ function packEntry(form,loose,unit,pack={},prior,initial){
   const strips=pack.perBox?number('Vỉ lẻ'):null;
   const factor=!pack.size?number('Số đơn vị mỗi hộp',prior):null;
   if(factor){factor.min=1;factor.placeholder='Nhập quy cách'}
+  if(!loose){outer.parentElement.hidden=true;fields.style.gridTemplateColumns='1fr'}
   const tip=whNode(block,'small');
   const result=whNode(block,'strong');
   const size=()=>pack.size||Number(factor.value);
@@ -2515,21 +2521,25 @@ function packEntry(form,loose,unit,pack={},prior,initial){
   const total=()=>Number(loose.value)+Number(outer.value)*perBox()+(strips?Number(strips.value)*size():0);
   function update(){
     const u=unit()||'đơn vị';
+    if(kind){
+      for(const opt of kind.options)opt.disabled=opt.value===u.trim().toLowerCase();
+      if(kind.selectedOptions[0]?.disabled)kind.value=kind.value==='hộp'?'thùng':'hộp'
+    }
     const needsSize=Number(outer.value)>0&&!size();
-    outer.setCustomValidity(needsSize?'Nhập số đơn vị mỗi hộp.':'');
-    loose.required=!outer.value&&!strips?.value;
+    outer.setCustomValidity(needsSize?'Nhập số đơn vị mỗi '+kind.value+'.':'');
+    if(loose)loose.required=!outer.value&&!strips?.value;
     if(!pack.name){
-      const box=u==='hộp'?'thùng':'hộp';
-      outer.parentElement.firstChild.textContent=box==='thùng'?'Thùng nguyên':'Hộp nguyên';
+      const box=kind.value;
+      outer.parentElement.firstChild.textContent=box[0].toUpperCase()+box.slice(1)+' nguyên';
       factor.parentElement.firstChild.textContent='Số '+u+' mỗi '+box
     }
     const terms=[];
     if(outer.value)terms.push(outer.value+' × '+perBox());
     if(strips?.value)terms.push(strips.value+' × '+size());
-    if(loose.value)terms.push(loose.value);
+    if(loose?.value)terms.push(loose.value);
     tip.textContent=pack.perBox?'1 hộp = '+pack.perBox+' vỉ · 1 vỉ = '+size()+' '+u:
-      size()?'1 '+(pack.name||(u==='hộp'?'thùng':'hộp'))+' = '+size()+' '+u:'Có thể nhập riêng số lẻ.';
-    result.textContent=needsSize?'Thiếu quy cách hộp':terms.length?terms.join(' + ')+' = '+stockFormat(total())+' '+u:''
+      size()?'1 '+(pack.name||kind.value)+' = '+size()+' '+u:'Có thể nhập riêng số lẻ.';
+    result.textContent=needsSize?'Thiếu quy cách '+kind.value:terms.length?terms.join(' + ')+' = '+stockFormat(total())+' '+u:''
   }
   if(initial!=null&&size()){
     outer.value=Math.floor(initial/perBox());
@@ -2537,9 +2547,12 @@ function packEntry(form,loose,unit,pack={},prior,initial){
     if(strips)strips.value=Math.floor(rest/size());
     loose.value=Number((rest-(strips?Number(strips.value)*size():0)).toFixed(5))
   }
+  if(kind)kind.onchange=()=>{factor.value='';update()};
   form.addEventListener('input',update);
   update();
-  return {total,size,block,reset(){outer.value='';if(factor)factor.value='';update()}}
+  return {total,size,block,kind:()=>kind?.value,
+    preset(label){kind.value=label==='Khăn ướt'?'lốc':unit()==='hộp'?'thùng':'hộp';factor.value=label==='Khăn ướt'?5:'';outer.value='';update()},
+    reset(){outer.value='';if(factor)factor.value='';update()}}
 }
 function whForm(item,raw,action){
   const key=stockKey();
@@ -2562,13 +2575,13 @@ function whForm(item,raw,action){
     name.placeholder='Ví dụ: Khăn giấy hộp';
     if(!edit){
       const suggestions=whNode(form,'div');
-      const presets=[['Khăn giấy','hộp'],['Khăn ướt','gói'],['Túi rác','cuộn'],['Gạc','miếng','Vật tư y tế']];
+      const presets=[['Khăn giấy','hộp'],['Khăn ướt','bịch'],['Túi rác','cuộn'],['Gạc','miếng','Vật tư y tế']];
       for(const [label,src] of stockSuggestions(rxToday())){
         if(label.startsWith('Dinh dưỡng · '))presets.push([label.split(' · ')[1],'hộp','Dinh dưỡng']);
         if(label.startsWith('Vật tư · '))presets.push([label.split(' · ')[1],'cái','Vật tư y tế'])
       }
       for(const [label,u,g] of presets)whButton(suggestions,label,()=>{
-        name.value=label;unit.value=u;group.value=g||'Đồ sinh hoạt';count.focus()
+        name.value=label;unit.value=u;group.value=g||'Đồ sinh hoạt';packed.preset(label);count.focus()
       });
       const pair=whNode(form,'div','','whPair');
       unit=field(pair,'Đơn vị');unit.placeholder='hộp, cuộn…';
@@ -2589,8 +2602,8 @@ function whForm(item,raw,action){
     note=field(form,action==='Kiểm kê'?'Lý do điều chỉnh':'Ghi chú (tùy chọn)');
     note.required=action==='Kiểm kê'
   }
-  const packed=count&&action!=='Đã dùng'?packEntry(form,count,()=>item?.unit||unit.value,{},item?.boxSize):null;
-  if(packed)count.min=0;
+  const packed=action!=='Đã dùng'?packEntry(form,count,()=>item?.unit||unit.value,{},item?.boxSize,null,item?.packName):null;
+  if(packed&&count)count.min=0;
   const error=whNode(form,'small');error.role='alert';
   const submit=whNode(form,'button','Lưu trên thiết bị','primary');submit.type='submit';
   form.onsubmit=e=>{
@@ -2600,9 +2613,9 @@ function whForm(item,raw,action){
     try{
       if(localStorage.getItem(key)!==raw)return fail('Kho đã thay đổi. Đóng và mở lại mặt hàng.');
       const rows=stockItems(raw),row=item?rows.find(r=>r.name===item.name):{moves:[]};
-      const n=packed?packed.total():count?.valueAsNumber;
+      const n=packed&&count?packed.total():count?.valueAsNumber;
       if(action==='Nhập'&&n<=0)return fail('Nhập số lượng lớn hơn 0.');
-      if(packed)row.boxSize=packed.size()||null;
+      if(packed)Object.assign(row,{boxSize:packed.size()||null,packName:packed.kind()});
       if(count&&!Number.isSafeInteger(n))return fail('Nhập số nguyên hợp lệ.');
       if(setup){
         const title=name.value.trim(),limit=min.value===''?null:min.valueAsNumber,goal=limit===null||target.value===''?null:target.valueAsNumber;
@@ -2690,7 +2703,7 @@ function whAuto(r){
   const initial=prior&&r.count>=0?r.count:null;
   const current=add('Số lẻ ('+(manualUnit?'đơn vị đã chọn':r.unit)+')',initial,true);
   const unit=()=>manualUnit?basis.value:r.unit;
-  const packed=packEntry(form,current,unit,r.pack,prior?.boxSize,initial);
+  const packed=packEntry(form,current,unit,r.pack,prior?.boxSize,initial,prior?.packName);
   const threshold=add('Nhắc mua khi còn (đơn vị lẻ, để trống để tắt)',prior?.min,false);
   const target=add('Mức muốn dự trữ (đơn vị lẻ, tùy chọn)',prior?.target,false);
   basis.onchange=()=>{for(const f of inputs)f.value='';packed.reset()};
@@ -2711,7 +2724,7 @@ function whAuto(r){
       }
       const at=Date.now(),checks=prior?.checks||[];
       checks.push({at,action:'Kiểm kê',balance:count,unit:unit()});
-      levels[ref]={count,min,unit:unit(),boxSize:packed.size()||null,target:goal,base:live.used,at,checks};
+      levels[ref]={count,min,unit:unit(),packName:packed.kind(),boxSize:packed.size()||null,target:goal,base:live.used,at,checks};
       localStorage.setItem(key+'-levels',JSON.stringify(levels));
       stockDialog.close();renderStock(true)
     }catch{error.textContent='Không lưu được trên thiết bị này.'}
@@ -2875,7 +2888,7 @@ function renderStock(refresh=false){
           if(r.saved&&r.pack.size)whNode(tr.firstChild,'small',stockQuantity(r,r.count))
         }else{
           const total=a=>r.moves.filter(m=>m.action===a).reduce((v,m)=>v+Math.abs(m.delta),0);
-          line(body,r,[total('Nhập'),total('Đã dùng'),r.count],r.unit+' · Đầu '+r.opening+(r.moves.some(m=>m.action==='Kiểm kê')?' · Đã kiểm kê':'')+(low(r)?r.count?' · Cần mua':' · Hết hàng':''))
+          line(body,r,[total('Nhập'),total('Đã dùng'),r.count],r.unit+(r.boxSize&&r.packName?' · 1 '+r.packName+' = '+r.boxSize+' '+r.unit:'')+' · Đầu '+r.opening+(r.moves.some(m=>m.action==='Kiểm kê')?' · Đã kiểm kê':'')+(low(r)?r.count?' · Cần mua':' · Hết hàng':''))
         }
       }
     }

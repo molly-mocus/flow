@@ -77,7 +77,7 @@ with sync_playwright() as pw:
  rxRows=[p,log];
  const assert=(v,msg)=>{if(!v)throw Error(msg)};
  const s={p,log,done:true,day:log.day,slot:log.slot,late:1};
- const open=()=>{const row=infusionReminder([s],true,new Set());row.querySelector('.doseInfo button').click();return $('dripEditor')};
+ const open=()=>{const row=infusionReminder([s],true,new Set());row.querySelector('.doseInfo button:not(.pauseToggle)').click();return $('dripEditor')};
  const save=d=>d.querySelector('button.primary').onclick();
  const existingDb=db,shared=[];
  db=async(path,opts)=>path==='flow_drip'?(shared.push(...opts.body),opts.body):
@@ -92,6 +92,17 @@ with sync_playwright() as pw:
  const remote=await readRx();
  assert(dripObservation(remote[1]).left===0&&remote[1].drip.version===2,'second device');
  db=existingDb;
+ const pausedLog={...log,drip:{paused_at:now,paused_ms:0,observed_at:now,remaining:300}};
+ const pausedSlot={...s,log:pausedLog};
+ assert(!dripEnd(p,pausedLog)&&dripLabel(pausedSlot).includes('Tạm dừng'),'paused clock');
+ const pausedRow=infusionReminder([pausedSlot],true,new Set());
+ assert(pausedRow.querySelector('.pauseToggle').textContent==='Truyền tiếp','resume control');
+ const resumed={...log,drip:{paused_ms:1200000,observed_at:now,remaining:300,sample_pause_ms:0}};
+ assert(dripEnd(p,resumed)===now+170*60000,'pause after volume check');
+ resumed.drip.observed_at+=1200000;resumed.drip.sample_pause_ms=1200000;
+ assert(dripEnd(p,resumed)===now+170*60000,'volume check after pause');
+ assert(dripEnd(p,{...log,drip:{paused_ms:1800000}})===now+130*60000,'multiple pauses');
+ assert(!infusionReminder([pausedSlot],false,new Set()).querySelector('.pauseToggle'),'viewer');
  const next={...log,drip:undefined,seq:3,recorded_at:new Date(now+60000).toISOString(),day:'2099-01-01'};
  assert(dripPrediction(p,next).source,'learn');
  assert(!dripPrediction({...p,drip_rate:40},next).source,'rate');

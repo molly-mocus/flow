@@ -112,10 +112,10 @@ with sync_playwright() as pw:
     assert page.input_value('#day')==page.evaluate('local(new Date()).slice(0,10)')
     assert not errors,errors
     page.set_viewport_size({"width":1900,"height":910})
-    page.wait_for_selector('#centerColumn #fluidDetail')
+    page.wait_for_selector('#centerColumn #nutrition')
     assert page.evaluate("""()=>{
       const panels=[...document.querySelectorAll("main>section:not([hidden]),#centerColumn>section:not([hidden])")];
-      return panels.length===5 && new Set(panels.map(e=>e.getBoundingClientRect().left)).size===3 &&
+      return panels.length===4 && new Set(panels.map(e=>e.getBoundingClientRect().left)).size===3 &&
         document.documentElement.scrollHeight<=innerHeight && panels.every(e=>e.scrollWidth<=e.clientWidth)
     }""")
     browser.close()

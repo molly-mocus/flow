@@ -30,11 +30,11 @@ with sync_playwright() as pw:
     for w,h in [(1536,960),(1280,680),(375,812)]:
         page.set_viewport_size({'width':w,'height':h})
         page.wait_for_function("!!document.querySelector('#centerColumn')===(innerWidth>=1100)")
-        if w>=1100:
-            assert page.evaluate("fluidDetail.scrollHeight<=fluidDetail.clientHeight+1")
-        assert page.evaluate("$('fluidDetail').scrollWidth<=$('fluidDetail').clientWidth")
+        assert page.is_visible('#journal .journal-header #dailyCounts')
+        assert page.locator('#fluidDetail').count()==0
+        assert page.evaluate("$('dailyCounts').scrollWidth<=$('dailyCounts').clientWidth")
         page.evaluate("tab('entry')")
-        assert not page.is_visible('#fluidDetail')
+        assert not page.is_visible('#dailyCounts')
         page.evaluate("tab('report')")
     page.evaluate("selectReportDay('2025-05-13')")
     assert page.inner_text('#urineN')=='0 lần'

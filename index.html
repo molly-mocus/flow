@@ -17,7 +17,6 @@
 .fluid-days{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:5px;margin:10px 0}
 #overview .fluid-days>*{min-width:0;width:100%;padding:6px 3px;font-size:13px;margin:0}
 #overview .fluid-days [aria-pressed=true]{color:#122622;background:#63dfca}
-#sources .clinical-line span{overflow-wrap:anywhere}
 </style><input type="hidden" id="start" value="00:00"><div class="metrics">
 <div class="metric net">Cân bằng<strong id="balance">0</strong><span>ml · ghi nhận</span></div>
 <div class="metric flowSide intake">Dịch vào<strong id="inTotal">0</strong></div>
@@ -104,9 +103,7 @@
   <label>Pha thuốc<input type="number" min="0" inputmode="decimal" step="any" id="medWater" placeholder="0"></label>
 </div>
 <div id="milkQuick" hidden><label>Peptamen — cách pha thực tế<select id="peptamenChoice"><option value="">Chọn số muỗng pha</option><option value="6">6 muỗng + 210 ml nước → 250 ml</option><option value="9">9 muỗng + 195 ml nước → 250 ml</option><option value="102.4" hidden>6 muỗng (giá trị nhãn cũ)</option><option value="custom">Khác / nhập thủ công</option></select></label><label>Sữa (kcal/100 ml)<input type="number" min="0" step="any" id="milkDensity" placeholder="Theo nhãn"></label><small id="milkKcalHint"></small></div><details id="nutritionExtra" class="nutrition-extra"><summary>Năng lượng <small id="mealKcalPreview">Chưa nhập kcal</small></summary><div class="row"><label>Cháo (kcal/100 ml)<input type="number" min="0" step="any" id="porridgeDensity" placeholder="Theo công thức"></label></div><div class="row"><button type="button" id="applyBatch">Dùng công thức cháo</button></div><label>Năng lượng món khác (kcal)<input type="number" min="0" step="any" id="otherKcal" placeholder="Nếu có, ví dụ bí đỏ"></label><small>Ghi năng lượng món khác ở đây và lượng dịch tương ứng trong chi tiết bữa ăn. Để trống nếu chưa biết, không mặc định bằng 0.</small></details><div id="mealRx" hidden><details><summary>Thuốc kèm bữa ăn <span id="mealRxCount"></span></summary><div class="mealHead"><b id="mealSlot"></b><small id="mealRxDay"></small></div><div id="mealHours"></div><div id="mealRxList"></div><small>Lưu bữa ăn không tự xác nhận thuốc.</small><div id="mealRxMsg" role="status"></div></details></div><details id="medDetails" hidden><summary>Thuốc ngoài lịch <small id="medCount">Chưa có</small></summary><div id="medSummary" class="entry-med-summary"></div><div class="row" style="margin:7px 0"><button type="button" id="heartAM">Tim mạch · sáng</button><button type="button" id="heartPM">Tim mạch · tối</button></div><small>Chọn theo y lệnh hiện tại; chỉ ghi nhận sau khi thực dùng.</small><div id="meds"></div><button type="button" id="addMed">+ Thêm thuốc</button><small>Nước pha đã nhập ở trên chỉ tính một lần.</small></details><div id="medOverview" class="entry-med-overview" hidden></div><details id="mealExtra" hidden><summary>Đường đưa vào <small id="mealExtraSummary"></small></summary><label>Đường đưa vào<select id="route"><option>Hỗng tràng</option><option>Sonde khác</option><option>Đường miệng</option></select></label></details></div><div id="iv" hidden><label hidden>Lịch truyền trong ngày<select id="ivSchedule"></select></label><label>Nhóm dịch truyền<select id="ivType"><option>Dịch duy trì / điện giải</option><option>Glucose</option><option>Đạm</option><option>Lipid</option><option>Kháng sinh</option><option>Thuốc tim mạch</option><option>An thần</option><option>Máu / chế phẩm máu</option><option>Khác</option></select></label><label>Tên dịch / thuốc<select id="ivChoice"></select></label><label id="ivCustom" hidden>Tên khác<input id="ivName" placeholder="Nhập tên trên nhãn"></label><div class="row"><label>Chai / túi (ml)<select id="ivSize"></select></label><label>Thực truyền (ml)<input type="number" min="0" step="any" id="actual" placeholder="Nhập thực tế"></label></div><small id="ivInfo"></small><small style="display:block;margin-top:4px">Chọn quy cách để điền nhanh; chỉnh lại nếu thực nhận ít hơn.</small><details id="ivExtra"><summary>Chi tiết truyền <small id="ivExtraSummary"></small></summary><label>Thể tích dự kiến (ml)<input type="number" min="0" step="any" id="planned"></label><label>Năng lượng theo nhãn (kcal/100 ml, nếu cần)<input type="number" min="0" step="any" id="ivKcalPer100" placeholder="Tự tính nếu có danh mục"></label><small id="ivKcalHint"></small><label>Nước tráng thực vào (ml)<input type="number" min="0" step="any" id="ivFlush" value="0"></label></details></div><div id="out" hidden><div id="fastOut" class="entry-out-presets"></div><label>Nguồn dịch ra<select id="outType"><option>Nước tiểu</option><option>Dẫn lưu dưới gan</option><option>Nhũ tá 1</option><option>Nhũ tá 2</option><option>Dịch rò chân dẫn lưu</option><option>Phân lỏng / hậu môn nhân tạo</option><option>Dịch nôn</option><option>Dịch hút / đờm dãi đo được</option><option>Nước bọt nhổ ra</option><option>Mồ hôi bất thường (đo thêm)</option><option>Khác</option></select></label><div id="drainAccountBox" hidden><label>Tính dịch cho ngày<select id="drainAccountDay"><option value="">— Chọn ngày hạch toán —</option><option value="previous">Hôm trước</option><option value="today">Hôm nay</option><option value="pending">Chờ phân bổ · chưa rõ ngày</option><option value="split">Ước tính theo giờ · qua mốc 06:00</option></select></label>
-<label id="drainInterval" hidden>Đổ hết lần trước lúc<input type="datetime-local" id="drainStart"></label><small id="drainAccountHint"></small></div><label>Lượng mới phát sinh (ml)<input type="number" min="0" step="any" id="outVol"></label><details id="outExtra"><summary>Đặc điểm dịch <small id="outExtraSummary"></small></summary><label>Màu sắc, tính chất<input id="appearance" placeholder="Màu sắc, tính chất..."></label></details></div><div id="stool" hidden><div class="row"><label>Số lần<input id="stoolCount" type="number" min="1" step="1" value="1"></label><label>Lượng phân<select id="stoolQuantity"><option>Chưa đánh giá</option><option>Ít</option><option>Vừa</option><option>Nhiều</option></select></label></div><label>Tính chất<select id="stoolForm"><option>Chưa đánh giá</option><option>1 · Viên cứng rời</option><option>2 · Khối lổn nhổn</option><option>3 · Khuôn có vết nứt</option><option>4 · Khuôn mềm, nhẵn</option><option>5 · Mảnh mềm</option><option>6 · Nhão</option><option>7 · Toàn nước</option></select></label><label>Màu sắc<select id="stoolColor"><option>Chưa đánh giá</option><option>Nâu</option><option>Vàng</option><option>Xanh</option><option>Đen</option><option>Đỏ / có máu</option><option>Trắng / bạc màu</option><option>Khác</option></select></label><label>Ảnh phân (không bắt buộc)<input id="stoolFile" type="file" accept="image/*"></label><div id="stoolPhotoBox" hidden><img id="stoolPreview" alt="Ảnh phân đã chọn"><button type="button" id="removeStoolPhoto">Bỏ ảnh</button></div><small>Ảnh lưu trên thiết bị. Chưa có AI phân tích tự động. Màu và dạng phân cần người chăm xác nhận.</small><div id="stoolAlert" hidden role="status"></div></div><details id="commonExtra"><summary>Ghi chú & độ chính xác <small id="commonExtraSummary"></small></summary><label>Độ chính xác<select id="accuracy"><option>Đo thực tế</option><option>Ước tính</option><option>Chưa đo</option></select></label><label>Ghi chú<textarea id="note" rows="2" placeholder="Dung nạp, thời gian bắt đầu/kết thúc, người ghi..."></textarea></label></details><div class="entryFooter"><div id="entryTotal" role="status"></div><div class="entry-save"><button class="primary" type="submit">Xác nhận &amp; lưu</button><button type="button" id="cancel" hidden>Hủy sửa</button></div></div></form></section><section id="fluidDetail" data-page="report"><h2>Chi tiết dịch trong kỳ</h2>
-<div id="dailyCounts"><span>Ăn <b id="foodN"></b></span><span>Tiểu <b id="urineN"></b></span><span>Đại tiện <b id="stoolN"></b></span></div>
-<div id="sources"></div><div id="stoolOverview"></div></section><section id="journal" data-page="report"><div class="journal-header"><div class="overview-head"><h2>Nhật ký trong kỳ</h2><span id="journalCount"></span></div><div class="journal-filters"><label>Khung giờ<select id="journalWindow"><option value="all">Cả kỳ 24 giờ</option><option value="6">6 giờ đầu kỳ</option><option value="12">6–12 giờ</option><option value="18">12–18 giờ</option><option value="24">18–24 giờ</option><option value="custom">Tùy chọn giờ</option></select></label><label>Sắp xếp<select id="journalOrder"><option value="new">Mới nhất trước</option><option value="old">Cũ nhất trước</option></select></label></div><div id="journalCustom" class="journal-filters" hidden><label>Từ giờ<input type="time" id="journalFrom" value="00:00"></label><label>Đến giờ<input type="time" id="journalTo" value="23:59"></label></div></div><div id="entries"></div></section><section id="tools" data-page="settings" hidden><div class="settings-head"><h2>Cài đặt</h2><small>Chọn một mục để xem và chỉnh sửa</small></div><div class="stack-list"><details id="reportIdentity" class="settings-group settings-stack" hidden>
+<label id="drainInterval" hidden>Đổ hết lần trước lúc<input type="datetime-local" id="drainStart"></label><small id="drainAccountHint"></small></div><label>Lượng mới phát sinh (ml)<input type="number" min="0" step="any" id="outVol"></label><details id="outExtra"><summary>Đặc điểm dịch <small id="outExtraSummary"></small></summary><label>Màu sắc, tính chất<input id="appearance" placeholder="Màu sắc, tính chất..."></label></details></div><div id="stool" hidden><div class="row"><label>Số lần<input id="stoolCount" type="number" min="1" step="1" value="1"></label><label>Lượng phân<select id="stoolQuantity"><option>Chưa đánh giá</option><option>Ít</option><option>Vừa</option><option>Nhiều</option></select></label></div><label>Tính chất<select id="stoolForm"><option>Chưa đánh giá</option><option>1 · Viên cứng rời</option><option>2 · Khối lổn nhổn</option><option>3 · Khuôn có vết nứt</option><option>4 · Khuôn mềm, nhẵn</option><option>5 · Mảnh mềm</option><option>6 · Nhão</option><option>7 · Toàn nước</option></select></label><label>Màu sắc<select id="stoolColor"><option>Chưa đánh giá</option><option>Nâu</option><option>Vàng</option><option>Xanh</option><option>Đen</option><option>Đỏ / có máu</option><option>Trắng / bạc màu</option><option>Khác</option></select></label><label>Ảnh phân (không bắt buộc)<input id="stoolFile" type="file" accept="image/*"></label><div id="stoolPhotoBox" hidden><img id="stoolPreview" alt="Ảnh phân đã chọn"><button type="button" id="removeStoolPhoto">Bỏ ảnh</button></div><small>Ảnh lưu trên thiết bị. Chưa có AI phân tích tự động. Màu và dạng phân cần người chăm xác nhận.</small><div id="stoolAlert" hidden role="status"></div></div><details id="commonExtra"><summary>Ghi chú & độ chính xác <small id="commonExtraSummary"></small></summary><label>Độ chính xác<select id="accuracy"><option>Đo thực tế</option><option>Ước tính</option><option>Chưa đo</option></select></label><label>Ghi chú<textarea id="note" rows="2" placeholder="Dung nạp, thời gian bắt đầu/kết thúc, người ghi..."></textarea></label></details><div class="entryFooter"><div id="entryTotal" role="status"></div><div class="entry-save"><button class="primary" type="submit">Xác nhận &amp; lưu</button><button type="button" id="cancel" hidden>Hủy sửa</button></div></div></form></section><section id="journal" data-page="report"><div class="journal-header"><div class="overview-head"><h2>Nhật ký trong kỳ</h2><span id="journalCount"></span></div><div id="dailyCounts"><span>Ăn <b id="foodN"></b></span><span>Tiểu <b id="urineN"></b></span><span>Đại tiện <b id="stoolN"></b></span></div><div class="journal-filters"><label>Khung giờ<select id="journalWindow"><option value="all">Cả kỳ 24 giờ</option><option value="6">6 giờ đầu kỳ</option><option value="12">6–12 giờ</option><option value="18">12–18 giờ</option><option value="24">18–24 giờ</option><option value="custom">Tùy chọn giờ</option></select></label><label>Sắp xếp<select id="journalOrder"><option value="new">Mới nhất trước</option><option value="old">Cũ nhất trước</option></select></label></div><div id="journalCustom" class="journal-filters" hidden><label>Từ giờ<input type="time" id="journalFrom" value="00:00"></label><label>Đến giờ<input type="time" id="journalTo" value="23:59"></label></div></div><div id="entries"></div></section><section id="tools" data-page="settings" hidden><div class="settings-head"><h2>Cài đặt</h2><small>Chọn một mục để xem và chỉnh sửa</small></div><div class="stack-list"><details id="reportIdentity" class="settings-group settings-stack" hidden>
 <summary><span class="stack-icon" aria-hidden="true">♙</span><span class="stack-heading"><b>Thông tin bệnh nhân</b><small>Tên trên báo cáo 24 giờ và tổng kết</small></span><span class="stack-arrow" aria-hidden="true">›</span></summary>
 <form class="stack-body" id="patientForm">
 <label>Họ và tên bệnh nhân<input id="patientName" maxlength="100" required autocomplete="off" placeholder="Nhập tên để in trên báo cáo A4"></label>
@@ -3354,16 +3351,15 @@ function recordDay(r){
 $('nutrition').before($('journal'));
 // Keep the mobile reading order and let the desktop center column size independently.
 const wideReport=matchMedia('screen and (min-width:1100px) and (min-height:580px)');
-const centerColumn=document.createElement('div'),fluidAnchor=document.createComment('fluid details');
+const centerColumn=document.createElement('div');
 centerColumn.id='centerColumn';centerColumn.dataset.page='report';
-$('fluidDetail').before(fluidAnchor);
 function sizeReport(){
   if(wideReport.matches){
     centerColumn.hidden=$('nutrition').hidden;
     $('nutrition').before(centerColumn);
-    centerColumn.append($('nutrition'),$('fluidDetail'))
+    centerColumn.append($('nutrition'))
   }else if(centerColumn.isConnected){
-    centerColumn.before($('nutrition'));fluidAnchor.after($('fluidDetail'));centerColumn.remove()
+    centerColumn.before($('nutrition'));centerColumn.remove()
   }
 }
 wideReport.addEventListener('change',sizeReport);sizeReport();
@@ -4131,15 +4127,11 @@ function lossRate(){try{let v=localStorage.getItem("fluid-insensible-rate");if(v
   $('lossProjection').textContent=loss===null?'Cập nhật cân nặng để tính hao hụt.':
     'Cân bằng sau hiệu chỉnh: '+signed(I-O-loss)+' ml'+(full===null?'':' · Dự kiến hao hụt cả kỳ: '+fmt(full)+' ml')
 }
-let lossSnapshot=null;function render(){outstandingDrains();renderWeek();renderRx();renderVitals();renderRange();$('reportIdentity').hidden=$('doctorExport').hidden=cloudRole!=='admin';if(cloudRole!=='admin')clearDoctor();let rows=selected();let [a,b]=bounds(),events=journalDoses(a,b);renderNutrition(rows);let {ins,outs,I,O,estimatedOut,unknown}=dailyFluid(rows);$('inTotal').textContent=fmt(I);$('outTotal').textContent=fmt(O);lossSnapshot={I,O,a,b};renderLoss(I,O,a,b);$('period').textContent=`${dateVI(a)} → ${dateVI(b)} • ${rows.length} bản ghi • ${unknown} chưa đo`+(estimatedOut?' · Ra đo thực tế '+fmt(O-estimatedOut)+' ml, ước tính '+fmt(estimatedOut)+' ml':'');let latest=rows.at(-1);$('periodShort').textContent=rows.length+' bản ghi';$('overviewFlow').innerHTML='<div class="flow-track"><i style="width:'+(I+O?I/(I+O)*100:50)+'%"></i><i style="width:'+(I+O?O/(I+O)*100:50)+'%"></i></div>';$('overviewFlow').hidden=I+O===0;
-function sourceLines(map,total,cls,label){let items=Object.entries(map).sort((a,b)=>b[1]-a[1]);return '<div class="clinical-group '+cls+'"><div class="clinical-title"><b>'+label+'</b><strong>'+fmt(total)+' ml</strong></div>'+(items.map(([k,v])=>'<div class="clinical-line"><span>'+esc(k)+'</span><b>'+fmt(v)+'</b></div>').join('')||'<div class="clinical-empty">Chưa có lượng dịch đo được</div>')+'</div>'}
-$('sources').innerHTML=sourceLines(ins,I,'in','↓ Dịch vào')+sourceLines(outs,O,'out','↑ Dịch ra');
-const stools=rows.filter(r=>r.kind==='stool'),lastStool=stools.at(-1);
+let lossSnapshot=null;function render(){outstandingDrains();renderWeek();renderRx();renderVitals();renderRange();$('reportIdentity').hidden=$('doctorExport').hidden=cloudRole!=='admin';if(cloudRole!=='admin')clearDoctor();let rows=selected();let [a,b]=bounds(),events=journalDoses(a,b);renderNutrition(rows);let {I,O,estimatedOut,unknown}=dailyFluid(rows);$('inTotal').textContent=fmt(I);$('outTotal').textContent=fmt(O);lossSnapshot={I,O,a,b};renderLoss(I,O,a,b);$('period').textContent=`${dateVI(a)} → ${dateVI(b)} • ${rows.length} bản ghi • ${unknown} chưa đo`+(estimatedOut?' · Ra đo thực tế '+fmt(O-estimatedOut)+' ml, ước tính '+fmt(estimatedOut)+' ml':'');let latest=rows.at(-1);$('periodShort').textContent=rows.length+' bản ghi';$('overviewFlow').innerHTML='<div class="flow-track"><i style="width:'+(I+O?I/(I+O)*100:50)+'%"></i><i style="width:'+(I+O?O/(I+O)*100:50)+'%"></i></div>';$('overviewFlow').hidden=I+O===0;
+const stools=rows.filter(r=>r.kind==='stool');
 $('foodN').textContent=rows.filter(foodEntry).length+' cữ';
 $('urineN').textContent=rows.filter(r=>r.kind==='out'&&r.outType==='Nước tiểu').length+' lần';
 $('stoolN').textContent=stools.reduce((n,r)=>n+Number(r.stoolCount),0)+' lần';
-$('stoolOverview').hidden=!lastStool;
-$('stoolOverview').textContent=lastStool?['Đại tiện gần nhất '+lastStool.when.slice(11,16),lastStool.stoolForm,lastStool.stoolColor,lastStool.stoolQuantity].filter(x=>x&&x!=='Chưa đánh giá').join(' · '):'';
 let mode=$('journalWindow').value,from=$('journalFrom').value,to=$('journalTo').value;$('journalCustom').hidden=mode!=='custom';const mealMatches=mealProgress(rows,a);
 const timeline=[...rows,...events.filter(r=>!r.confirmationOnly)].sort((x,y)=>x.when.localeCompare(y.when));
 let journalRows=timeline.filter(r=>{if(mode==='all')return true;if(mode==='custom'){let t=r.when.slice(11,16);return !from||!to?true:from<=to?t>=from&&t<=to:t>=from||t<=to}let h=(new Date(r.when)-a)/3600000;return h>=Number(mode)-6&&h<Number(mode)});if($('journalOrder').value==='new')journalRows.reverse();$('entries').innerHTML='';let prevDay='';const {visible,groups}=compactJournalDoses(journalRows,mealMatches,timeline);
@@ -4507,10 +4499,9 @@ input::placeholder,textarea::placeholder{color:#aaa}
   #appMain:has(>#overview:not([hidden]))>section{
     min-width:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere
   }
-  #appMain :is(#journal,#overview,#nutrition,#vitals,#sources) small{
+  #appMain :is(#journal,#overview,#nutrition,#vitals) small{
     font-size:clamp(12px,.78vw,15px);line-height:1.4
   }
-  #appMain #sources p{font-size:clamp(14px,.86vw,17px)}
   #appMain #journal .journal-header{
     position:sticky;top:0;z-index:1;background:#202020;display:flow-root
   }
@@ -4519,7 +4510,6 @@ input::placeholder,textarea::placeholder{color:#aaa}
   #centerColumn:not([hidden]){grid-area:center;display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0}
   #centerColumn>section{margin:0;min-height:0;overflow:auto;scrollbar-width:thin;overflow-wrap:anywhere;padding:clamp(10px,1vw,16px);border-color:#383838}
   #centerColumn #nutrition{flex:1 1 0}
-  #centerColumn #fluidDetail{flex:none;max-height:52%}
   #journal{grid-area:log}
 
   #appMain:has(>#overview:not([hidden]))>section{
@@ -4563,7 +4553,6 @@ input::placeholder,textarea::placeholder{color:#aaa}
   #overview #periodShort{display:none}
   #appMain #weekBar{margin:0 0 3px auto;width:53%;font-size:12px;grid-template-columns:26px 1fr 26px}
   #appMain #weekDays{clear:both}
-  #appMain #stoolOverview{margin-block:4px;padding-block:4px}
   #appMain #overview .metric{padding:4px}
   #appMain #overview .metric strong{display:inline-block;margin:0 4px;font-size:17px}
   #appMain #overview .metric{font-size:11px}
@@ -4743,18 +4732,11 @@ input::placeholder,textarea::placeholder{color:#aaa}
 #editor #mealHours button[aria-pressed=true]{background:#86e5ce;color:#122522;border-color:#86e5ce}
 #mealRx .mealCombo{display:block;margin-top:10px;color:#9de2d1}
 #mealRx .rxRow>small{max-width:none}
-#fluidDetail{container-type:inline-size}
-#fluidDetail h2{margin-bottom:9px}
+#journal .journal-header{container-type:inline-size}
 #dailyCounts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:8px 0;margin-bottom:10px;border-radius:9px;background:#2a2a2a;color:#ccc;font-size:12px;text-align:center}
 #dailyCounts span+span{border-left:1px solid #444}
 #dailyCounts b{display:block;font-size:15px;color:#fff;margin-top:2px}
-#fluidDetail #sources{gap:10px}
-#fluidDetail .clinical-line{padding:5px 0}
-#fluidDetail #stoolOverview{margin:8px 0 0;padding:0;color:#bbb;font-size:12px;overflow-wrap:anywhere}
 @container (min-width:310px){
- #fluidDetail .clinical-title{flex-wrap:wrap;gap:3px;font-size:13px}
- #fluidDetail .clinical-title strong{font-size:14px;margin-left:auto}
- #fluidDetail #sources{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
  #dailyCounts b{display:inline;margin-left:3px;font-size:14px}
 }
 #editor #mealRxCount.hasSkip{float:none;display:block;line-height:1.5;margin-top:4px;color:#ffd19a}

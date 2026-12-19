@@ -245,8 +245,11 @@
 }
 @media(min-width:1100px) and (min-height:580px){
  #appMain:has(>#stockPanel:not([hidden])){height:100dvh;display:flex;flex-direction:column;padding-block:10px 16px;overflow:hidden}
- #appMain #stockPanel:not([hidden]){margin:18px 0 0;min-height:0;overflow:auto;flex:1}
- #stockPanel #whSide{top:0}
+ #appMain #stockPanel:not([hidden]){margin:18px 0 0;min-height:0;overflow:hidden;flex:1;display:flex;flex-direction:column}
+ #whLayout{flex:1;min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch}
+ #stockPanel #whSide{position:static;min-height:0;max-height:100%;align-content:start;overflow-y:auto}
+ #whContent{min-height:0;grid-template-rows:auto auto minmax(0,1fr)}
+ #stockBody{align-self:stretch;min-height:0;overflow:auto;scrollbar-gutter:stable;scroll-padding-top:55px}
  #stockPanel #whSide button,#stockPanel .stockOps button,#stockPanel #whViews button{font-size:17px}
  #stockPanel small,#stockPanel thead th{font-size:16px}
  #stockPanel .whName{font-size:19px}
@@ -258,7 +261,7 @@
  #stockPanel .whName{min-height:30px}
  #stockPanel #whMsg{margin:0}
  #stockPanel h3{margin-top:16px}
- #stockPanel .whActions thead th{position:sticky;top:-22px;z-index:1}
+ #stockPanel #stockBody thead th{position:sticky;top:0;z-index:1}
 }
 @media(min-width:960px) and (max-width:1170px){
  #stockPanel .stockOps button{padding-inline:5px}
@@ -2727,7 +2730,7 @@ function stockGroups(all,group,q){
   function choice(host,label,g,type,count){
     const b=whButton(host,label,()=>{
       $('whGroup').value=g;subGroup=type;renderStock(true);
-      $('stockPanel').scrollTop=0
+      $('stockBody').scrollTop=0
     });
     whNode(b,'strong',String(count));
     b.setAttribute('aria-pressed',String(group===g&&subGroup===type));
@@ -2886,9 +2889,9 @@ function renderStock(refresh=false){
 $('whAdd').onclick=()=>{
   try{whForm(null,localStorage.getItem(stockKey()),'Thêm')}catch{$('whMsg').textContent='Không đọc được bộ nhớ thiết bị.'}
 };
-$('whSearch').oninput=()=>renderStock();
+$('whSearch').oninput=()=>{$('stockBody').scrollTop=0;renderStock()};
 $('whGroup').onchange=()=>{subGroup='';renderStock(true)};
-for(const b of $('whViews').children)b.onclick=()=>{stockMode=b.dataset.mode;subGroup='';$('whGroup').value='';renderStock()};
+for(const b of $('whViews').children)b.onclick=()=>{$('stockBody').scrollTop=0;stockMode=b.dataset.mode;subGroup='';$('whGroup').value='';renderStock()};
 window.addEventListener('storage',e=>{if(e.key===stockKey()||e.key===stockKey()+'-levels')renderStock()});
 function renderRx(){
   dripSyncNotice();

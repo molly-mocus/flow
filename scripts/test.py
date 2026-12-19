@@ -225,6 +225,20 @@ with sync_playwright() as pw:
 }
 """)
             assert not errors and not calls, (errors, calls)
+        if host == "preview.vercel.app":
+            page.goto(url)
+            page.set_viewport_size({"width": 1366, "height": 768})
+            page.evaluate("""()=>{
+              cloudRole='admin';cloudUser={id:'demo'};rxLoaded=true;showRole();tab('stock');
+              const items=Array.from({length:40},(_,i)=>({name:'Test '+i,unit:'hộp',min:1,count:1}));
+              localStorage.setItem(stockKey(),JSON.stringify(items));renderStock(true);
+              const body=$('stockBody'),top=el=>el.getBoundingClientRect().top;
+              const positions=()=>['whStats','whSearch','whViews','whSide','whAdd'].map(id=>top($(id))).join();
+              const before=positions(),row=body.querySelector('tbody tr'),y=top(row);
+              body.scrollTop=400;
+              if(before!==positions()||top(row)>=y||Math.abs(top(body.querySelector('th'))-top(body))>1)
+                throw Error('Desktop stock header moved or rows did not scroll');
+            }""")
         page.close()
     browser.close()
 print("OK: production aliases, preview isolation, login gate, volumes and import")

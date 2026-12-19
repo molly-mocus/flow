@@ -14,7 +14,7 @@ self.addEventListener('notificationclick',event=>{
     const page=windows.find(w=>new URL(w.url).pathname==='/'&&!new URL(w.url).hash);
     if(!page)return self.clients.openWindow('/');
     await page.focus();
-    page.postMessage(event.notification.tag?.startsWith('flow-meal')?'open-meal':'open-rx');
+    page.postMessage(event.notification.tag==='flow-stock'?'open-stock':event.notification.tag?.startsWith('flow-meal')?'open-meal':'open-rx');
   })());
 });
 

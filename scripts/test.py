@@ -148,6 +148,13 @@ with sync_playwright() as pw:
  tab('stock');
  assert($('stockBody').textContent.includes('9 chai quy đổi'),'remaining stock');
  const keyStock=stockKey();
+ $('stockBody').querySelector('.editStock').click();
+ const counts=$('whDialog').querySelectorAll('input');
+ counts[0].value=500;counts[1].value=500;
+ $('whDialog').querySelector('form').requestSubmit();
+ assert(!$('whBadge').hidden&&$('whBadge').textContent==='1','stock threshold inclusive');
+ localStorage.removeItem(keyStock+'-levels');renderStock(true);
+ assert($('whBadge').hidden,'no simulated alerts');
  localStorage.setItem(keyStock,JSON.stringify([{name:'Gạc',unit:'miếng',count:7,min:2}]));
  renderStock();
  assert($('stockBody').textContent.includes('Đầu 7'),'legacy balance');

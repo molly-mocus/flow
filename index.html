@@ -116,14 +116,14 @@
 </form></details>
 <details class="settings-group settings-stack" id="metricsSettings"><summary><span class="stack-icon">⚖</span><span class="stack-heading"><b>Cân nặng &amp; dinh dưỡng</b><small>Cân nặng, mục tiêu kcal và protein</small></span><span class="stack-arrow" aria-hidden="true">›</span></summary><div class="stack-body"><div class="settings-notice"><b id="weightCurrent">Chưa cập nhật</b><small id="targetCurrent">Chưa đặt mục tiêu kcal</small></div><div class="row"><label>Ngày hiệu lực<input id="metricsDay" type="date"></label><label>Giờ cân (Việt Nam)<input id="weightTime" type="time"></label></div><div class="row"><label>Cân nặng hiện tại (kg)<input id="weightKg" type="number" min="1" max="500" step="0.1" placeholder="Cân thực tế"></label><label>Cân nặng mục tiêu (kg)<input id="goalWeightKg" type="number" min="1" max="500" step="0.1" placeholder="Mục tiêu"></label></div><label>Cách tính năng lượng<select id="targetMode"><option value="auto">Tự tính theo cân nặng</option><option value="manual">Nhập kcal theo chỉ định</option></select></label><div id="autoTargetFields"><label>Cân nặng dùng tính<select id="weightBasis"><option value="current">Cân nặng hiện tại</option><option value="goal">Cân nặng mục tiêu (nếu được chỉ định)</option></select></label><label>Hệ số năng lượng (kcal/kg/ngày)<input id="kcalPerKg" type="number" min="1" max="100" step="any" placeholder="Theo chỉ định bác sĩ"></label></div><label id="manualTargetField" hidden>Mục tiêu (kcal/ngày)<input id="energyTarget" type="number" min="1" max="20000" step="any" placeholder="Theo chỉ định"></label><label>Hệ số protein (g/kg/ngày, nếu có chỉ định)<input id="proteinPerKg" type="number" min="0.1" max="10" step="any" placeholder="Theo chỉ định"></label><div class="settings-notice"><small>Năng lượng mục tiêu tính được</small><b id="autoEnergyResult">— kcal/ngày</b><small id="proteinTargetResult"></small><small id="weightRate" class="muted"></small></div><button type="button" id="saveMetrics" class="primary">Lưu cân nặng và mục tiêu</button><details class="batch-panel"><summary>Lịch sử cập nhật</summary><div id="weightChart"></div><div id="metricsHistory"></div></details><small>Hệ số và cân nặng tính toán cần được nhân viên y tế xác nhận, đặc biệt khi hậu phẫu hoặc có biến động dịch. Không tự tăng lượng nuôi ăn theo mục tiêu này.</small></div></details><details class="settings-group settings-stack" id="fluidSettings"><summary><span class="stack-icon">≈</span><span class="stack-heading"><b>Cân bằng dịch</b><small>Hệ số hao hụt vô hình</small></span><span class="stack-arrow" aria-hidden="true">›</span></summary><div class="stack-body"><label>Hệ số hao hụt vô hình (ml/kg/giờ)<input id="lossRate" type="number" min="0" max="5" step="0.1" value="0.5"></label><small>Ước tính mặc định 0,5; chỉ chỉnh theo nhân viên y tế. Hệ số tùy chỉnh lưu trên thiết bị này. Không cộng lại mồ hôi thông thường.</small></div></details><details class="settings-group settings-stack" id="sessionSettings"><summary><span class="stack-icon">↻</span><span class="stack-heading"><b>Tài khoản &amp; đồng bộ</b><small>Đăng nhập, trạng thái realtime</small></span><span class="stack-arrow" aria-hidden="true">›</span></summary><div class="stack-body"><div class="accountbar"><span id="accountLabel"></span><button id="refreshCloud" type="button">Làm mới</button><button id="logoutBtn" type="button">Đăng xuất</button></div><small id="cloudStatus" role="status"></small><small id="liveStatus" role="status" style="display:block"></small></div></details><details class="settings-group settings-stack" id="sharingSettings"><summary><span class="stack-icon">♙</span><span class="stack-heading"><b>Quyền truy cập</b><small>Chia sẻ và lịch sử truy cập</small></span><span class="stack-arrow" aria-hidden="true">›</span></summary><div class="stack-body"><div class="settings-notice"><b id="ownerEmail"></b><small>Quản trị viên · dữ liệu đồng bộ riêng tư</small></div><label>Email người xem<input id="inviteEmail" type="email" placeholder="email@example.com"></label><button type="button" id="inviteBtn">Cấp quyền chỉ xem</button><div id="memberList"></div><button id="copyShare" type="button">Sao chép link đăng nhập</button><details class="batch-panel"><summary>Lịch sử đăng nhập và truy cập</summary><div id="accessList"></div></details><details class="batch-panel"><summary>Thay đổi bản ghi</summary><div id="changeList"></div></details></div></details><details class="settings-group settings-stack" id="linkManager"><summary><span class="stack-icon">↗</span><span class="stack-heading"><b>Link báo cáo</b><small>Kiểm tra hạn và thu hồi link đã chia sẻ</small></span><span class="stack-arrow">›</span></summary><div class="stack-body" id="linkList"></div></details><details class="settings-group settings-stack" id="reportSettings"><summary><span class="stack-icon">▤</span><span class="stack-heading"><b>Dữ liệu &amp; báo cáo</b><small>Xuất, in và khôi phục dữ liệu</small></span><span class="stack-arrow" aria-hidden="true">›</span></summary><div class="stack-body"><button type="button" id="csv" class="settings-item"><span class="setting-icon">↓</span><span><b>Xuất CSV</b><small>Bảng dữ liệu kỳ đang chọn</small></span><span>›</span></button><button type="button" id="backup" class="settings-item"><span class="setting-icon">↓</span><span><b>Sao lưu nhật ký</b><small>JSON gồm ảnh, không gồm công thức, kế hoạch và chỉ số</small></span><span>›</span></button><button type="button" onclick="print()" class="settings-item"><span class="setting-icon">▤</span><span><b>In báo cáo</b><small>Bản tổng quan và nhật ký</small></span><span>›</span></button><label class="settings-item restore-label"><span class="setting-icon">↑</span><span><b>Nhập nhật ký JSON</b><small>Thêm bản ghi chưa có, không ghi đè</small></span><span>›</span><input type="file" id="restore" accept=".json"></label></div></details><details class="settings-group settings-stack" id="storageSettings"><summary><span class="stack-icon">▣</span><span class="stack-heading"><b>Lưu trữ</b><small>Nhật ký cũ trên thiết bị</small></span><span class="stack-arrow" aria-hidden="true">›</span></summary><div class="stack-body"><div class="settings-notice"><b>Đồng bộ Supabase</b><small>Nhập dữ liệu cũ chỉ khi anh xác nhận. Các bản ghi đã có trên máy chủ không bị ghi đè khi nhập.</small><button type="button" id="importLocal">Nhập nhật ký cũ từ máy này</button><button type="button" id="backupLocal">Sao lưu dữ liệu cũ trên máy</button></div></div></details></div></section><section data-page="stock" id="stockPanel" hidden>
   <div class="whHead"><h2>Kho vật tư</h2><button type="button" class="primary" id="whAdd">＋ Thêm mặt hàng</button></div>
-  <small>Vật tư nhập tay lưu trên trình duyệt này. Thuốc và dịch truyền dùng tồn đầu giả lập.</small>
+  <small>Số kiểm kê và ngưỡng mua lưu trên thiết bị này. Thuốc chưa kiểm kê dùng tồn giả lập.</small>
   <div id="whStats"></div>
-  <div class="whFilters"><input type="search" id="whSearch" placeholder="Tìm tên, quy cách…" aria-label="Tìm vật tư">
+  <div id="whLayout"><aside id="whSide"></aside><div id="whContent"><div class="whFilters"><input type="search" id="whSearch" placeholder="Tìm tên, quy cách…" aria-label="Tìm vật tư">
     <select id="whGroup" aria-label="Nhóm mặt hàng"><option value="">Tất cả nhóm</option><option>Đồ sinh hoạt</option><option>Vật tư y tế</option><option>Dinh dưỡng</option><option>Khác</option><option>Thuốc</option><option>Dịch truyền</option></select>
   </div>
   <div id="whViews"><button data-mode="all">Tồn kho</button><button data-mode="buy">Cần mua</button><button data-mode="history">Sổ kho</button></div>
-  <small id="whMsg" role="status"></small>
-  <div id="stockBody"></div>
+  <div id="whTypes"></div><small id="whMsg" role="status"></small>
+  <div id="stockBody"></div></div></div>
 </section>
 <dialog id="whDialog" aria-labelledby="whHeading"></dialog>
 <style>
@@ -167,8 +167,69 @@
   #appMain:has(>#stockPanel:not([hidden])){max-width:1050px}
   #appMain #stockPanel{margin-top:55px}
 }
+#stockPanel :is(table,button,select,input),#whDialog :is(input,button,label,select,p){font-size:16px}
+#stockPanel small,#whDialog small,#stockPanel thead th{font-size:14px;line-height:1.45}
+#stockPanel h2{font-size:24px}
+#stockPanel h3,#whDialog h3{font-size:19px}
+#stockPanel button,#whDialog button{min-height:44px}
+#stockPanel .whName{font-size:17px}
+#stockPanel .stockOps{width:28%;text-align:right}
+#stockPanel .stockOps button{font-size:15px;padding:7px 10px;margin:2px}
+#stockPanel .stockOps .editStock{color:#94e8d6;border-color:#518579}
+#stockPanel .whBalance{font-weight:700;color:#87e2ce}
+#stockPanel .whLow .whBalance{color:#ffbe79}
+#stockPanel .whHead h2{white-space:nowrap}
+#stockPanel .whFilters{grid-template-columns:1fr}
+#whSide{display:none}
+#whTypes{display:flex;gap:6px;flex-wrap:wrap}
+#whTypes button[aria-pressed=true],#whSide button[aria-pressed=true]{background:#234139;color:#9cf1df;border-color:#559886}
+#whBadge{color:#ffd8a1;font-size:14px;font-weight:700}
+#stockPanel [hidden]{display:none!important}
+#whDialog .whPair{grid-template-columns:1fr 1fr}
+#whDialog .whPair input{width:100%;min-width:0}
+#whDialog button{margin:3px}
+#whDialog .whHead{position:sticky;top:-18px;background:#202322;padding:8px 0}
+#stockPanel .whActions tr>*:first-child{width:32%}
+@media(max-width:959px){
+ #stockPanel .whActions tr{display:grid;grid-template-columns:40% 19% 23% 18%;align-items:stretch}
+ #stockPanel .whActions tr>*:first-child{width:auto}
+ #stockPanel .whActions thead .stockOps{display:none}
+ #stockPanel .whActions td,#stockPanel .whActions tbody th{border-bottom:0}
+ #stockPanel .whActions td.stockOps{grid-column:1/-1;display:flex;width:auto;gap:5px;padding:0 0 10px;border-bottom:1px solid #444}
+ #stockPanel .stockOps button{flex:1;margin:0}
+ #stockPanel .whHead h2{font-size:20px}
+ #stockPanel #whAdd{font-size:15px}
+ #stockPanel thead th{font-size:13px}
+ #whStats div{padding:8px}
+}
+@media(min-width:960px){
+ #appMain:has(>#stockPanel:not([hidden])){max-width:1540px;width:100%;padding-inline:24px}
+ #appMain #stockPanel{padding:22px 26px}
+ #whLayout{display:grid;grid-template-columns:clamp(205px,18vw,265px) minmax(0,1fr);gap:26px;align-items:start}
+ #whSide{display:grid;gap:6px;position:sticky;top:75px}
+ #whSide button{display:flex;justify-content:space-between;align-items:center;text-align:left;padding:12px}
+ #whSide strong{font-size:15px}
+ #whGroup{display:none}
+ #stockPanel .whFilters{margin:0}
+ #whContent{min-width:0}
+ #stockPanel #whStats{gap:12px;margin:18px 0 24px}
+ #whStats div{display:flex;justify-content:space-between;align-items:center;padding:14px 20px}
+ #whStats strong{font-size:28px}
+ #stockPanel #whStats small,#stockPanel table,#stockPanel .whName{font-size:17px}
+ #stockPanel th,#stockPanel td{padding:13px 8px}
+ #stockPanel tbody td{font-size:18px}
+ #stockPanel #whViews{max-width:580px}
+ #stockPanel .whHead h2{font-size:28px}
+ #stockPanel h3{margin-top:26px}
+ #stockPanel .whFilters input{max-width:560px}
+}
+@media(min-width:960px) and (max-width:1170px){
+ #stockPanel .stockOps button{padding-inline:5px}
+ #appMain #stockPanel{padding:16px}
+ #whLayout{gap:12px}
+}
 </style>
-</main><nav class="tabs" id="appTabs" aria-label="Điều hướng" hidden><button type="button" data-tab="report"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Tổng quan</button><button type="button" data-tab="entry"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>Ghi nhận</button><button type="button" data-tab="stock" hidden><svg viewBox="0 0 24 24"><path d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"/></svg>Vật tư</button><button type="button" data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg>Cài đặt</button></nav><script>
+</main><nav class="tabs" id="appTabs" aria-label="Điều hướng" hidden><button type="button" data-tab="report"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Tổng quan</button><button type="button" data-tab="entry"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>Ghi nhận</button><button type="button" data-tab="stock" hidden><svg viewBox="0 0 24 24"><path d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"/></svg>Vật tư <span id="whBadge" hidden></span></button><button type="button" data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg>Cài đặt</button></nav><script>
 const $=id=>document.getElementById(id), key='fluid-tracker-v1', groups=['Bổ sung điện giải','Tim mạch','An thần','Men tiêu hóa','Men tụy','Kháng sinh','Giảm đau','Hô hấp','Tiết niệu','Khác']; let records=[],edit=null,manualTime=false;let patientMetrics={},metricsDraftDay='',nutritionPlans={},planDraftDay='',nutritionBatches={},batchDraftDay='',cloudSession=null,cloudRole='',cloudBusy=false,cloudGeneration=0,cloudUser=null,refreshing=null;// The browser shapes Vietnamese text. Reuse the exact preview bytes for each A4 page.
 function doctorPdf(images){
   const chunks=[],offsets=[0],encoder=new TextEncoder();
@@ -884,6 +945,20 @@ $('overview').insertAdjacentHTML('beforeend',`
 <button type="button" id="rxUndo">Hủy xác nhận</button></form>
 <small id="rxError" role="status"></small></div>`);
 $('appMain').insertAdjacentHTML('beforeend','<div id="dripDue" role="alert" hidden><span></span><button type="button">Đã xem</button></div><div id="rxAlert" hidden><button id="rxOpen"></button><button id="rxDismiss" aria-label="Ẩn nhắc">×</button></div>');
+const desktopAlerts=matchMedia('(hover:hover) and (pointer:fine), (min-width:960px)');
+const bell=document.createElement('details');
+bell.id='desktopBell';
+bell.innerHTML='<summary>🔔 Nhắc việc</summary>';
+$('appMain').append(bell);
+function placeAlerts(){
+  bell.open=false;
+  (desktopAlerts.matches?bell:$('appMain')).append($('dripDue'),$('rxAlert'))
+}
+placeAlerts();
+desktopAlerts.addEventListener('change',placeAlerts);
+bell.addEventListener('click',e=>{if(e.target.closest('button'))bell.open=false});
+document.addEventListener('click',e=>{if(!bell.contains(e.target))bell.open=false});
+
 $('metricsSettings').insertAdjacentHTML('beforebegin',`
 <details class="settings-group settings-stack" id="rxSettings">
 <summary><span class="stack-icon">◷</span><span class="stack-heading"><b>Thuốc định kỳ</b><small>Lịch uống, truyền và nhắc xác nhận</small></span><span class="stack-arrow">›</span></summary>
@@ -971,7 +1046,7 @@ function clearRx(){
   $('rxPlans').querySelectorAll('.justSaved').forEach(c=>{c.querySelector('[role=status]')?.remove();c.classList.remove('justSaved')});
   $('dripSync').replaceChildren();
   $('dripEditor')?.close();
-  stockDialog.close();stockDialog.replaceChildren();stockSnapshot='';stockMode='all';$('whGroup').value=$('whSearch').value=$('whMsg').textContent='';$('whStats').replaceChildren();$('stockPanel').hidden=true;$('stockBody').replaceChildren();
+  $('whBadge').hidden=true;$('whTypes').replaceChildren();$('whSide').replaceChildren();stockDialog.close();stockDialog.replaceChildren();stockSnapshot='';stockMode='all';subGroup='';$('whGroup').value=$('whSearch').value=$('whMsg').textContent='';$('whStats').replaceChildren();$('stockPanel').hidden=true;$('stockBody').replaceChildren();
   rxRows=[];rxDraft=rxEditing=null;rxLoaded=false;rxSent.clear();rxDismissed='';closeRxNotice();
   $('dripDue').hidden=$('rxAlert').hidden=$('rxForm').hidden=$('rxEdit').hidden=true;
   rxPending(false);$('rxDone').textContent='';$('rxCreate').hidden=false;$('rxPlans').hidden=false;$('rxItems').replaceChildren();$('rxForm').reset();$('rxEdit').reset();$('rxSettings').open=false;
@@ -2304,7 +2379,7 @@ function stockUsage(day){
     const key=JSON.stringify([infusion(p),label,unit]);
     if(!items.has(key)){
       const pack=stockPack(p,unit);
-      items.set(key,{iv:infusion(p),label,unit,pack,initial:pack.initial,used:0,estimated:0,logs:[]})
+      items.set(key,{type:p.category?.replace(/^Truyền · /,"")||"Khác",iv:infusion(p),label,unit,pack,initial:pack.initial,used:0,estimated:0,logs:[]})
     }
     if(!r)return;
     const item=items.get(key),qty=actual?+r.ml:match?+match[1]/+(match[2]||1):1;
@@ -2361,7 +2436,7 @@ function whButton(parent,text,fn,cls=''){
 }
 function stockItems(raw){
   return JSON.parse(raw??'[]').map(r=>{
-    if(!r.name||!r.unit||!Number.isSafeInteger(r.count)||!Number.isSafeInteger(r.min))throw Error();
+    if(!r.name||!r.unit||!Number.isSafeInteger(r.count)||r.min!==null&&!Number.isSafeInteger(r.min))throw Error();
     return {group:'Vật tư y tế',opening:r.count,moves:[],...r}
   })
 }
@@ -2405,9 +2480,12 @@ function whForm(item,raw,action){
       const pair=whNode(form,'div','','whPair');
       unit=field(pair,'Đơn vị');unit.placeholder='hộp, cuộn…';
       count=field(pair,'Tồn đầu','',true)
-    }else whNode(form,'small','Đơn vị cố định theo sổ kho · '+item.unit);
+    }else{
+      whNode(form,'small','Còn '+item.count+' '+item.unit+' · Đơn vị cố định theo sổ kho');
+      whButton(form,'Chỉnh số lượng bằng kiểm kê',()=>whForm(item,raw,'Kiểm kê'))
+    }
     const limits=whNode(form,'div','','whPair');
-    min=field(limits,'Nhắc mua khi còn',item?.min??0,true);
+    min=field(limits,'Nhắc mua khi còn',item?item.min??'':0,true);min.required=false;min.placeholder='Trống để tắt';
     target=field(limits,'Muốn dự trữ',item?.target??'',true);
     target.required=false;target.placeholder='Tùy chọn';
     whNode(form,'small','Khi tồn bằng hoặc dưới ngưỡng, số cần mua bằng mức dự trữ trừ tồn hiện tại.')
@@ -2430,10 +2508,10 @@ function whForm(item,raw,action){
       const n=count?.valueAsNumber;
       if(count&&!Number.isSafeInteger(n))return fail('Nhập số nguyên hợp lệ.');
       if(setup){
-        const title=name.value.trim(),limit=min.valueAsNumber,goal=target.value===''?null:target.valueAsNumber;
+        const title=name.value.trim(),limit=min.value===''?null:min.valueAsNumber,goal=limit===null||target.value===''?null:target.valueAsNumber;
         if(!title||(!edit&&!unit.value.trim()))return fail('Nhập tên và đơn vị.');
         if(rows.some(r=>r!==row&&stockNorm(r.name)===stockNorm(title)))return fail('Đã có mặt hàng này.');
-        if(!Number.isSafeInteger(limit)||goal!==null&&(!Number.isSafeInteger(goal)||goal<=limit))return fail('Mức dự trữ cần cao hơn ngưỡng nhắc mua.');
+        if(limit!==null&&!Number.isSafeInteger(limit)||goal!==null&&(!Number.isSafeInteger(goal)||limit===null||goal<=limit))return fail('Mức dự trữ cần cao hơn ngưỡng nhắc mua.');
         Object.assign(row,{name:title,group:group.value,min:limit,target:goal});
         if(!edit){
           Object.assign(row,{unit:unit.value.trim(),opening:n,count:n});
@@ -2458,7 +2536,7 @@ function whDetails(r,raw){
   const host=stockDialog;
   if(r.auto){
     if(r.unit!=='lượt'){
-      whNode(host,'p','Tồn đầu giả lập '+stockQuantity(r,r.initial)+' · Còn '+stockQuantity(r,r.count));
+      whNode(host,'p',(r.saved?'Kiểm kê '+endClock(r.saved.at)+' · ':'Tồn đầu giả lập ')+stockQuantity(r,r.initial)+' · Còn '+stockQuantity(r,r.count));
       if(r.estimated)whNode(host,'small',stockFormat(r.estimated)+' '+r.unit+' tạm tính theo lịch truyền.')
     }else whNode(host,'small','Chưa quy đổi được liều. Chỉ đếm số lượt.');
     const {slug,size,name,perBox}=r.pack;
@@ -2471,7 +2549,7 @@ function whDetails(r,raw){
     for(const log of [...r.logs].sort().reverse())whNode(host,'div',log,'whLog')
   }else{
     whNode(host,'p',r.group+' · Còn '+r.count+' '+r.unit);
-    whNode(host,'small','Tồn đầu '+r.opening+' · Ngưỡng mua '+r.min+(r.target?' · Dự trữ '+r.target:''));
+    whNode(host,'small','Tồn đầu '+r.opening+(r.min==null?' · Tắt nhắc mua':' · Ngưỡng mua '+r.min)+(r.target?' · Dự trữ '+r.target:''));
     for(const a of ['Nhập','Đã dùng','Kiểm kê','Sửa'])whButton(host,a,()=>whForm(r,raw,a));
     whNode(host,'h4','Lịch sử trên thiết bị');
     if(!r.moves.length)whNode(host,'small','Số dư chuyển từ phiên bản trước.');
@@ -2486,39 +2564,138 @@ function whDetails(r,raw){
     })
   }
 }
+function stockRef(m){return JSON.stringify([m.iv,m.label,m.unit])}
+function stockSettings(key){return JSON.parse(localStorage.getItem(key+'-levels')||'{}')}
+function whAuto(r){
+  const key=stockKey(),ref=stockRef(r),prior=stockSettings(key)[ref];
+  whOpen('Sửa tồn · '+r.name);
+  const form=whNode(stockDialog,'form');
+  whNode(form,'small','Chỉ chỉnh kho trên thiết bị này. Lịch thuốc và liều dùng không thay đổi.');
+  const pack=r.pack.size;
+  const basis=whNode(whNode(form,'label','Đơn vị nhập'),'select');
+  basis.add(new Option(r.unit,'1'));
+  if(pack>1)basis.add(new Option(r.pack.name+' ('+pack+' '+r.unit+')',String(pack)));
+  const inputs=[];
+  function add(title,value,required){
+    const field=whNode(whNode(form,'label',title),'input');
+    field.type='number';field.required=required;field.min=0;field.step='any';field.inputMode='decimal';
+    field.value=value??'';inputs.push(field);return field
+  }
+  const current=add('Tồn thực tế hiện tại',prior?Math.max(0,r.count):null,true);
+  const threshold=add('Nhắc mua khi còn (để trống để tắt)',prior?.min,false);
+  const target=add('Mức muốn dự trữ (tùy chọn)',prior?.target,false);
+  let scale=1;
+  basis.onchange=()=>{
+    const next=Number(basis.value);
+    for(const input of inputs)if(input.value!=='')input.value=Number((input.valueAsNumber*scale/next).toFixed(8));
+    scale=next
+  };
+  const error=whNode(form,'small');error.role='alert';
+  whNode(form,'button','Lưu tồn và cảnh báo','primary').type='submit';
+  form.onsubmit=e=>{
+    e.preventDefault();
+    if(!threshold.value)target.value="";
+    const [count,min,goal]=inputs.map(f=>f.value===''?null:Number((f.valueAsNumber*scale).toFixed(5)));
+    if(count==null||[count,min,goal].some(n=>n!=null&&(!Number.isFinite(n)||n<0||n>Number.MAX_SAFE_INTEGER))||goal!=null&&(min==null||goal<=min)){
+      error.textContent='Kiểm tra số tồn. Mức dự trữ cần cao hơn ngưỡng nhắc mua.';return
+    }
+    try{
+      const levels=stockSettings(key),live=stockUsage(rxToday()).find(m=>stockRef(m)===ref);
+      if(key!==stockKey()||!rxLoaded||live?.used!==r.totalUsed||JSON.stringify(prior)!==JSON.stringify(levels[ref])){
+        error.textContent='Dữ liệu đã đổi. Đóng và mở lại mặt hàng.';return
+      }
+      levels[ref]={count,min,target:goal,base:live.used,at:Date.now()};
+      localStorage.setItem(key+'-levels',JSON.stringify(levels));
+      stockDialog.close();renderStock(true)
+    }catch{error.textContent='Không lưu được trên thiết bị này.'}
+  }
+}
+let subGroup='';
+function stockGroups(all,group,q){
+  const side=$('whSide'),types=$('whTypes');
+  side.replaceChildren();types.replaceChildren();
+  whNode(side,'b','Nhóm mặt hàng');
+  for(const opt of $('whGroup').options){
+    const rows=all.filter(r=>!opt.value||r.group===opt.value);
+    const b=whButton(side,opt.textContent,()=>{
+      $('whGroup').value=opt.value;subGroup='';renderStock(true)
+    });
+    whNode(b,'strong',String(rows.length));
+    b.setAttribute('aria-pressed',String(opt.value===group))
+  }
+  const keys=[...new Set(all.filter(r=>r.group===group&&r.type).map(r=>r.type))].sort((a,b)=>a.localeCompare(b,'vi'));
+  if(!keys.includes(subGroup))subGroup='';
+  if(keys.length)for(const type of ['',...keys]){
+    const b=whButton(types,type||'Tất cả',()=>{subGroup=type;renderStock(true)});
+    b.setAttribute('aria-pressed',String(type===subGroup))
+  }
+}
+function stockNotice(key,buy){
+  if(!rxLoaded||!rxOptedIn()||window.Notification?.permission!=='granted')return;
+  const cache=key+'-notified';
+  try{
+    const seen=JSON.parse(localStorage.getItem(cache)||'[]');
+    const ids=buy.map(r=>r.auto?stockRef(r):'item:'+r.name);
+    if(ids.some(id=>!seen.includes(id))){
+      const title='Flow · Cần mua',opts={tag:'flow-stock',body:ids.length+' mặt hàng đã tới ngưỡng nhắc mua. Mở Vật tư để xem.'};
+      if(navigator.serviceWorker){
+        navigator.serviceWorker.register('/rx-worker.js').then(()=>navigator.serviceWorker.ready)
+          .then(reg=>reg.showNotification(title,opts)).catch(()=>{})
+      }else new Notification(title,opts)
+    }
+    localStorage.setItem(cache,JSON.stringify(ids))
+  }catch{}
+}
 function renderStock(refresh=false){
   const box=$('stockBody'),key=stockKey();
   if(!key){
+    $('whBadge').hidden=true;$('whSide').replaceChildren();$('whTypes').replaceChildren();subGroup='';
     box.replaceChildren();stockSnapshot='';$('whStats').replaceChildren();
     stockDialog.close();stockDialog.replaceChildren();return
   }
-  if($('stockPanel').hidden)return;
-  let raw,manual;
+  let raw,manual,levels;
   try{
-    raw=localStorage.getItem(key);manual=stockItems(raw)
+    raw=localStorage.getItem(key);manual=stockItems(raw);levels=stockSettings(key)
   }catch{
     box.replaceChildren();$('whMsg').textContent='Không đọc được kho trên thiết bị.';return
   }
   const meds=rxLoaded?stockUsage(rxToday()):[];
   const group=$('whGroup').value,q=stockNorm($('whSearch').value);
-  const snapshot=JSON.stringify([key,raw,meds,rxLoaded,stockMode,q,group]);
+  const auto=meds.map(m=>{
+    const saved=levels[stockRef(m)];
+    const used=saved?Number((m.used-saved.base).toFixed(5)):m.used;
+    const initial=saved?saved.count:m.initial;
+    return {...m,auto:true,totalUsed:m.used,used,initial,saved,min:saved?.min,target:saved?.target,name:m.label,
+      group:m.iv?'Dịch truyền':'Thuốc',count:Number((initial-used).toFixed(5))}
+  });
+  const low=r=>r.min!=null&&r.count<=r.min;
+  const all=[...manual,...auto],buy=all.filter(low);
+  $('whBadge').textContent=String(buy.length);$('whBadge').hidden=!buy.length;
+  stockNotice(key,buy);
+  if($('stockPanel').hidden)return;
+  const snapshot=JSON.stringify([key,raw,levels,meds,rxLoaded,stockMode,q,group,subGroup]);
   if(!refresh&&stockSnapshot===snapshot)return;
   stockSnapshot=snapshot;
   const stats=$('whStats');
   stats.replaceChildren();box.replaceChildren();
-  const low=r=>!r.auto&&r.count<=r.min;
-  const buy=manual.filter(low);
-  for(const [label,count] of [['Nhập tay',manual.length],['Cần mua',buy.length],['Hết hàng',manual.filter(r=>!r.count).length]]){
+
+  const available=stockMode==='buy'?buy:stockMode==='history'?manual:all;
+  stockGroups(available,group,q);
+  const filtered=available.filter(r=>(!group||r.group===group)&&(!subGroup||subGroup===r.type)&&stockNorm(r.name+' '+(r.type||'')).includes(q));
+  const scoped=all.filter(r=>(!group||r.group===group)&&(!subGroup||subGroup===r.type)&&stockNorm(r.name+' '+(r.type||'')).includes(q));
+  for(const [label,count] of [['Mặt hàng',scoped.length],['Cần mua',scoped.filter(low).length],['Hết hàng',scoped.filter(r=>(!r.auto||r.saved)&&r.count<=0).length]]){
     const cell=whNode(stats,'div');whNode(cell,'small',label);whNode(cell,'strong',count)
   }
   for(const b of $('whViews').children)b.setAttribute('aria-pressed',String(b.dataset.mode===stockMode));
-  const auto=meds.map(m=>({...m,auto:true,name:m.label,group:m.iv?'Dịch truyền':'Thuốc',count:m.initial-m.used}));
-  const filtered=[...manual,...auto].filter(r=>(!group||r.group===group)&&stockNorm(r.name).includes(q));
   function table(title,headers){
     whNode(box,'h3',title);
     const table=whNode(box,'table');table.setAttribute('aria-label',title);
     const head=whNode(whNode(table,'thead'),'tr');
     for(const h of headers)whNode(head,'th',h).scope='col';
+    if(stockMode==='all'){
+      table.className='whActions';
+      whNode(head,'th','Thao tác','stockOps').scope='col'
+    }
     return whNode(table,'tbody')
   }
   function line(body,r,values,subtitle){
@@ -2529,6 +2706,16 @@ function renderStock(refresh=false){
     whNode(th,'small',subtitle);
     tr.onclick=e=>{if(!e.target.closest('button'))open()};
     for(const v of values)whNode(tr,'td',typeof v==='number'?stockFormat(v):v);
+    tr.lastChild.className='whBalance';
+    if(stockMode==='all'){
+      const ops=whNode(tr,'td','','stockOps');
+      if(r.auto){
+        if(r.unit!=='lượt')whButton(ops,'Sửa tồn',()=>whAuto(r),'editStock');
+        whButton(ops,'Chi tiết',open)
+      }else{
+        for(const a of ['Nhập','Đã dùng','Sửa'])whButton(ops,a,()=>whForm(r,raw,a),a==='Sửa'?'editStock':'')
+      }
+    }
     return tr
   }
   $('whMsg').textContent=stockMode==='buy'?'Chỉ tính vật tư có số tồn thực tế.':stockMode==='history'?'Nhật ký nhập, dùng và kiểm kê trên thiết bị.':'Chạm tên mặt hàng để xem chi tiết hoặc ghi nhập, dùng.';
@@ -2543,14 +2730,14 @@ function renderStock(refresh=false){
       const rows=filtered.filter(r=>r.group===category&&(stockMode!=='buy'||low(r))).sort((a,b)=>Number(low(b))-Number(low(a))||a.name.localeCompare(b.name,'vi'));
       if(!rows.length)continue;
       const simulated=rows[0].auto;
-      const body=table(category+(simulated?' · Tồn giả lập':''),stockMode==='buy'?['Mặt hàng','Còn','Dự trữ','Mua thêm']:simulated?['Mặt hàng','Đầu kỳ','Đã dùng','Còn']:['Mặt hàng','Nhập','Đã dùng','Còn']);
+      const body=table(category+' · '+rows.length,stockMode==='buy'?['Mặt hàng','Còn','Dự trữ','Mua thêm']:simulated?['Mặt hàng','Đầu kỳ','Đã dùng','Còn']:['Mặt hàng','Nhập','Đã dùng','Còn']);
       for(const r of rows){
         if(stockMode==='buy'){
           line(body,r,[r.count,r.target??'—',r.target?r.target-r.count:'Chưa đặt'],r.unit+' · Ngưỡng '+r.min);
         }else if(r.auto){
           const unknown=r.unit==='lượt';
-          const tr=line(body,r,[unknown?'—':r.initial,r.used,unknown?'—':r.count],r.unit+(r.estimated?' · Tạm tính':''));
-          if(!unknown&&r.count<=r.initial/5)tr.className='whLow';
+          const tr=line(body,r,[unknown?'—':r.initial,r.used,unknown?'—':r.count],r.type+' · '+r.unit+(unknown?'':r.saved?' · Đã kiểm kê':' · Giả lập')+(r.estimated?' · Tạm tính':''));
+          if(low(r))whNode(tr.firstChild,'small','Cần mua · Ngưỡng '+r.min+' '+r.unit);
           if(!unknown&&r.pack.size)whNode(tr.firstChild,'small',stockQuantity(r,r.count))
         }else{
           const total=a=>r.moves.filter(m=>m.action===a).reduce((v,m)=>v+Math.abs(m.delta),0);
@@ -2569,8 +2756,8 @@ $('whAdd').onclick=()=>{
   try{whForm(null,localStorage.getItem(stockKey()),'Thêm')}catch{$('whMsg').textContent='Không đọc được bộ nhớ thiết bị.'}
 };
 $('whSearch').oninput=$('whGroup').onchange=()=>renderStock();
-for(const b of $('whViews').children)b.onclick=()=>{stockMode=b.dataset.mode;renderStock()};
-window.addEventListener('storage',e=>{if(e.key===stockKey())renderStock()});
+for(const b of $('whViews').children)b.onclick=()=>{stockMode=b.dataset.mode;subGroup='';$('whGroup').value='';renderStock()};
+window.addEventListener('storage',e=>{if(e.key===stockKey()||e.key===stockKey()+'-levels')renderStock()});
 function renderRx(){
   dripSyncNotice();
   renderStock();
@@ -2691,6 +2878,9 @@ async function rxNotify(msg,meal=false,test=false,finish=false){
   rxNotice.onclick=()=>{window.focus();$('rxOpen').click();rxNotice.close()}
 }
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{
+  if(e.data==='open-stock'&&stockKey()){
+    tab('stock');$('whSearch').value='';$('whViews').querySelector('[data-mode=buy]').click()
+  }
   if(e.data==='open-meal'&&cloudRole){selectReportDay(rxToday());tab('report');$('nutrition').scrollIntoView()}
   if(e.data==='open-rx'&&cloudRole)$('rxOpen').click()
 });
@@ -2812,7 +3002,7 @@ async function togglePush(upgrade){
       localStorage.removeItem('flow-rx-notify');closeRxNotice();rxToggleLabel();
       $('rxPermission').textContent='Đã tắt thông báo trên máy này.';return
     }
-    if(iosDevice||chromePush){
+    if(iosDevice||upgrade||(chromePush&&!desktopAlerts.matches)){
       if(!pushReady){await preparePush();if(!pushReady)return}
       if(!iosDevice&&await Notification.requestPermission()!=='granted')throw Error();
       const sub=await pushReady.reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushReady.key});
@@ -2847,7 +3037,7 @@ function rxCheck(){
   const keys=due.map(s=>[s.day,s.slot,s.p.seq,s.log?.seq,s.late>=30?30:s.late>=15?15:0].join('/'));
   const msg=rxMessage(due);
   banner.dataset.day=due[0].day;banner.dataset.key=keys.join();$('rxOpen').textContent=msg;
-  banner.hidden=rxDismissed===banner.dataset.key||((!$('overview').hidden&&$('day').value===due[0].day)||($('dailyMeds').open&&due[0].day===today))&&$('rxBox').getBoundingClientRect().bottom>0&&$('rxBox').getBoundingClientRect().top<innerHeight;
+  banner.hidden=rxDismissed===banner.dataset.key||!desktopAlerts.matches&&((!$('overview').hidden&&$('day').value===due[0].day)||($('dailyMeds').open&&due[0].day===today))&&$('rxBox').getBoundingClientRect().bottom>0&&$('rxBox').getBoundingClientRect().top<innerHeight;
   if(keys.every(k=>rxSent.has(k)))return;
   keys.forEach(k=>rxSent.add(k));
   if(!backgroundPush()&&rxOptedIn()&&window.Notification?.permission==='granted')rxNotify(msg).catch(()=>{})
@@ -4458,4 +4648,10 @@ input::placeholder,textarea::placeholder{color:#aaa}
 #mealCorrection .rxRow{flex-wrap:wrap}
 #mealCorrection button{flex:1;min-height:42px;white-space:nowrap;margin:0}
 #mealCorrection #rxError{display:block;color:#ffcd95}
+
+#appMain #desktopBell{display:none;position:fixed;bottom:16px;right:18px;z-index:52;background:#203732;color:#a5f5df;border:1px solid #487368;border-radius:14px;max-width:min(430px,90vw);padding:10px 14px;font-size:16px}
+#appMain #desktopBell:has(>div:not([hidden])){display:block}
+#desktopBell summary{cursor:pointer}
+#appMain #desktopBell :is(#dripDue,#rxAlert):not([hidden]){position:static;transform:none;width:auto;background:#203732;color:white;margin:8px 0 0;padding:8px 0;border-radius:0;border-top:1px solid #487368;box-shadow:none}
+#desktopBell #rxAlert button{color:white;background:#294940}
 </style></html>

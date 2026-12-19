@@ -42,5 +42,16 @@ with sync_playwright() as pw:
     assert page.evaluate("!window.duplicate && rxSent.size>0")
     page.click('#rxNotify')
     page.wait_for_function('()=>!backgroundPush()&&!window.active')
+    page.evaluate("""()=>{
+      localStorage.setItem('flow-rx-notify','yes');
+      window.notices=[];
+      navigator.serviceWorker.ready.then(reg=>reg.showNotification=(title,opts)=>notices.push(opts.tag));
+      rxSent.clear();rxCheck();tab('settings');tab('report');rxCheck();
+      stockNotice('test',[{name:'Paper'}]);stockNotice('test',[{name:'Paper'}]);
+    }""")
+    assert page.evaluate("notices.sort().join()")=='flow-rx,flow-stock'
+    assert page.is_visible('#desktopBell summary') and not page.is_visible('#rxAlert')
+    page.click('#desktopBell summary')
+    assert page.is_visible('#rxAlert')
     assert not errors,errors
     browser.close()

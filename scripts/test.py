@@ -171,9 +171,17 @@ with sync_playwright() as pw:
  assert($('whDialog').querySelectorAll('.whPair input').length===1,'only one quantity by default');
  $('whDialog').querySelector('.addUnit').click();$('whDialog').querySelector('.addUnit').click();
  const units39=$('whDialog').querySelectorAll('.whPair input');
+ const limits42=$('whDialog').querySelectorAll('.limitRow');
+ limits42[0].querySelector('select').value='vỉ';limits42[0].querySelector('input').value=1;
+ limits42[1].querySelector('select').value='hộp';limits42[1].querySelector('input').value=2;
  units39[0].value=3;units39[1].value=1;units39[2].value=2;
  $('whDialog').querySelector('form').requestSubmit();
  assert($('stockBody').querySelector('.whBalance').textContent==='45','2 boxes 1 strip 3 tablets');
+ const kept42=Object.values(stockSettings(keyStock))[0];
+ assert(kept42.min===14&&kept42.target===28,'independent units');
+ $('stockBody').querySelector('.editStock').click();
+ assert($('whDialog').querySelector('.limitRow select').value==='vỉ'&&$('whDialog').querySelector('.limitRow input').value==='1','reopen threshold');
+ $('whDialog').close();
  rxRows.push({...tablet,plan:'hizyme',seq:79,drug:'HIZYME',strength:'3 g/gói'});
  $('whSearch').value='HIZYME';renderStock(true);
  $('stockBody').querySelector('.editStock').click();

@@ -203,6 +203,7 @@ with sync_playwright() as pw:
  popup.querySelector('form').requestSubmit();
  const tissue=()=>stockItems(localStorage.getItem(keyStock)).find(r=>r.name==='Khăn giấy');
  assert(tissue().group==='Đồ sinh hoạt','household item');
+ assert($('stockBody').querySelector('thead th').textContent==='Đồ sinh hoạt · 1'&&!$('stockBody').querySelector('h3'),'category in header');
  whForm(tissue(),localStorage.getItem(keyStock),'Đã dùng');
  const amt=popup.querySelector('input');
  amt.value=4;popup.querySelector('form').requestSubmit();

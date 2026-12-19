@@ -2865,7 +2865,7 @@ function renderStock(refresh=false){
   }
   for(const b of $('whViews').children)b.setAttribute('aria-pressed',String(b.dataset.mode===stockMode));
   function table(title,headers){
-    whNode(box,'h3',title);
+    if(stockMode==='history')whNode(box,'h3',title);
     const table=whNode(box,'table');table.setAttribute('aria-label',title);
     const head=whNode(whNode(table,'thead'),'tr');
     for(const h of headers)whNode(head,'th',h).scope='col';
@@ -2907,7 +2907,8 @@ function renderStock(refresh=false){
       const rows=filtered.filter(r=>r.group===category&&(stockMode!=='buy'||low(r))).sort((a,b)=>Number(low(b))-Number(low(a))||a.name.localeCompare(b.name,'vi'));
       if(!rows.length)continue;
       const isMedicine=rows[0].auto;
-      const body=table(category+(subGroup?' › '+subGroup:'')+' · '+rows.length,stockMode==='buy'?['Mặt hàng','Còn','Dự trữ','Mua thêm']:isMedicine?['Mặt hàng','Kiểm kê','Đã dùng','Còn']:['Mặt hàng','Nhập','Đã dùng','Còn']);
+      const title=category+(subGroup?' › '+subGroup:'')+' · '+rows.length;
+      const body=table(title,stockMode==='buy'?[title,'Còn','Dự trữ','Mua thêm']:[title,isMedicine?'Kiểm kê':'Nhập','Đã dùng','Còn']);
       for(const r of rows){
         if(stockMode==='buy'){
           line(body,r,[r.count,r.target??'—',r.target?r.target-r.count:'Chưa đặt'],r.unit+' · Ngưỡng '+r.min);

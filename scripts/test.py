@@ -123,6 +123,8 @@ with sync_playwright() as pw:
  for(const [strength,n] of [['25 mg',1],['50 mg',2],['100 mg',undefined]]){
    if(stockPack({drug:'Betaloc ZOK',strength},'viên').perBox!==n)throw Error(strength)
  }
+ const creon46=stockPack({drug:'Creon',strength:'25.000 đơn vị lipase'},'viên');
+ assert(creon46.name==='vỉ'&&creon46.size===10&&creon46.perBox===2,'Creon 25000 pack');
  const nebCard=addRxItem(),pick43=(cls,v)=>{
    const el=nebCard.querySelector(cls);el.value=v;el.onchange()
  };

@@ -122,7 +122,7 @@
   <div id="whTypes"></div><small id="whMsg" role="status"></small>
   <div id="stockBody"></div></div></div>
 </section>
-<dialog id="whDialog" aria-labelledby="whHeading"></dialog>
+<dialog id="whDialog" closedby="any" aria-labelledby="whHeading"></dialog>
 <style>
 #appTabs:has([data-tab="stock"]:not([hidden])){grid-template-columns:repeat(4,minmax(0,1fr))}
 #appTabs [hidden],#appMain #stockPanel[hidden]{display:none!important}
@@ -2536,6 +2536,20 @@ const stockFormat=n=>n.toLocaleString('vi-VN',{maximumFractionDigits:4});
 const stockNorm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('đ','d').trim();
 const stockKey=()=>cloudRole==='admin'&&cloudUser?.id?'flow-stock-v1:'+cloudUser.id:null;
 const stockDialog=$('whDialog');
+// Older browsers lack native dialog light dismissal.
+if(!('closedBy' in stockDialog)){
+  let startedOutside=false;
+  function outside(e){
+    const b=stockDialog.getBoundingClientRect();
+    return e.target===stockDialog&&(e.clientX<b.left||e.clientX>=b.right||e.clientY<b.top||e.clientY>=b.bottom)
+  }
+  stockDialog.addEventListener('pointerdown',e=>{startedOutside=outside(e)});
+  stockDialog.addEventListener('pointercancel',()=>{startedOutside=false});
+  stockDialog.addEventListener('click',e=>{
+    if(startedOutside&&outside(e))stockDialog.close();
+    startedOutside=false
+  })
+}
 function whNode(parent,tag,text='',cls=''){
   const node=document.createElement(tag);
   node.textContent=text;node.className=cls;parent.append(node);return node

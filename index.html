@@ -200,6 +200,8 @@
 #whDialog .packEntry strong{display:block;color:#98efda;margin-top:6px}
 #whDialog .whPair input{width:100%;min-width:0}
 #whDialog button{margin:3px}
+#whDialog .whHead .whClose{flex:0 0 44px;height:44px;margin:0;padding:0;border:0;background:transparent;color:#ff777d;font-size:30px;line-height:1;border-radius:50%}
+#whDialog .whHead .whClose:is(:hover,:focus-visible){background:#54262b}
 #whDialog .whHead{position:sticky;top:-18px;background:#202322;padding:8px 0}
 #stockPanel .whActions tr>*:first-child{width:32%}
 @media(max-width:959px){
@@ -2551,7 +2553,8 @@ function whOpen(title){
   stockDialog.replaceChildren();
   const head=whNode(stockDialog,'div','','whHead');
   whNode(head,'h3',title).id='whHeading';
-  whButton(head,'Đóng',()=>stockDialog.close());
+  const close=whButton(head,'×',()=>stockDialog.close(),'whClose');
+  close.title='Đóng';close.setAttribute('aria-label','Đóng');
   if(!stockDialog.open)stockDialog.showModal();
   stockDialog.scrollTop=0
 }

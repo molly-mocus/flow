@@ -181,6 +181,7 @@ with sync_playwright() as pw:
  $('whDialog').querySelector('form').requestSubmit();
  assert(!$('whBadge').hidden&&$('whBadge').textContent==='1','stock threshold inclusive');
  openStockView('all');
+ assert(!$('stockBody').textContent.includes('Ngưỡng'),'omit threshold from inventory');
  assert($('stockBody').querySelector('thead th').textContent.startsWith('Cần mua · Dịch truyền'),'low IV first across categories');
  assert($('stockBody').querySelectorAll('tbody tr').length===stockUsage(rxToday()).length,'no duplicate items');
  $('whSearch').value='Ventolin';renderStock();

@@ -179,6 +179,12 @@
 #stockPanel .stockOps .editStock{color:#94e8d6;border-color:#518579}
 #stockPanel .whBalance{font-weight:700;color:#87e2ce}
 #stockPanel .whLow .whBalance{color:#ffbe79}
+#stockPanel #whStats button.attention[data-view=empty]{background:#421f24;border-color:#aa444b}
+#stockPanel #whStats button.attention[data-view=empty]:is(:hover,[aria-pressed=true]){border-color:#ff8589;background:#56262c}
+#stockPanel #whStats button.attention[data-view=empty] :is(small,strong),
+#stockPanel #stockBody .whEmpty :is(.whName,small,td:not(.stockOps)){color:#ff898d}
+#stockPanel #stockBody tr.whEmpty{background:#ff414110}
+#stockPanel #stockBody tr.whEmpty:hover{background:#ff41411f}
 #stockPanel .whHead h2{white-space:nowrap}
 #stockPanel .whFilters{grid-template-columns:1fr}
 #whSide{display:none}
@@ -2987,11 +2993,12 @@ function renderStock(refresh=false){
     return whNode(table,'tbody')
   }
   function line(body,r,values,subtitle){
-    const tr=whNode(body,'tr','',low(r)?'whLow':'');
+    const depletedRow=stockMode!=='history'&&empty(r);
+    const tr=whNode(body,'tr','',depletedRow?'whEmpty':low(r)?'whLow':'');
     const th=whNode(tr,'th');th.scope='row';
     const open=()=>whDetails(r,raw);
     whButton(th,r.name,open,'whName');
-    whNode(th,'small',subtitle);
+    whNode(th,'small',depletedRow?'Hết hàng · '+subtitle:subtitle);
     tr.onclick=e=>{if(!e.target.closest('button'))open()};
     for(const v of values)whNode(tr,'td',typeof v==='number'?stockFormat(v):v);
     tr.lastChild.className='whBalance';
@@ -3038,20 +3045,18 @@ function renderStock(refresh=false){
       if(urgent)body.previousElementSibling.classList.add('priority');
       for(const r of rows){
         if(stockMode==='buy'){
-          line(body,r,[r.count,r.target??'—',r.target?r.target-r.count:'Chưa đặt'],r.unit+' · Ngưỡng '+r.min);
+          line(body,r,[r.count,r.target??'—',r.target?r.target-r.count:'Chưa đặt'],r.unit+(r.estimated?' · Tạm tính':''));
         }else if(r.auto){
-          const unknown=r.unit==='lượt';
-          const tr=line(body,r,[r.initial??'Chưa nhập',r.totalUsed,r.count??'Chưa nhập'],r.type+' · '+r.unit+(unknown?'':r.saved?' · Đã kiểm kê':' · Chưa kiểm kê')+(r.estimated?' · Tạm tính':''));
+          const tr=line(body,r,[r.initial??'Chưa nhập',r.totalUsed,r.count??'Chưa nhập'],r.type+' · '+r.unit+(r.estimated?' · Tạm tính':''));
           if(r.drug&&!r.strength)whNode(tr.firstChild,'small','Chưa xác minh hàm lượng');
           if(r.sourceUnit){
             tr.children[2].textContent=r.used+' lượt';
             whNode(tr.firstChild,'small','Kiểm kê thủ công · Không tự trừ')
           }
-          if(low(r))whNode(tr.firstChild,'small','Cần mua · Ngưỡng '+r.min+' '+r.unit);
-          if(r.saved&&r.pack.size)whNode(tr.firstChild,'small',stockQuantity(r,r.count))
+          if(r.saved&&r.count>0&&r.pack.size)whNode(tr.firstChild,'small',stockQuantity(r,r.count))
         }else{
           const total=a=>r.moves.filter(m=>m.action===a).reduce((v,m)=>v+Math.abs(m.delta),0);
-          line(body,r,[total('Nhập'),total('Đã dùng'),r.count],r.unit+(r.boxSize&&r.packName?' · 1 '+r.packName+' = '+r.boxSize+' '+r.unit:'')+' · Đầu '+r.opening+(r.moves.some(m=>m.action==='Kiểm kê')?' · Đã kiểm kê':'')+(low(r)?r.count?' · Cần mua':' · Hết hàng':''))
+          line(body,r,[total('Nhập'),total('Đã dùng'),r.count],r.unit+(r.boxSize&&r.packName?' · 1 '+r.packName+' = '+r.boxSize+' '+r.unit:'')+' · Đầu '+r.opening+(r.moves.some(m=>m.action==='Kiểm kê')?' · Đã kiểm kê':''))
         }
       }
     }

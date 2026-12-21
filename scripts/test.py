@@ -275,6 +275,17 @@ with sync_playwright() as pw:
  popup.querySelector('form').requestSubmit();
  const wet=stockItems(localStorage.getItem(keyStock)).find(r=>r.name==='Khăn ướt');
  assert(wet.count===11&&wet.packName==='lốc'&&wet.unit==='bịch','wet wipes preset');
+ for(const action of ['Nhập','Đã dùng']){
+   const raw49=localStorage.getItem(keyStock);
+   whForm(stockItems(raw49).find(r=>r.name===wet.name),raw49,action);
+   assert(!popup.querySelector('.packEntry'),'pack settings only on edit');
+   const sel49=popup.querySelector('.quantityRow select');
+   sel49.value='lốc';sel49.onchange();
+   popup.querySelector('.quantityRow input').value=2;
+   popup.querySelector('form').requestSubmit();
+   const saved49=stockItems(localStorage.getItem(keyStock)).find(r=>r.name===wet.name);
+   assert(saved49.count===(action==='Nhập'?21:11)&&saved49.boxSize===5,'two packs in/out');
+ }
  whForm(wet,localStorage.getItem(keyStock),'Sửa');
  const kind=popup.querySelector('.packEntry select');
  kind.value='thùng';kind.onchange();

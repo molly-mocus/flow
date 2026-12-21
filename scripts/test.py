@@ -180,6 +180,15 @@ with sync_playwright() as pw:
  base39.selectedIndex=1;base39.onchange();counts[0].value=1;counts[1].value=500;
  $('whDialog').querySelector('form').requestSubmit();
  assert(!$('whBadge').hidden&&$('whBadge').textContent==='1','stock threshold inclusive');
+ openStockView('all');
+ assert($('stockBody').querySelector('thead th').textContent.startsWith('Cần mua · Dịch truyền'),'low IV first across categories');
+ assert($('stockBody').querySelectorAll('tbody tr').length===stockUsage(rxToday()).length,'no duplicate items');
+ $('whSearch').value='Ventolin';renderStock();
+ $('whStats').querySelector('[data-view=buy]').click();
+ assert($('stockBody').querySelectorAll('tbody tr').length===1&&$('stockBody').textContent.includes('NaCl'),'summary clears stale search');
+ $('whStats').querySelector('[data-view=empty]').click();
+ assert(!$('stockBody').querySelector('tr'),'unknown stock is not empty');
+ $('whStats').querySelector('[data-view=all]').click();
  localStorage.removeItem(keyStock+'-levels');renderStock(true);
  assert($('whBadge').hidden,'no simulated alerts');$('whSearch').value='';
  const previousRows=rxRows;

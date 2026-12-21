@@ -139,7 +139,11 @@
 #stockPanel .whFilters,#whDialog .whPair{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
 #whDialog .whPair{margin:0}
 #whDialog label,#stockPanel input,#stockPanel select{min-width:0}
-#whStats div{background:#292c2c;border-radius:10px;padding:10px}
+#stockPanel #whStats button{background:#292c2c;border-radius:10px;padding:10px}
+#stockPanel #whStats button{text-align:left;border:1px solid transparent;cursor:pointer}
+#stockPanel #whStats button:hover,#stockPanel #whStats button[aria-pressed=true]{border-color:#58b59f;background:#203b35}
+#stockPanel #whStats button.attention :is(strong,small){color:#ffbf79}
+#stockBody .priority th{color:#ffcb8b;background:#3b3023}
 #whStats strong{display:block;font-size:23px;color:#82e3cd}
 #whViews button[aria-pressed=true]{color:#96ebd6;background:#203c36;border-color:#459e89}
 #stockPanel h3{font-size:15px;margin:20px 0 8px}
@@ -203,7 +207,7 @@
  #stockPanel .whHead h2{font-size:20px}
  #stockPanel #whAdd{font-size:15px}
  #stockPanel thead th{font-size:13px}
- #whStats div{padding:8px}
+ #stockPanel #whStats button{padding:8px}
 }
 @media(min-width:960px){
  #appMain:has(>#stockPanel:not([hidden])){max-width:none;width:100%;padding-inline:clamp(16px,2vw,48px)}
@@ -216,7 +220,7 @@
  #stockPanel .whFilters{margin:0}
  #whContent{min-width:0}
  #stockPanel #whStats{gap:12px;margin:18px 0 24px}
- #whStats div{display:flex;justify-content:space-between;align-items:center;padding:14px 20px}
+ #stockPanel #whStats button{display:flex;justify-content:space-between;align-items:center;padding:14px 20px}
  #whStats strong{font-size:28px}
  #stockPanel #whStats small,#stockPanel table,#stockPanel .whName{font-size:17px}
  #stockPanel th,#stockPanel td{padding:13px 8px}
@@ -2958,12 +2962,17 @@ function renderStock(refresh=false){
   const stats=$('whStats');
   stats.replaceChildren();box.replaceChildren();
 
-  const available=stockMode==='buy'?buy:all;
+  const empty=r=>r.count!=null&&r.count<=0;
+  const depleted=all.filter(empty);
+  const available=stockMode==='buy'?buy:stockMode==='empty'?depleted:all;
   stockGroups(available,group,q);
   const filtered=available.filter(r=>(!group||r.group===group)&&(!subGroup||subGroup===r.type)&&stockNorm(r.name+' '+(r.type||'')).includes(q));
-  const scoped=all.filter(r=>(!group||r.group===group)&&(!subGroup||subGroup===r.type)&&stockNorm(r.name+' '+(r.type||'')).includes(q));
-  for(const [label,count] of [['Mặt hàng',scoped.length],['Cần mua',scoped.filter(low).length],['Hết hàng',scoped.filter(r=>(!r.auto||r.saved)&&r.count<=0).length]]){
-    const cell=whNode(stats,'div');whNode(cell,'small',label);whNode(cell,'strong',count)
+  for(const [label,count,mode] of [['Mặt hàng',all.length,'all'],['Cần mua',buy.length,'buy'],['Hết hàng',depleted.length,'empty']]){
+    const cell=whButton(stats,'',()=>openStockView(mode));
+    cell.dataset.view=mode;
+    cell.setAttribute('aria-pressed',String(stockMode===mode));
+    if(mode!=='all'&&count)cell.className='attention';
+    whNode(cell,'small',label);whNode(cell,'strong',count)
   }
   for(const b of $('whViews').children)b.setAttribute('aria-pressed',String(b.dataset.mode===stockMode));
   function table(title,headers){
@@ -2971,7 +2980,7 @@ function renderStock(refresh=false){
     const table=whNode(box,'table');table.setAttribute('aria-label',title);
     const head=whNode(whNode(table,'thead'),'tr');
     for(const h of headers)whNode(head,'th',h).scope='col';
-    if(stockMode==='all'){
+    if(stockMode==='all'||stockMode==='empty'){
       table.className='whActions';
       whNode(head,'th','Thao tác','stockOps').scope='col'
     }
@@ -2986,7 +2995,7 @@ function renderStock(refresh=false){
     tr.onclick=e=>{if(!e.target.closest('button'))open()};
     for(const v of values)whNode(tr,'td',typeof v==='number'?stockFormat(v):v);
     tr.lastChild.className='whBalance';
-    if(stockMode==='all'){
+    if(stockMode==='all'||stockMode==='empty'){
       const ops=whNode(whNode(tr,'td','','stockOps'),'div','','stockTools');
       function action(icon,label,click,cls=''){
         const button=whButton(ops,icon,click,'opIcon '+cls);
@@ -3004,7 +3013,7 @@ function renderStock(refresh=false){
     }
     return tr
   }
-  $('whMsg').textContent=stockMode==='buy'?'Chỉ tính vật tư có số tồn thực tế.':stockMode==='history'?'Lần dùng đã xác nhận và giao dịch trên thiết bị. Dấu — là chưa có dữ liệu.':'Chạm tên mặt hàng để xem chi tiết hoặc ghi nhập, dùng.';
+  $('whMsg').textContent=stockMode==='empty'?'Các mặt hàng đã kiểm kê có số tồn bằng 0 hoặc âm.':stockMode==='buy'?'Chỉ tính vật tư có số tồn thực tế.':stockMode==='history'?'Lần dùng đã xác nhận và giao dịch trên thiết bị. Dấu — là chưa có dữ liệu.':'Chạm tên mặt hàng để xem chi tiết hoặc ghi nhập, dùng.';
   if(stockMode==='history'){
     const logs=filtered.flatMap(r=>(r.auto?[...r.events,...(r.saved?.checks||[])]:r.moves).map(m=>({r,m}))).reverse().sort((a,b)=>b.m.at-a.m.at);
     if(logs.length){
@@ -3012,12 +3021,21 @@ function renderStock(refresh=false){
       for(const {r,m} of logs)line(body,r,[m.action,m.delta==null?'—':(m.delta>0?'+':'')+stockFormat(m.delta),m.balance??'—'],endClock(m.at)+' · '+(m.unit||r.unit))
     }
   }else{
-    for(const category of [...$('whGroup').options].slice(1).map(o=>o.value)){
-      const rows=filtered.filter(r=>r.group===category&&(stockMode!=='buy'||low(r))).sort((a,b)=>Number(low(b))-Number(low(a))||a.name.localeCompare(b.name,'vi'));
+    const categories=[...$('whGroup').options].slice(1).map(o=>o.value);
+    const priority=r=>stockMode==='all'&&low(r);
+    const sections=[];
+    for(const urgent of [true,false])for(const category of categories){
+      const rows=filtered.filter(r=>r.group===category&&priority(r)===urgent);
       if(!rows.length)continue;
+      rows.sort((a,b)=>Number(empty(b))-Number(empty(a))||a.name.localeCompare(b.name,'vi'));
+      sections.push({category,rows,urgent})
+    }
+    sections.sort((a,b)=>Number(b.urgent)-Number(a.urgent)||Number(empty(b.rows[0]))-Number(empty(a.rows[0])));
+    for(const {category,rows,urgent} of sections){
       const isMedicine=rows[0].auto;
-      const title=category+(subGroup?' › '+subGroup:'')+' · '+rows.length;
+      const title=(urgent?'Cần mua · ':'')+category+(subGroup?' › '+subGroup:'')+' · '+rows.length;
       const body=table(title,stockMode==='buy'?[title,'Còn','Dự trữ','Mua thêm']:[title,isMedicine?'Kiểm kê':'Nhập','Đã dùng','Còn']);
+      if(urgent)body.previousElementSibling.classList.add('priority');
       for(const r of rows){
         if(stockMode==='buy'){
           line(body,r,[r.count,r.target??'—',r.target?r.target-r.count:'Chưa đặt'],r.unit+' · Ngưỡng '+r.min);
@@ -3038,7 +3056,7 @@ function renderStock(refresh=false){
       }
     }
   }
-  if(!box.children.length)whNode(box,'p',q||group?'Không có kết quả phù hợp.':stockMode==='buy'?'Chưa có vật tư chạm ngưỡng mua.':stockMode==='history'?'Chưa ghi giao dịch.':'Chọn “Thêm mặt hàng” để bắt đầu.');
+  if(!box.children.length)whNode(box,'p',q||group?'Không có kết quả phù hợp.':stockMode==='empty'?'Không có mặt hàng nào hết.':stockMode==='buy'?'Chưa có vật tư chạm ngưỡng mua.':stockMode==='history'?'Chưa ghi giao dịch.':'Chọn “Thêm mặt hàng” để bắt đầu.');
   if(stockMode==='all'){
     if(!manual.length&&meds.length&&!q&&!group)whNode(box,'small','Chọn “Thêm mặt hàng” để quản lý khăn giấy, gạc và đồ dùng khác.');
     if(!rxLoaded||filtered.some(r=>r.auto))whNode(box,'small',rxLoaded?'Thuốc tính từ các lần xác nhận đã tải. Dịch truyền tạm tính theo lịch cho đến khi có số thực truyền.':'Chưa tải được lịch thuốc.')
@@ -3049,7 +3067,11 @@ $('whAdd').onclick=()=>{
 };
 $('whSearch').oninput=()=>{$('stockBody').scrollTop=0;renderStock()};
 $('whGroup').onchange=()=>{subGroup='';renderStock(true)};
-for(const b of $('whViews').children)b.onclick=()=>{$('stockBody').scrollTop=0;stockMode=b.dataset.mode;subGroup='';$('whGroup').value='';renderStock()};
+function openStockView(mode){
+  stockMode=mode;subGroup='';$('whGroup').value='';$('whSearch').value='';
+  $('stockBody').scrollTop=0;renderStock(true)
+}
+for(const b of $('whViews').children)b.onclick=()=>openStockView(b.dataset.mode);
 window.addEventListener('storage',e=>{if(e.key===stockKey()||e.key===stockKey()+'-levels')renderStock()});
 function renderRx(){
   dripSyncNotice();

@@ -309,6 +309,12 @@ with sync_playwright() as pw:
               if(before!==positions()||top(row)>=y||Math.abs(top(body.querySelector('th'))-top(body))>1)
                 throw Error('Desktop stock header moved or rows did not scroll');
             }""")
+            page.click('#whAdd')
+            page.click('#whHeading')
+            assert page.is_visible('#whDialog')
+            page.mouse.click(3, 3)
+            assert not page.is_visible('#whDialog')
+            assert page.evaluate("stockItems(localStorage.getItem(stockKey())).length===40")
         page.close()
     browser.close()
 print("OK: production aliases, preview isolation, login gate, volumes and import")

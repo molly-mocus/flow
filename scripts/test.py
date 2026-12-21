@@ -158,6 +158,22 @@ with sync_playwright() as pw:
  tab('stock');
  assert($('stockBody').textContent.includes('Chưa nhập'),'no mock balance');
  const keyStock=stockKey();
+ const respiratory44=()=>stockUsage(rxToday()).filter(m=>m.type==='Hô hấp');
+ assert(respiratory44().length===4&&respiratory44().every(m=>m.used===0),'respiratory catalog without plans');
+ assert($('whSide').textContent.includes('Hô hấp')&&$('stockBody').textContent.includes('Ventolin khí dung'),'respiratory filter');
+ $('whSearch').value='Salbutamol khí dung';renderStock(true);
+ $('stockBody').querySelector('.editStock').click();
+ const f44=$('whDialog').querySelector('form');
+ f44.querySelector('input:not([type])').value='Test strength';
+ f44.querySelector('input[type=number]').value=8;f44.requestSubmit();
+ assert(rxCatalog().some(m=>m.drug==='Salbutamol khí dung'&&m.strength==='Test strength'),'inventory to settings');
+ const original44=rxRows;
+ rxRows=[...rxRows,{...rows[0],plan:'neb44',seq:441,category:'Hô hấp',drug:'Salbutamol khí dung',strength:'Test strength',dose:'1 ống'},
+   {...log,plan:'neb44',revision:441,seq:442}];
+ renderStock(true);
+ assert(respiratory44().length===4&&$('stockBody').querySelector('.whBalance').textContent==='7','single shared deduction');
+ rxRows=original44;localStorage.removeItem(keyStock+'-levels');
+ $('whSearch').value='NaCl';renderStock(true);
  $('stockBody').querySelector('.editStock').click();
  const counts=$('whDialog').querySelectorAll('input');
  const base39=$('whDialog').querySelector('select');
@@ -165,13 +181,13 @@ with sync_playwright() as pw:
  $('whDialog').querySelector('form').requestSubmit();
  assert(!$('whBadge').hidden&&$('whBadge').textContent==='1','stock threshold inclusive');
  localStorage.removeItem(keyStock+'-levels');renderStock(true);
- assert($('whBadge').hidden,'no simulated alerts');
+ assert($('whBadge').hidden,'no simulated alerts');$('whSearch').value='';
  const previousRows=rxRows;
  const tablet={...rows[0],plan:'tablet',seq:77,drug:'Betaloc ZOK',strength:'25 mg',category:'Tim mạch',dose:'1'};
  rxRows=[tablet,{...tablet,plan:'other',seq:78,drug:'Other',dose:'theo đơn'}];
  renderStock(true);
  assert(stockUsage(rxToday()).some(m=>m.unit==='viên'&&m.pack.size===14),'tablet packaging');
- assert($('stockBody').querySelectorAll('.editStock').length===2,'all rows editable');
+ assert($('stockBody').querySelectorAll('.editStock').length===6,'all rows editable');
  const branch39=$('whSide').querySelector('details');
  assert(branch39?.dataset.group==='Thuốc','medicine hierarchy');
  branch39.querySelector('button').click();assert($('whGroup').value==='Thuốc','parent group');

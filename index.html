@@ -193,9 +193,9 @@
 #whBadge{color:#ffd8a1;font-size:14px;font-weight:700}
 #stockPanel [hidden]{display:none!important}
 #whDialog .whPair{grid-template-columns:1fr 1fr}
-#whDialog .limitRow{display:grid;grid-template-columns:minmax(0,1fr) clamp(84px,25%,110px);gap:8px;align-items:end;margin:12px 0}
-#whDialog .limitRow :is(label,input,select){margin:0;min-width:0;width:100%}
-#whDialog .limitRow :is(input,select){height:46px;padding:8px;margin-top:5px}
+#whDialog :is(.limitRow,.quantityRow){display:grid;grid-template-columns:minmax(0,1fr) clamp(84px,25%,110px);gap:8px;align-items:end;margin:12px 0}
+#whDialog :is(.limitRow,.quantityRow) :is(label,input,select){margin:0;min-width:0;width:100%}
+#whDialog :is(.limitRow,.quantityRow) :is(input,select){height:46px;padding:8px;margin-top:5px}
 #whDialog .packEntry{padding:10px 12px;background:#192e29;border-radius:10px;margin:10px 0}
 #whDialog .packEntry strong{display:block;color:#98efda;margin-top:6px}
 #whDialog .whPair input{width:100%;min-width:0}
@@ -2572,7 +2572,7 @@ function whOpen(title){
   if(!stockDialog.open)stockDialog.showModal();
   stockDialog.scrollTop=0
 }
-function quantityEntry(form,first,unit,pack,basis){
+function quantityEntry(form,first,unit,pack,basis,preview){
   const factors=new Map([[unit,1],[pack.name,pack.size]]);
   if(pack.perBox)factors.set('hộp',pack.size*pack.perBox);
   const host=whNode(form,'div');
@@ -2585,20 +2585,24 @@ function quantityEntry(form,first,unit,pack,basis){
   function update(){
     for(const {select,input} of lines){
       for(const o of select.options)o.disabled=lines.some(l=>l.select!==select&&l.select.value===o.value);
-      input.parentElement.firstChild.textContent='Số lượng ('+select.value+')';
+      input.parentElement.firstChild.textContent='Số lượng';
       input.step=select.value===unit?firstStep:'1'
     }
     more.hidden=lines.length===factors.size;
     const qty=lines.filter(l=>l.input.value).map(l=>l.input.value+' '+l.select.value);
     const desc=pack.perBox?'1 hộp = '+pack.perBox+' vỉ · ':'';
+    if(preview){
+      summary.textContent=qty.length?preview(total()):'1 '+pack.name+' = '+pack.size+' '+unit;
+      return
+    }
     summary.textContent=desc+'1 '+pack.name+' = '+pack.size+' '+unit+
       (qty.length?' · '+qty.join(' + ')+' = '+stockFormat(total())+' '+unit:'')
   }
   const firstStep=first.step;
   function row(input,select){
-    const pair=whNode(host,'div','','whPair');
+    const pair=whNode(host,'div','','whPair quantityRow');
     more.before(pair);
-    if(!select)select=whNode(whNode(pair,'label','Đơn vị nhập'),'select');
+    if(!select)select=whNode(whNode(pair,'label','Đơn vị'),'select');
     else pair.append(select.parentElement);
     select.replaceChildren();
     for(const name of factors.keys())select.add(new Option(name,name));
@@ -2608,6 +2612,8 @@ function quantityEntry(form,first,unit,pack,basis){
       input=whNode(whNode(pair,'label','Số lượng'),'input');
       input.type='number';input.min=0;input.required=true;input.inputMode='decimal'
     }else pair.append(input.parentElement);
+    select.parentElement.firstChild.textContent='Đơn vị';
+    pair.prepend(input.parentElement);
     const line={input,select};lines.push(line);
     if(extra)whButton(pair,'Bỏ dòng',()=>{lines.splice(lines.indexOf(line),1);pair.remove();update()});
     select.onchange=()=>{input.value='';update();input.focus()};
@@ -2618,7 +2624,6 @@ function quantityEntry(form,first,unit,pack,basis){
   return {total,size:()=>pack.size,kind:()=>pack.name}
 }
 function packEntry(form,loose,unit,pack={},prior,initial,packName){
-  if(loose&&prior&&packName&&!pack.size&&unit()&&initial===undefined)return quantityEntry(form,loose,unit(),{size:prior,name:packName});
   const block=whNode(form,'div','','packEntry');
   const kind=!pack.size?whNode(whNode(block,'label','Quy cách đóng gói'),'select'):null;
   if(kind){
@@ -2751,7 +2756,17 @@ function whForm(item,raw,action){
     note=field(form,action==='Kiểm kê'?'Lý do điều chỉnh':'Ghi chú (tùy chọn)');
     note.required=action==='Kiểm kê'
   }
-  const packed=(action!=='Đã dùng'||item?.boxSize)?packEntry(form,count,()=>item?.unit||unit.value,{},item?.boxSize,undefined,item?.packName):null;
+  let packed;
+  if(setup){
+    packed=packEntry(form,count,()=>item?.unit||unit.value,{},item?.boxSize,undefined,item?.packName)
+  }else if(item.boxSize&&item.packName&&item.packName!==item.unit){
+    packed=quantityEntry(form,count,item.unit,{size:item.boxSize,name:item.packName},null,n=>{
+      const balance=action==='Kiểm kê'?n:item.count+(action==='Nhập'?n:-n);
+      return balance<0?'Vượt tồn kho':n+' '+item.unit+' · Sau khi lưu còn '+balance+' '+item.unit
+    })
+  }else{
+    whButton(form,'Thiết lập quy cách',()=>whForm(item,raw,'Sửa'))
+  }
   if(packed&&count)count.min=0;
   const limits=setup?stockLimits(form,[min,target],()=>item?.unit||unit.value,packed,item):null;
   const error=whNode(form,'small');error.role='alert';
@@ -2765,7 +2780,7 @@ function whForm(item,raw,action){
       const rows=stockItems(raw),row=item?rows.find(r=>r.name===item.name):{moves:[]};
       const n=packed&&count?packed.total():count?.valueAsNumber;
       if((action==='Nhập'||action==='Đã dùng')&&n<=0)return fail('Nhập số lượng lớn hơn 0.');
-      if(packed)Object.assign(row,{boxSize:packed.size()||null,packName:packed.kind()});
+      if(setup)Object.assign(row,{boxSize:packed.size()||null,packName:packed.kind()});
       if(count&&!Number.isSafeInteger(n))return fail('Nhập số nguyên hợp lệ.');
       if(setup){
         const title=name.value.trim(),[limit,wanted]=limits.values(),goal=limit===null?null:wanted;
